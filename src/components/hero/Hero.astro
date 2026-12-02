@@ -7,6 +7,7 @@
  * src/lib/viz/hero/modes/ (Dye spill, Fractal pond, Random rivers, Collatz delta).
  * Settings: HeroSettings.astro.
  */
+import { contactLinks } from '../content/contact';
 import TerrainArt from '../site/TerrainArt.astro';
 import { displayName, profile } from '../site/profile';
 import { withBase } from '../../lib/url';
@@ -14,6 +15,10 @@ import { DEFAULT_MODE, HERO_MODES, modeMeta } from '../../lib/viz/hero/modes/met
 
 // Rising water is the default mode; hero-client.ts swaps these texts when another mode runs.
 const rising = modeMeta(DEFAULT_MODE);
+const contacts = contactLinks();
+const socialLinks = ['Email', 'LinkedIn', 'GitHub']
+  .map((label) => contacts.find((contact) => contact.label === label))
+  .filter((contact) => contact !== undefined);
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -25,6 +30,42 @@ const rising = modeMeta(DEFAULT_MODE);
         <ul class="hero__keywords" aria-label="Keywords">
           {profile.keywords.map((k) => (
             <li>{k}</li>
+          ))}
+        </ul>
+      )}
+      {socialLinks.length > 0 && (
+        <ul class="hero__contacts" role="list" aria-label="Contact links">
+          {socialLinks.map(({ label, href }) => (
+            <li>
+              <a class="icon-btn" href={href} aria-label={label} title={label}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  {label === 'Email' && (
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="2.75" y="5" width="18.5" height="14" rx="2" />
+                      <path d="m3.5 6 8.5 7 8.5-7" />
+                    </g>
+                  )}
+                  {label === 'LinkedIn' && (
+                    <path
+                      fill="currentColor"
+                      d="M19.75 2h-15.5A2.25 2.25 0 0 0 2 4.25v15.5A2.25 2.25 0 0 0 4.25 22h15.5A2.25 2.25 0 0 0 22 19.75V4.25A2.25 2.25 0 0 0 19.75 2ZM8.1 18.75H5.25V9.6H8.1v9.15ZM6.68 8.36a1.65 1.65 0 1 1 0-3.3 1.65 1.65 0 0 1 0 3.3Zm12.07 10.39H15.9V14.3c0-1.06-.02-2.43-1.48-2.43-1.49 0-1.72 1.16-1.72 2.35v4.53H9.85V9.6h2.74v1.25h.04a3 3 0 0 1 2.7-1.48c2.9 0 3.42 1.9 3.42 4.37v5.01Z"
+                    />
+                  )}
+                  {label === 'GitHub' && (
+                    <path
+                      fill="currentColor"
+                      d="M12 .75a11.25 11.25 0 0 0-3.56 21.93c.56.1.77-.24.77-.54l-.02-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.09-1.15 3.09-1.15.61 1.55.23 2.7.12 2.98a4.35 4.35 0 0 1 1.15 3.02c0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.09l-.01 3.09c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"
+                    />
+                  )}
+                </svg>
+              </a>
+            </li>
           ))}
         </ul>
       )}
@@ -171,6 +212,20 @@ const rising = modeMeta(DEFAULT_MODE);
     border: 1px solid var(--color-border);
     border-radius: 999px;
     color: var(--color-text-muted);
+  }
+
+  .hero__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hero__contacts a {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
   .hero__figure {
