@@ -21,6 +21,7 @@ export default defineConfig({
       name: 'webkit',
       testMatch: [
         '**/hero-contacts.spec.ts',
+        '**/home-reload.spec.ts',
         '**/select-controls.spec.ts',
         '**/settings-drawer.spec.ts',
         '**/settings-focus.spec.ts',

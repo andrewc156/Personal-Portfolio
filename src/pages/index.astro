@@ -32,6 +32,35 @@ const description = `${displayName} studies mathematics and data science at Kenn
   <HeroSettings slot="settings" />
 </BaseLayout>
 
+<script>
+  // WebKit follows a fragment again on reload even after the reader returned to the hero.
+  // Remember this case for the current tab without changing the link or its history entry.
+  const key = 'home-fragment-at-top';
+  window.addEventListener('pagehide', () => {
+    try {
+      if (location.hash && window.scrollY <= 0) sessionStorage.setItem(key, location.href);
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* Storage unavailable: keep native restoration. */
+    }
+  });
+  window.addEventListener('pageshow', (event) => {
+    try {
+      const atTop = sessionStorage.getItem(key) === location.href;
+      sessionStorage.removeItem(key);
+      const [navigation] = performance.getEntriesByType(
+        'navigation',
+      ) as PerformanceNavigationTiming[];
+      if (!event.persisted && atTop && navigation?.type === 'reload') {
+        // Run after the browser has applied its own fragment position.
+        requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      }
+    } catch {
+      /* Storage unavailable: keep native restoration. */
+    }
+  });
+</script>
+
 <style>
   .home-editorial :global(.home-section.section) {
     padding: 0;
