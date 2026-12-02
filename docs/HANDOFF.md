@@ -49,18 +49,21 @@
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
-| F30 Portfolio scroll motion | Checkpoints 1–3 merged. Checkpoint 4 verified for PR | PASS ([attempt 5](checks/F30/attempt-5.md)) | `f0406b8` (checkpoint 3 merge) |
+| F30 Portfolio scroll motion | Checkpoints 1–3 merged. Checkpoint 4 in [PR #29](https://github.com/andrewc156/Personal-Portfolio/pull/29) | PASS ([attempt 5](checks/F30/attempt-5.md)) | `2acea8c` (checkpoint 4) |
+| Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
-| F30 Portfolio scroll motion | Control, site-builder, checker | Recent work, browser tests and F30 reports | Andrew authorized checkpoint 4. Site-builder completed the desktop heading pin and browser coverage. The independent checker verified matching geometry at seven viewport sizes and passed the candidate. | Hosted CI, branch preview and merge. |
+| F30 Portfolio scroll motion | Control, site-builder, checker | Recent work, browser tests and F30 reports | Andrew authorized checkpoint 4. Site-builder completed the desktop heading pin and browser coverage. The checker verified matching geometry at seven viewport sizes. After integrating main at `b8055bb`, the production build and all 28 targeted browser tests passed ([merge check](checks/F30/attempt-6.md)). | Hosted CI, branch preview and merge. |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
 | F28 Natural UI pass | Control | — | Merged through hosted CI (PRs #5, #6); main = `b014217` + this docs commit | Real-iPhone pass (see Open issues). |
 | F9 post-F19 audit | Control / checker | `docs/checks/F9/attempt-5.md` | FAIL only on the unverified browser matrix | Still needs a multi-version browser runner. |
+
+The Issue #27 builder reproduced a WebKit jump after returning to the hero from Mission. The homepage now remembers that position on refresh. The independent checker confirmed the fix in Chromium and WebKit. Control pushed `8c66113` to `fix/issue-27-refresh-scroll` and opened PR #28 for manual review and merge.
 
 ## Handoff vs repo (resume check)
 
