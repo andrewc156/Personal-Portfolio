@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-01 23:46 EST, Codex (Control)
+**Last updated:** 2026-12-02 00:11 EST, Codex (Control)
 
 ## Status
 
@@ -48,12 +48,13 @@
 | Issue #10 Rising water mobile Lighthouse | verified on fix branch, pending manual merge | PASS (attempt 3) | `fix/issue-10-rising-water-lighthouse` |
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
-| F29 Homepage contact icons | done | PASS (attempt 1) | this commit |
+| F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Hosted CI and manual PR review. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
 | F28 Natural UI pass | Control | — | Merged through hosted CI (PRs #5, #6); main = `b014217` + this docs commit | Real-iPhone pass (see Open issues). |
@@ -112,11 +113,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Andrew does a real-iPhone pass on F28 (list under Open issues); fix anything found as F28e.
-2. Decide on QA-19 (WebKit sheet Tab wrap) and `viewport-fit=cover`, both best checked on the same iPhone.
-3. F9 blocker stays: multi-version browser runner.
+1. Review the F29 CI follow-up PR after hosted checks.
+2. Andrew does a real-iPhone pass on F28 (list under Open issues); fix anything found as F28e.
+3. Decide on QA-19 (WebKit sheet Tab wrap) and `viewport-fit=cover`, both best checked on the same iPhone.
 
 ## WIP branch
+
+F29 CI follow-up uses `fix/contact-icons-ci` based on `b67f009`.
 
 F29 was checked in `feature/home-contact-icons` based on `1f1864d`.
 
