@@ -1,25 +1,48 @@
 /* Opt in on content that has no transform or opacity of its own. */
 @media screen and (prefers-reduced-motion: no-preference) {
   [data-scroll-reveal] {
-    --scroll-reveal-distance: 8px;
+    --scroll-reveal-distance: 10px;
+    --scroll-reveal-small-distance: 8px;
+    --scroll-reveal-opacity: 1;
+    --scroll-reveal-duration: 340ms;
+    --scroll-reveal-start: 4vh;
+    --scroll-reveal-end: 18vh;
+  }
+
+  [data-scroll-reveal='card'] {
+    --scroll-reveal-distance: 24px;
+    --scroll-reveal-small-distance: 16px;
+    --scroll-reveal-opacity: 0.9;
+    --scroll-reveal-duration: 420ms;
+    --scroll-reveal-start: 8vh;
+    --scroll-reveal-end: 28vh;
+  }
+
+  [data-scroll-reveal='mission'] {
+    --scroll-reveal-distance: 18px;
+    --scroll-reveal-small-distance: 12px;
+    --scroll-reveal-opacity: 0.94;
+  }
+
+  [data-scroll-reveal='citation'] {
+    --scroll-reveal-distance: 14px;
+    --scroll-reveal-small-distance: 10px;
     --scroll-reveal-opacity: 0.96;
-    --scroll-reveal-ease: var(--ease-out);
-    --scroll-reveal-duration: 280ms;
-    --scroll-reveal-range: 48px;
   }
 
   @media (max-width: 48rem) {
     [data-scroll-reveal] {
-      --scroll-reveal-distance: 4px;
+      --scroll-reveal-distance: var(--scroll-reveal-small-distance);
     }
   }
 
-  [data-scroll-reveal='rise'] {
-    --scroll-reveal-opacity: 1;
-  }
-
-  /* Use resting keyframes for focus and fragments without restarting the animation. */
-  [data-scroll-reveal]:is(:focus-within, :target, section:target *, :has(:target)) {
+  /* Settle keyboard focus and fragments. Pointer focus must keep the link under the press. */
+  [data-scroll-reveal]:is(
+    :focus-visible,
+    :target,
+    section:target *,
+    :has(:focus-visible, :target)
+  ) {
     --scroll-reveal-distance: 0px;
     --scroll-reveal-opacity: 1;
   }
@@ -36,21 +59,43 @@
     }
   }
 
-  /* Keep these feature checks in sync with scroll-motion.ts. */
-  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 48px) {
+  /* Cover starts when the target's top reaches the viewport bottom, even for short headings. */
+  @supports (animation-timeline: view(block 0px)) and (animation-range: cover 8vh cover 28vh) {
     [data-scroll-reveal] {
-      animation: scroll-reveal 1ms var(--scroll-reveal-ease);
-      animation-timeline: view();
-      animation-range: entry calc(var(--scroll-reveal-step, 0) * 6px) entry
-        var(--scroll-reveal-range);
-      animation-fill-mode: backwards;
+      --scroll-reveal-offset: calc(var(--scroll-reveal-step, 0) * 12px);
+      animation: scroll-reveal auto var(--ease-out) backwards;
+      animation-timeline: view(block 0px);
+      animation-range: cover calc(var(--scroll-reveal-start) + var(--scroll-reveal-offset)) cover
+        calc(var(--scroll-reveal-end) + var(--scroll-reveal-offset));
     }
   }
 
-  @supports not ((animation-timeline: view()) and (animation-range: entry 0% entry 48px)) {
-    [data-scroll-reveal][data-scroll-revealing] {
-      animation: scroll-reveal var(--scroll-reveal-duration) var(--scroll-reveal-ease)
-        calc(var(--scroll-reveal-step, 0) * 40ms) backwards;
-    }
+  [data-scroll-reveal-pending] {
+    position: relative;
+    transform: translateY(var(--scroll-reveal-distance));
+    opacity: var(--scroll-reveal-opacity);
+  }
+
+  /* One observer watches a stationary strip starting at each target’s entry depth. */
+  [data-scroll-reveal-trigger] {
+    position: absolute;
+    inset-block-start: calc(var(--scroll-reveal-start) - var(--scroll-reveal-distance));
+    inset-block-end: var(--scroll-reveal-distance);
+    inset-inline-start: 0;
+    width: 1px;
+    min-height: 1px;
+    pointer-events: none;
+  }
+
+  [data-scroll-revealing] {
+    animation: scroll-reveal var(--scroll-reveal-duration) var(--ease-out)
+      calc(var(--scroll-reveal-step, 0) * 60ms) backwards;
+  }
+}
+
+/* The observer's marker must stay out of flow if motion preferences or print media change. */
+@media print, (prefers-reduced-motion: reduce) {
+  [data-scroll-reveal-trigger] {
+    display: none;
   }
 }

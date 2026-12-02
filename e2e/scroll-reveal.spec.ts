@@ -1,8 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const HOME_TARGETS = [
-  { selector: '#mission-title', mode: '' },
-  { selector: '#mission .mission', mode: '' },
+  { selector: '#mission .mission-copy', mode: 'mission' },
   { selector: '#open-science-title', mode: 'rise' },
   { selector: '#open-science .home-section__body > p', mode: 'rise' },
 ];
@@ -41,9 +40,49 @@ async function expectResting(locator: Locator): Promise<void> {
     .toBe(true);
 }
 
-async function scrollIntoMiddle(page: Page, locator: Locator): Promise<void> {
+/** Scroll against the resting layout; the target's painted box includes the reveal. */
+async function placeAtDepth(locator: Locator, depth: number, offset = 0): Promise<void> {
+  await locator.evaluate(
+    async (el, { depth, offset }) => {
+      const { transform } = getComputedStyle(el);
+      const rise = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+      window.scrollBy({
+        top: el.getBoundingClientRect().top - rise - innerHeight * depth + offset,
+        behavior: 'instant',
+      });
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    },
+    { depth, offset },
+  );
+}
+
+async function scrollIntoMiddle(locator: Locator): Promise<void> {
   await locator.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await page.waitForTimeout(400);
+}
+
+async function useObserverFallback(page: Page): Promise<void> {
+  // Chromium implements native timelines. Present the same unsupported property
+  // to its CSS and JS feature queries, leaving the real observer and keyframes intact.
+  await page.route('**/*', async (route) => {
+    if (!['document', 'stylesheet'].includes(route.request().resourceType()))
+      return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace(
+        /\(\s*animation-timeline\s*:/g,
+        '(unsupported-timeline:',
+      ),
+    });
+  });
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (property: string, value?: string) => {
+      if (property.includes('animation-timeline')) return false;
+      return value === undefined ? supports(property) : supports(property, value);
+    };
+  });
 }
 
 test.describe('F30 scroll reveals', () => {
@@ -97,23 +136,39 @@ test.describe('F30 scroll reveals', () => {
         ['/research/', INDEX_CARDS, indexColumns],
       ] as const) {
         await page.goto(path);
-        const cards = await page.locator(selector).evaluateAll((items) =>
-          items.map((item) => {
-            const start = getComputedStyle(item).animationRangeStart;
-            return {
-              top: (item as HTMLElement).offsetTop,
-              start: Number.parseFloat(start.replace(/^entry\s*/, '') || '0'),
-            };
-          }),
+        // The index's first row normally fits on screen at load. Leave scroll room
+        // on both sides so every real row can pass through the same entry band.
+        await page.addStyleTag({ content: 'main { padding-block: 100vh !important; }' });
+        await page.evaluate(() => document.fonts.ready);
+        const cards = page.locator(selector);
+        await expect(cards).toHaveCount(3);
+        const tops = await cards.evaluateAll((items) =>
+          items.map((item) => (item as HTMLElement).offsetTop),
         );
-        expect(cards).toHaveLength(3);
-        for (const [i, card] of cards.entries()) {
-          if (i % columns === 0) {
-            expect(card.start).toBe(0);
-            if (i > 0) expect(card.top).toBeGreaterThan(cards[i - 1]!.top);
-          } else {
-            expect(card.top).toBe(cards[i - 1]!.top);
-            expect(card.start).toBeGreaterThan(cards[i - 1]!.start);
+        const travel = width <= 768 ? 16 : 24;
+        for (let i = 0; i < tops.length; i += columns) {
+          const row = cards.nth(i);
+          if (i > 0) expect(tops[i]).toBeGreaterThan(tops[i - 1]!);
+          await placeAtDepth(row, 0.94);
+          expect(translateY((await motion(row)).transform)).toBeCloseTo(travel, 0);
+          // Six pixels beyond each card's expected start, it should be moving
+          // while the next card still holds its full travel.
+          for (let col = 0; col < Math.min(columns, tops.length - i); col++) {
+            expect(tops[i + col]).toBe(tops[i]);
+            await placeAtDepth(row, 0.92, col * 12 + 6);
+            const y = translateY((await motion(cards.nth(i + col))).transform);
+            expect(y).toBeGreaterThan(0);
+            expect(y).toBeLessThan(travel - 0.5);
+            if (col + 1 < columns && i + col + 1 < tops.length) {
+              expect(translateY((await motion(cards.nth(i + col + 1))).transform)).toBeCloseTo(
+                travel,
+                0,
+              );
+            }
+          }
+          await placeAtDepth(row, 0.72, (columns - 1) * 12 + 2);
+          for (let col = 0; col < Math.min(columns, tops.length - i); col++) {
+            await expectResting(cards.nth(i + col));
           }
         }
       }
@@ -125,10 +180,7 @@ test.describe('F30 scroll reveals', () => {
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     const card = page.locator(HOME_CARDS).last();
-    await card.evaluate((el) => {
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: top - window.innerHeight + 16, behavior: 'instant' });
-    });
+    await placeAtDepth(card, 0.84);
     await expect.poll(async () => translateY((await motion(card)).transform)).toBeGreaterThan(0);
     const scroll = await page.evaluate(() => window.scrollY);
     const link = card.getByRole('link').first();
@@ -138,38 +190,173 @@ test.describe('F30 scroll reveals', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
   });
 
+  for (const path of ['native', 'observer']) {
+    test(`a citation link activates near its lower edge during ${path} entry`, async ({ page }) => {
+      if (path === 'observer') await useObserverFallback(page);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      const citation = page
+        .locator(HOME_CITATIONS)
+        .filter({ has: page.locator('a.citation__title') })
+        .first();
+      const link = citation.locator('a.citation__title');
+      if (path === 'observer') {
+        // Hold the time-based entrance only while aiming. Restore its normal rate
+        // on pointerdown, so the site's pressed state governs the entire hold.
+        await citation.evaluate((el) =>
+          el.addEventListener(
+            'animationstart',
+            () => {
+              const animation = el.getAnimations()[0]!;
+              animation.playbackRate = 0;
+              animation.currentTime = 42;
+              el.addEventListener(
+                'pointerdown',
+                () => {
+                  animation.playbackRate = 1;
+                },
+                { once: true },
+              );
+            },
+            { once: true },
+          ),
+        );
+      }
+      await placeAtDepth(citation, 0.92);
+      if (path === 'observer') {
+        await expect
+          .poll(() => citation.evaluate((el) => el.getAnimations()[0]?.playbackRate))
+          .toBe(0);
+      }
+      const rise = translateY((await motion(citation)).transform);
+      expect(rise).toBeGreaterThan(2);
+      expect(rise).toBeLessThan(14);
+      const point = await link.evaluate((anchor) => {
+        const line = anchor.getClientRects()[0]!;
+        return { x: line.left + 3, y: line.bottom - 1 };
+      });
+      const href = await link.evaluate((anchor) => (anchor as HTMLAnchorElement).href);
+      // Fulfill the destination locally so activation never depends on the external site.
+      await page.route(href, (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Destination</title>' }),
+      );
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      await expect(link).toBeFocused();
+      await page.waitForTimeout(100);
+      await page.mouse.up();
+      await expect(page).toHaveURL(href);
+    });
+  }
+
   test('targets settle at rest once fully in view', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     for (const { selector } of HOME_TARGETS) {
       const target = page.locator(selector);
-      await scrollIntoMiddle(page, target);
+      await scrollIntoMiddle(target);
       await expectResting(target);
     }
 
     await page.goto(TOPIC);
     for (const selector of TOPIC_HEADINGS) {
       const target = page.locator(selector);
-      await scrollIntoMiddle(page, target);
+      await scrollIntoMiddle(target);
       await expectResting(target);
     }
   });
 
-  test('rise targets keep full opacity during entry', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(TOPIC);
-    const heading = page.locator('#topic-work');
-    // Place the heading just inside the bottom edge, partway through its entry range.
-    await heading.evaluate((el) => {
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: top - window.innerHeight + 4, behavior: 'instant' });
+  for (const width of [375, 1280]) {
+    test(`Mission, citations and short headings settle through the text band at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      await page.addStyleTag({ content: 'main { padding-block-start: 100vh !important; }' });
+      const mission = page.locator('#mission .mission-copy');
+      await expect(mission.getByRole('heading')).toHaveText('Mission');
+      await expect(mission.locator('p')).toBeVisible();
+      const mobile = width === 375;
+      for (const [target, travel, opacity] of [
+        [mission, mobile ? 12 : 18, 0.94],
+        [page.locator(HOME_CITATIONS).first(), mobile ? 10 : 14, 0.96],
+        [page.locator('#open-science-title'), mobile ? 8 : 10, 1],
+      ] as const) {
+        await placeAtDepth(target, 0.98);
+        const start = await motion(target);
+        expect(translateY(start.transform)).toBeCloseTo(travel, 0);
+        expect(start.opacity).toBeGreaterThanOrEqual(opacity);
+        await placeAtDepth(target, 0.93);
+        const middle = await motion(target);
+        expect(translateY(middle.transform)).toBeGreaterThan(0);
+        expect(translateY(middle.transform)).toBeLessThan(travel);
+        expect(middle.opacity).toBeGreaterThanOrEqual(start.opacity);
+        await placeAtDepth(target, 0.81);
+        await expectResting(target);
+      }
     });
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    const m = await motion(heading);
-    expect(m.opacity).toBe(1);
-    expect(translateY(m.transform)).toBeGreaterThan(0);
-    expect(Math.abs(translateY(m.transform))).toBeLessThanOrEqual(8);
-  });
+  }
+
+  for (const width of [390, 1280]) {
+    test(`observer starts visible cards at the entry depth and reveals them once at ${width}px`, async ({
+      page,
+    }) => {
+      await useObserverFallback(page);
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      const cards = page.locator(HOME_CARDS);
+      const first = cards.first();
+      // Retain animationstart observations even if a CI worker misses a short animation.
+      await page.locator('[data-scroll-reveal]').evaluateAll((items) => {
+        for (const el of items) {
+          el.addEventListener('animationstart', (event) => {
+            if (event.target !== el) return;
+            const styles = getComputedStyle(el);
+            el.setAttribute(
+              'data-test-timing',
+              [styles.animationDuration, styles.animationDelay].join('/'),
+            );
+            el.setAttribute(
+              'data-test-starts',
+              String(Number(el.getAttribute('data-test-starts')) + 1),
+            );
+          });
+        }
+      });
+      const citation = page.locator(HOME_CITATIONS).last();
+      await placeAtDepth(citation, 0.98);
+      await expect(citation).toHaveAttribute('data-scroll-reveal-pending', '');
+      await placeAtDepth(citation, 0.94);
+      await expect(citation).toHaveAttribute('data-test-timing', '0.34s/0s');
+      await expectResting(citation);
+
+      const columns = width === 390 ? 1 : 3;
+      for (let i = 0; i < 3; i += columns) {
+        const leader = cards.nth(i);
+        await placeAtDepth(leader, 0.95);
+        await expect(leader).toBeVisible();
+        await expect(leader).toHaveAttribute('data-scroll-reveal-pending', '');
+        await placeAtDepth(leader, 0.9);
+        for (let col = 0; col < columns; col++) {
+          const card = cards.nth(i + col);
+          await expect(card).toHaveAttribute('data-test-timing', `0.42s/${col * 0.06}s`);
+          await expectResting(card);
+        }
+      }
+      await placeAtDepth(first, 1.2);
+      await placeAtDepth(first, 0.8);
+      await expect(first).toHaveAttribute('data-test-starts', '1');
+      await expectResting(first);
+
+      await page.goto('/research/');
+      const initiallyVisible = page.locator(INDEX_CARDS).first();
+      await expect(initiallyVisible).toBeInViewport();
+      await expectResting(initiallyVisible);
+    });
+  }
 
   test('fragment navigation and Back show targets at rest', async ({ page }) => {
     await page.goto('/#open-science');
@@ -180,12 +367,11 @@ test.describe('F30 scroll reveals', () => {
     await expectResting(page.locator('#topic-results'));
 
     await page.goto('/#mission');
-    await expectResting(page.locator('#mission-title'));
+    await expectResting(page.locator('#mission .mission-copy'));
     await page.goto(TOPIC);
     await page.goBack();
     await expect(page).toHaveURL(/#mission$/);
-    await expectResting(page.locator('#mission-title'));
-    await expectResting(page.locator('#mission .mission'));
+    await expectResting(page.locator('#mission .mission-copy'));
   });
 
   test('reduced motion disables the reveals', async ({ browser }) => {
@@ -210,7 +396,7 @@ test.describe('F30 scroll reveals', () => {
     for (const { selector } of HOME_TARGETS) {
       const target = page.locator(selector);
       await expect(target).toBeVisible();
-      await scrollIntoMiddle(page, target);
+      await scrollIntoMiddle(target);
       await expectResting(target);
     }
     await ctx.close();

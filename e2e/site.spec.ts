@@ -405,10 +405,12 @@ test.describe('research', () => {
     const a =
       AREAS.find((x) => PUBLIC_WORK.some((w) => (w.data.tags ?? []).includes(x.id))) ?? AREAS[0];
     await page.goto('/');
-    await page
-      .locator(`#research [data-research-card="${a.id}"]`)
-      .getByRole('link', { name: /^Related work/ })
-      .click();
+    const card = page.locator(`#research li:has([data-research-card="${a.id}"])`);
+    const related = card.getByRole('link', { name: /^Related work/ });
+    await related.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(related).toBeInViewport({ ratio: 1 });
+    await expect(card).toHaveCSS('transform', 'none');
+    await related.click();
     await expect(page).toHaveURL(new RegExp(`/garden/\\?tag=${a.id}$`));
     await expect(visibleRows(page)).toHaveCount(
       PUBLIC_WORK.filter((w) => (w.data.tags ?? []).includes(a.id)).length,
