@@ -2,6 +2,8 @@
 
 **Last updated:** 2026-12-02, Codex (Control)
 
+Site-wide reload scroll fix on `fix/reload-scroll` (base `78c4981`) passed independent verification. Production build passed and all 10 reload/navigation cases passed across Chromium and WebKit. Ready for manual PR review.
+
 ## Status
 
 | Feature | State | Last verdict | Commit |

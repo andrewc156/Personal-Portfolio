@@ -35,6 +35,21 @@ const hasSettings = Astro.slots.has('settings');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       document.documentElement.classList.add('js');
+      if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+        const restoration = history.scrollRestoration;
+        history.scrollRestoration = 'manual';
+        window.addEventListener(
+          'pageshow',
+          () => {
+            // Apply after native fragment positioning, then return history traversal to the browser.
+            requestAnimationFrame(() => {
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              history.scrollRestoration = restoration;
+            });
+          },
+          { once: true },
+        );
+      }
       try {
         const t = localStorage.getItem('theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
