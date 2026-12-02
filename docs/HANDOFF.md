@@ -50,6 +50,7 @@
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
 | F30 Portfolio scroll motion | Checkpoints 1 and 2 merged. Checkpoint 3 verified for PR | PASS ([attempt 4](checks/F30/attempt-4.md)) | `414a000` (checkpoint 2 merge) |
+| Issue #27 Homepage scroll on refresh | Ready for manual PR review | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | Base `f0406b8` |
 
 ## Current task
 
@@ -61,6 +62,8 @@
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
 | F28 Natural UI pass | Control | — | Merged through hosted CI (PRs #5, #6); main = `b014217` + this docs commit | Real-iPhone pass (see Open issues). |
 | F9 post-F19 audit | Control / checker | `docs/checks/F9/attempt-5.md` | FAIL only on the unverified browser matrix | Still needs a multi-version browser runner. |
+
+The Issue #27 builder reproduced a WebKit jump after returning to the hero from Mission. The homepage now remembers that position on refresh. The independent checker confirmed the fix in Chromium and WebKit. Control is submitting `fix/issue-27-refresh-scroll` for manual review and merge.
 
 ## Handoff vs repo (resume check)
 
