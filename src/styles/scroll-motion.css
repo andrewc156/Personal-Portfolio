@@ -1,0 +1,53 @@
+/* Opt in on content that has no transform or opacity of its own. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-scroll-reveal] {
+    --scroll-reveal-distance: 8px;
+    --scroll-reveal-opacity: 0.96;
+    --scroll-reveal-ease: var(--ease-out);
+    --scroll-reveal-duration: 280ms;
+    --scroll-reveal-range: 48px;
+  }
+
+  @media (max-width: 48rem) {
+    [data-scroll-reveal] {
+      --scroll-reveal-distance: 4px;
+    }
+  }
+
+  [data-scroll-reveal='rise'] {
+    --scroll-reveal-opacity: 1;
+  }
+
+  /* Use resting keyframes for focus and fragments without restarting the animation. */
+  [data-scroll-reveal]:is(:focus-within, :target, section:target *, :has(:target)) {
+    --scroll-reveal-distance: 0px;
+    --scroll-reveal-opacity: 1;
+  }
+
+  @keyframes scroll-reveal {
+    from {
+      transform: translateY(var(--scroll-reveal-distance));
+      opacity: var(--scroll-reveal-opacity);
+    }
+
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  /* Keep these feature checks in sync with scroll-motion.ts. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 48px) {
+    [data-scroll-reveal] {
+      animation: scroll-reveal 1ms var(--scroll-reveal-ease);
+      animation-timeline: view();
+      animation-range: entry 0% entry var(--scroll-reveal-range);
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry 0% entry 48px)) {
+    [data-scroll-reveal][data-scroll-revealing] {
+      animation: scroll-reveal var(--scroll-reveal-duration) var(--scroll-reveal-ease);
+    }
+  }
+}

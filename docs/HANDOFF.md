@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-01 23:46 EST, Codex (Control)
+**Last updated:** 2026-12-02 00:14 EST, Codex (Control)
 
 ## Status
 
@@ -49,11 +49,13 @@
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | done | PASS (attempt 1) | this commit |
+| F30 Portfolio scroll motion | Foundation ready for review | PASS_WITH_NOTES | `feature/scroll-motion` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| F30 Portfolio scroll motion | Control, site-builder, checker | `docs/builds/F30/`, `src/styles/scroll-motion.css`, `src/components/site/scroll-motion.ts`, shell and CSS imports | Plan saved. Foundation passed independent verification with baseline notes. | Andrew’s review and approval before applying reveals. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
 | F28 Natural UI pass | Control | — | Merged through hosted CI (PRs #5, #6); main = `b014217` + this docs commit | Real-iPhone pass (see Open issues). |
@@ -71,6 +73,8 @@
 - There is an old Claude worktree at `.claude/worktrees/agent-a302a2e8cd44f54ea` (branch `worktree-agent-a302a2e8cd44f54ea`, at `dc8e61c`) with uncommitted C1-era edits. It is the historical snapshot the C1 notes describe, and the C1 content on main supersedes it. Per Andrew's instruction it stays untouched under `.claude/`. It is not a WIP branch to merge.
 
 ## Uncommitted changes
+
+- F30 checker logs and temporary probes are local evidence in the `feature/scroll-motion` worktree.
 
 - F29 checker screenshots and probe are local evidence in the `feature/home-contact-icons` worktree.
 - F24–F27 were committed and pushed (`827390c`, `44835b7`, `8b871b8`, `8e2f839`, docs `5e189c9`, `217bd79`).
@@ -112,11 +116,19 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
+1. Verify the Cloudflare branch preview for checkpoint 1.
+2. Wait for Andrew to approve the checkpoint.
+3. Apply basic reveals only after approval.
+
+### Other work
+
 1. Andrew does a real-iPhone pass on F28 (list under Open issues); fix anything found as F28e.
 2. Decide on QA-19 (WebKit sheet Tab wrap) and `viewport-fit=cover`, both best checked on the same iPhone.
 3. F9 blocker stays: multi-version browser runner.
 
 ## WIP branch
+
+- F30 uses `feature/scroll-motion` from `origin/main`.
 
 F29 was checked in `feature/home-contact-icons` based on `1f1864d`.
 
