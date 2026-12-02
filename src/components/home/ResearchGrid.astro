@@ -17,7 +17,7 @@ const areas = await getResearch();
     </h2>
     <ul class="research-grid">
       {areas.map((area) => (
-        <li data-scroll-reveal>
+        <li data-scroll-reveal="card">
           <ResearchCard area={area} />
         </li>
       ))}

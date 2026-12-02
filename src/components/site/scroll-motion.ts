@@ -1,6 +1,7 @@
 const revealSelector = '[data-scroll-reveal]';
 const activeAttribute = 'data-scroll-revealing';
-const nativeSupport = '(animation-timeline: view()) and (animation-range: entry 0% entry 48px)';
+const nativeSupport =
+  '(animation-timeline: view(block 0px)) and (animation-range: cover 8vh cover 28vh)';
 
 function reveal(target: Element): void {
   const cleanup = new AbortController();
@@ -10,8 +11,34 @@ function reveal(target: Element): void {
     target.removeAttribute(activeAttribute);
     cleanup.abort();
   };
-  target.addEventListener('animationend', clear, { signal: cleanup.signal });
-  target.addEventListener('animationcancel', clear, { signal: cleanup.signal });
+  let held: Animation | undefined;
+  const listeners = { signal: cleanup.signal };
+  target.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
+      held = target
+        .getAnimations()
+        .find((item) => item instanceof CSSAnimation && item.animationName === 'scroll-reveal');
+      const pressedTime = held?.currentTime;
+      if (!held || pressedTime == null) return;
+      // pause() alone takes effect on the next frame. Seeking completes the pause
+      // synchronously at the frame that received the press.
+      held.pause();
+      held.currentTime = pressedTime;
+    },
+    listeners,
+  );
+  const release = () => {
+    held?.play();
+    held = undefined;
+  };
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'dragstart']) {
+    target.addEventListener(type, release, listeners);
+  }
+  window.addEventListener('blur', release, listeners);
+  target.addEventListener('animationend', clear, listeners);
+  target.addEventListener('animationcancel', clear, listeners);
   target.setAttribute(activeAttribute, '');
 }
 
@@ -24,20 +51,28 @@ export function initScrollReveal(): void {
   const motion = window.matchMedia('screen and (prefers-reduced-motion: no-preference)');
   if (!motion.matches) return;
 
-  const pending = new WeakSet<Element>();
+  // Read the resting layout before applying any starting transforms. Content already
+  // on screen (including a delayed script or a restored scroll position) stays put.
+  const pending = Array.from(targets).filter(
+    (target) => target.getBoundingClientRect().top >= document.documentElement.clientHeight,
+  );
   const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const { target, isIntersecting, boundingClientRect, rootBounds } = entry;
-      if (!isIntersecting && boundingClientRect.top >= (rootBounds?.bottom ?? window.innerHeight)) {
-        pending.add(target);
-        continue;
-      }
-
-      observer.unobserve(target);
-      // A first report that is already visible or above the viewport stays static.
-      if (isIntersecting && pending.has(target) && motion.matches) reveal(target);
+    for (const { target: trigger, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(trigger);
+      const target = trigger.parentElement!;
+      trigger.remove();
+      target.removeAttribute('data-scroll-reveal-pending');
+      if (motion.matches) reveal(target);
     }
   });
 
-  for (const target of targets) observer.observe(target);
+  for (const target of pending) {
+    const trigger = document.createElement('span');
+    trigger.setAttribute('aria-hidden', 'true');
+    trigger.setAttribute('data-scroll-reveal-trigger', '');
+    target.setAttribute('data-scroll-reveal-pending', '');
+    target.append(trigger);
+    observer.observe(trigger);
+  }
 }

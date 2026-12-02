@@ -15,22 +15,29 @@ const mission = await getCopy('mission');
   aria-labelledby={`${id}-title`}
 >
   <div class="container">
-    <h2 id={`${id}-title`} class="section-title" data-scroll-reveal>
-      Mission
-    </h2>
-    {mission.text && (
-      <p
-        class="mission home-section__body"
-        data-confirmed={String(mission.confirmed)}
-        data-scroll-reveal
-      >
-        {mission.text}
-      </p>
-    )}
+    <div class="mission-copy" data-scroll-reveal="mission">
+      <h2 id={`${id}-title`} class="section-title">
+        Mission
+      </h2>
+      {mission.text && (
+        <p class="mission home-section__body" data-confirmed={String(mission.confirmed)}>
+          {mission.text}
+        </p>
+      )}
+    </div>
   </div>
 </section>
 
 <style>
+  @media (min-width: 48rem) {
+    .mission-copy {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: start;
+    }
+  }
+
   .mission {
     max-width: 53ch;
     margin: 0;
