@@ -15,6 +15,7 @@ Python lint: pipeline/.venv/bin/ruff check pipeline
 ## Rules for every agent
 - Facts about Andrew come only from spec §3 and src/content. Unknown → draft + "Needs Andrew". Never invent.
 - Edit only the files you own for your current task (spec §8.2). Shared files belong to Control.
+- Add or update tests whenever a change needs new coverage or makes existing expectations stale. For bug fixes, add a regression test if existing tests do not already cover the failure.
 - Don't copy from the reference sites. No trackers or third-party runtime requests, except Cloudflare Web Analytics, which Andrew chose to keep (DECISIONS #88).
 - Persistence math follows spec §6.1 exactly: ties broken by (height, index), 4-connectivity, elder rule.
 - Never fabricate Colorado data. Never commit raw DEM tiles or secrets.
