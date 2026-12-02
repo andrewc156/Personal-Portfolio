@@ -5,6 +5,7 @@
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import './fonts.css';
 @import './tokens.css';
+@import './scroll-motion.css';
 
 *,
 *::before,

@@ -58,3 +58,9 @@ F9 has passed. The following plan follows the order of the megaprompt's stretch 
 | F9 attempt | State | Verdict | Audited source |
 | --- | --- | --- | --- |
 | 5 | Blocked on last-two-version Chrome, Firefox and real Safari/iOS coverage | FAIL ([report](checks/F9/attempt-5.md)); exact hosted CI passed | `680aeac` |
+
+## Portfolio scroll motion
+
+| Feature | Owner | State | Attempt | Last report | Notes |
+|---|---|---|---|---|---|
+| F30 Scroll motion foundation | site-builder | awaiting review | 1 | [PASS_WITH_NOTES](checks/F30/attempt-1.md) | [Plan](builds/F30/plan.md). Two baseline Chromium drawer assertions reproduced. |
