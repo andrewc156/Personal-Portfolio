@@ -75,12 +75,23 @@ for (const { width, height } of [
 
       await expectMidExit(panel);
       await page.keyboard.press('Tab');
-      await expect(mode).toBeFocused();
       await expectMidExit(panel);
       await expect(panel).toHaveJSProperty('inert', true);
+      await expect(gear).not.toBeFocused();
 
-      await panel.locator('#hero-seed').evaluate((input: HTMLInputElement) => input.focus());
-      await expect(mode).toBeFocused();
+      // Native tab order can vary by browser. Focus must land outside the exiting drawer
+      // and stay there even if a control in the drawer is focused programmatically.
+      const focus = await panel.locator('#hero-seed').evaluate((input: HTMLInputElement) => {
+        const { ownerDocument } = input;
+        const before = ownerDocument.activeElement;
+        const outside =
+          before !== null &&
+          before !== ownerDocument.body &&
+          !input.closest('#settings-panel')?.contains(before);
+        input.focus();
+        return { outside, preserved: ownerDocument.activeElement === before };
+      });
+      expect(focus).toEqual({ outside: true, preserved: true });
       await resumeExit(panel);
     }
   });
