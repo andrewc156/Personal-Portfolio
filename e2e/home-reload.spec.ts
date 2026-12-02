@@ -26,10 +26,20 @@ async function expectMissionAtTop(page: Page): Promise<void> {
   await expect.poll(offset).toBeLessThan(2);
 }
 
-test('reload keeps the hero at the top of the homepage', async ({ page }) => {
-  await page.goto('/');
-  await expectTopAfterReload(page);
-});
+async function scrollDown(page: Page): Promise<number> {
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  const position = await page.evaluate(() => window.scrollY);
+  expect(position).toBeGreaterThan(0);
+  return position;
+}
+
+for (const path of ['/', '/cv/']) {
+  test(`reload returns ${path} to the top after scrolling`, async ({ page }) => {
+    await page.goto(path);
+    await scrollDown(page);
+    await expectTopAfterReload(page);
+  });
+}
 
 test('reload keeps the hero visible after scrolling back from Mission', async ({ page }) => {
   await page.goto('/');
@@ -40,9 +50,22 @@ test('reload keeps the hero visible after scrolling back from Mission', async ({
   await expect(page).toHaveURL(/\/#mission$/);
 });
 
-test('a Mission deep link still opens and reloads at Mission', async ({ page }) => {
+test('a Mission deep link opens at Mission and reloads at the top', async ({ page }) => {
   await page.goto('/#mission');
   await expectMissionAtTop(page);
-  await page.reload();
-  await expectMissionAtTop(page);
+  await expectTopAfterReload(page);
+  await expect(page).toHaveURL(/\/#mission$/);
+});
+
+test('Back and Forward restore scroll after a reload', async ({ page }) => {
+  await page.goto('/cv/');
+  await expectTopAfterReload(page);
+  const cvPosition = await scrollDown(page);
+  await page.goto('/');
+  const homePosition = await scrollDown(page);
+
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(cvPosition);
+  await page.goForward();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(homePosition);
 });
