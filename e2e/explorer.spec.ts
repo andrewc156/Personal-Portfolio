@@ -73,7 +73,9 @@ async function pause(page: Page): Promise<void> {
 async function settled(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const running = document.getAnimations().filter((a) => a.playState !== 'finished');
+    const running = document
+      .getAnimations()
+      .filter((a) => a.timeline instanceof DocumentTimeline && a.playState !== 'finished');
     await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
   });
 }
