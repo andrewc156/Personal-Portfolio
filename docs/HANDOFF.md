@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02 00:14 EST, Codex (Control)
+**Last updated:** 2026-12-02 00:16 EST, Codex (Control)
 
 ## Status
 
@@ -128,7 +128,7 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## WIP branch
 
-- F30 uses `feature/scroll-motion` from `origin/main`.
+- F30 checkpoint 1 was committed as `8faa05e` and pushed to `origin/feature/scroll-motion`. [Draft PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24) awaits Andrew’s review. Cloudflare preview is pending verification.
 
 F29 was checked in `feature/home-contact-icons` based on `1f1864d`.
 
