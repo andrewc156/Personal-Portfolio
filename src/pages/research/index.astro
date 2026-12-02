@@ -13,7 +13,7 @@ const areas = await getResearch();
     <h1>Research</h1>
     <ul class="research-index__grid">
       {areas.map((area) => (
-        <li>
+        <li data-scroll-reveal>
           <ResearchCard area={area} headingLevel={2} />
         </li>
       ))}
@@ -27,6 +27,7 @@ const areas = await getResearch();
   }
 
   .research-index__grid {
+    container-type: inline-size;
     display: grid;
     gap: var(--space-6);
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
@@ -34,5 +35,18 @@ const areas = await getResearch();
     padding: 0;
     list-style: none;
     max-width: none;
+  }
+
+  /* Auto-fill fits two 15rem tracks and one 2rem gap at 32rem, three at 49rem. */
+  @container (min-width: 32rem) {
+    .research-index__grid > :nth-child(2) {
+      --scroll-reveal-step: 1;
+    }
+  }
+
+  @container (min-width: 49rem) {
+    .research-index__grid > :nth-child(3) {
+      --scroll-reveal-step: 2;
+    }
   }
 </style>

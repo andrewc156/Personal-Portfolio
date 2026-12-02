@@ -41,13 +41,16 @@
     [data-scroll-reveal] {
       animation: scroll-reveal 1ms var(--scroll-reveal-ease);
       animation-timeline: view();
-      animation-range: entry 0% entry var(--scroll-reveal-range);
+      animation-range: entry calc(var(--scroll-reveal-step, 0) * 6px) entry
+        var(--scroll-reveal-range);
+      animation-fill-mode: backwards;
     }
   }
 
   @supports not ((animation-timeline: view()) and (animation-range: entry 0% entry 48px)) {
     [data-scroll-reveal][data-scroll-revealing] {
-      animation: scroll-reveal var(--scroll-reveal-duration) var(--scroll-reveal-ease);
+      animation: scroll-reveal var(--scroll-reveal-duration) var(--scroll-reveal-ease)
+        calc(var(--scroll-reveal-step, 0) * 40ms) backwards;
     }
   }
 }

@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02, Claude Code (Control)
+**Last updated:** 2026-12-02, Codex (Control)
 
 ## Status
 
@@ -49,13 +49,13 @@
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
-| F30 Portfolio scroll motion | Foundation merged (PR #24). Checkpoint 2 basic reveals checked | PASS ([attempt 3](checks/F30/attempt-3.md)) | `feature/scroll-motion-basic-reveals` |
+| F30 Portfolio scroll motion | Checkpoints 1 and 2 merged. Checkpoint 3 verified for PR | PASS ([attempt 4](checks/F30/attempt-4.md)) | `414a000` (checkpoint 2 merge) |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
-| F30 Portfolio scroll motion | Control, site-builder, checker | `docs/builds/F30/`, `src/styles/scroll-motion.css`, `src/components/site/scroll-motion.ts`, shell and CSS imports | Foundation merged. Checkpoint 2 (Mission, Open science, research detail headings) passed on attempt 3 after e2e helpers stopped waiting on scroll-driven animations. | Merge checkpoint 2 after CI. Checkpoint 3 (staggered lists and cards) requires Andrew's approval. |
+| F30 Portfolio scroll motion | Control, site-builder, checker | `docs/builds/F30/`, `src/styles/scroll-motion.css`, `src/components/site/scroll-motion.ts`, shell and CSS imports | PR #25 merged into main. Andrew authorized checkpoint 3. Builder completed citation and card reveals and browser coverage. Independent checker passed the combined changes. | Merge the checkpoint 3 PR after hosted CI passes. |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
@@ -74,6 +74,8 @@
 - There is an old Claude worktree at `.claude/worktrees/agent-a302a2e8cd44f54ea` (branch `worktree-agent-a302a2e8cd44f54ea`, at `dc8e61c`) with uncommitted C1-era edits. It is the historical snapshot the C1 notes describe, and the C1 content on main supersedes it. Per Andrew's instruction it stays untouched under `.claude/`. It is not a WIP branch to merge.
 
 ## Uncommitted changes
+
+- Checkpoint 3 owns the two Home list templates, Research index, scroll motion stylesheet, scroll reveal browser tests and F30 reports on its feature branch.
 
 - F30 checker logs and temporary probes are local evidence in the `feature/scroll-motion` and `feature/scroll-motion-basic-reveals` worktrees.
 
@@ -117,13 +119,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Merge F30 checkpoint 2 after hosted CI passes, then verify its branch preview.
-2. Wait for Andrew’s approval before F30 checkpoint 3, staggered lists and cards.
+1. Verify checkpoint 3 hosted checks and branch preview.
+2. Merge the checkpoint 3 PR after CI passes. Checkpoint 4 awaits Andrew’s approval.
 3. Andrew does a real-iPhone pass on F28, including QA-19 and viewport-fit.
 
 ## WIP branch
 
-- F30 checkpoint 2 uses `feature/scroll-motion-basic-reveals`. The foundation merged through [PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24).
+- F30 checkpoint 3 uses `feature/f30-staggered-reveals` from the PR #25 merge (`414a000`). The foundation merged through [PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24).
 
 F29 CI follow-up merged through PR #23.
 

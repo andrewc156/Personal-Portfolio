@@ -21,7 +21,7 @@ const items = (await getWork()).slice(0, 5);
       {items.length > 0 && (
         <ul class="citation-list" data-recent-work>
           {items.map((item) => (
-            <li>
+            <li data-scroll-reveal>
               <Citation item={item} showType />
             </li>
           ))}
