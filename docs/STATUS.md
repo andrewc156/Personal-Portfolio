@@ -67,4 +67,5 @@ F9 has passed. The following plan follows the order of the megaprompt's stretch 
 | F30 Basic reveals (checkpoint 2) | Control | done | 3 | [PASS](checks/F30/attempt-3.md) | Attempt 2 failed on e2e helpers that waited on scroll-driven animations. |
 | F30 Staggered lists and cards (checkpoint 3) | site-builder | done | 4 | [PASS](checks/F30/attempt-4.md) | Recent work citations and Research cards on Home and the Research index. |
 | F30 Recent work pin (checkpoint 4) | site-builder | done | 5 | [PASS](checks/F30/attempt-5.md) | Desktop heading pins within the existing citation row and clears the settings header. |
-| F30 Reading-speed tuning (checkpoint 5) | site-builder | checked | 9 | [PASS](checks/F30/attempt-9.md) | Andrew’s visual approval is pending before checkpoint 6. |
+| F30 Reading-speed tuning (checkpoint 5) | site-builder | done | 9 | [PASS](checks/F30/attempt-9.md) | Merged in PR #31 after hosted CI passed. |
+| F30 Final verification (checkpoint 6) | site-builder, checker | done | 10 | [PASS_WITH_NOTES](checks/F30/attempt-10.md) | [Maintenance guide](builds/F30/guide.md). All five mobile Lighthouse comparisons matched baseline. Physical phone frame timing remains unmeasured. |
