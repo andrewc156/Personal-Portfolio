@@ -1,18 +1,14 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-/**
- * F30 checkpoint 2, basic reveals (docs/builds/F30/plan.md). Home Mission fades and
- * rises, Home Open science rises, and research detail section headings rise. Every
- * other section stays unmarked. Targets must be at rest whenever they are fully in
- * view, on fragment navigation, after Back, under reduced motion, and without JS.
- */
-
 const HOME_TARGETS = [
   { selector: '#mission-title', mode: '' },
   { selector: '#mission .mission', mode: '' },
   { selector: '#open-science-title', mode: 'rise' },
   { selector: '#open-science .home-section__body > p', mode: 'rise' },
 ];
+const HOME_CITATIONS = '[data-recent-work] > li';
+const HOME_CARDS = '.research-grid > li';
+const INDEX_CARDS = '.research-index__grid > li';
 const TOPIC = '/research/water-quality/';
 const TOPIC_HEADINGS = ['#topic-methods', '#topic-results', '#topic-work'];
 
@@ -50,18 +46,20 @@ async function scrollIntoMiddle(page: Page, locator: Locator): Promise<void> {
   await page.waitForTimeout(400);
 }
 
-test.describe('F30 basic reveals', () => {
+test.describe('F30 scroll reveals', () => {
   test('marks only the planned home and research targets', async ({ page }) => {
     await page.goto('/');
     const marked = page.locator('[data-scroll-reveal]');
-    await expect(marked).toHaveCount(HOME_TARGETS.length);
+    await expect(page.locator(`${HOME_CITATIONS}[data-scroll-reveal]`)).toHaveCount(5);
+    await expect(page.locator(`${HOME_CARDS}[data-scroll-reveal]`)).toHaveCount(3);
+    await expect(marked).toHaveCount(HOME_TARGETS.length + 5 + 3);
     for (const { selector, mode } of HOME_TARGETS) {
       await expect(page.locator(selector)).toHaveAttribute('data-scroll-reveal', mode);
     }
     await expect(
       page.locator('[data-repos] [data-scroll-reveal], [data-repos][data-scroll-reveal]'),
     ).toHaveCount(0);
-    for (const id of ['work', 'research', 'teaching', 'contact']) {
+    for (const id of ['teaching', 'contact']) {
       await expect(page.locator(`#${id} [data-scroll-reveal]`)).toHaveCount(0);
     }
 
@@ -74,10 +72,70 @@ test.describe('F30 basic reveals', () => {
       page.locator('h1[data-scroll-reveal], #topic-about[data-scroll-reveal]'),
     ).toHaveCount(0);
 
-    for (const path of ['/research/', '/about/', '/cv/', '/garden/', '/rising-water/']) {
+    await page.goto('/research/');
+    await expect(page.locator(`${INDEX_CARDS}[data-scroll-reveal]`)).toHaveCount(3);
+    await expect(page.locator('[data-scroll-reveal]')).toHaveCount(3);
+
+    for (const path of ['/about/', '/cv/', '/garden/', '/rising-water/']) {
       await page.goto(path);
       await expect(page.locator('[data-scroll-reveal]'), path).toHaveCount(0);
     }
+  });
+
+  for (const { width, homeColumns, indexColumns } of [
+    { width: 375, homeColumns: 1, indexColumns: 1 },
+    { width: 640, homeColumns: 1, indexColumns: 2 },
+    { width: 768, homeColumns: 3, indexColumns: 2 },
+    { width: 1280, homeColumns: 3, indexColumns: 3 },
+  ]) {
+    test(`card stagger follows reading order and resets on each row at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 600 });
+      for (const [path, selector, columns] of [
+        ['/', HOME_CARDS, homeColumns],
+        ['/research/', INDEX_CARDS, indexColumns],
+      ] as const) {
+        await page.goto(path);
+        const cards = await page.locator(selector).evaluateAll((items) =>
+          items.map((item) => {
+            const start = getComputedStyle(item).animationRangeStart;
+            return {
+              top: (item as HTMLElement).offsetTop,
+              start: Number.parseFloat(start.replace(/^entry\s*/, '') || '0'),
+            };
+          }),
+        );
+        expect(cards).toHaveLength(3);
+        for (const [i, card] of cards.entries()) {
+          if (i % columns === 0) {
+            expect(card.start).toBe(0);
+            if (i > 0) expect(card.top).toBeGreaterThan(cards[i - 1]!.top);
+          } else {
+            expect(card.top).toBe(cards[i - 1]!.top);
+            expect(card.start).toBeGreaterThan(cards[i - 1]!.start);
+          }
+        }
+      }
+    });
+  }
+
+  test('a focused link brings its card to rest during entry', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const card = page.locator(HOME_CARDS).last();
+    await card.evaluate((el) => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top - window.innerHeight + 16, behavior: 'instant' });
+    });
+    await expect.poll(async () => translateY((await motion(card)).transform)).toBeGreaterThan(0);
+    const scroll = await page.evaluate(() => window.scrollY);
+    const link = card.getByRole('link').first();
+    await link.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    await expect(link).toBeFocused();
+    await expectResting(card);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
   });
 
   test('targets settle at rest once fully in view', async ({ page }) => {
@@ -133,16 +191,13 @@ test.describe('F30 basic reveals', () => {
   test('reduced motion disables the reveals', async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await ctx.newPage();
-    for (const [path, selectors] of [
-      ['/', HOME_TARGETS.map((t) => t.selector)],
-      [TOPIC, TOPIC_HEADINGS],
-    ] as const) {
+    for (const path of ['/', '/research/', TOPIC]) {
       await page.goto(path);
-      for (const selector of selectors) {
-        const m = await motion(page.locator(selector));
-        expect(m.animationName, selector).toBe('none');
-        expect(translateY(m.transform), selector).toBe(0);
-        expect(m.opacity, selector).toBe(1);
+      for (const target of await page.locator('[data-scroll-reveal]').all()) {
+        const m = await motion(target);
+        expect(m.animationName).toBe('none');
+        expect(translateY(m.transform)).toBe(0);
+        expect(m.opacity).toBe(1);
       }
     }
     await ctx.close();
