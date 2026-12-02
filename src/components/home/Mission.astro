@@ -15,11 +15,15 @@ const mission = await getCopy('mission');
   aria-labelledby={`${id}-title`}
 >
   <div class="container">
-    <h2 id={`${id}-title`} class="section-title">
+    <h2 id={`${id}-title`} class="section-title" data-scroll-reveal>
       Mission
     </h2>
     {mission.text && (
-      <p class="mission home-section__body" data-confirmed={String(mission.confirmed)}>
+      <p
+        class="mission home-section__body"
+        data-confirmed={String(mission.confirmed)}
+        data-scroll-reveal
+      >
         {mission.text}
       </p>
     )}

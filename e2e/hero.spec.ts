@@ -97,7 +97,9 @@ async function animationsSettled(page: Page, selector: string): Promise<void> {
   await page.locator(selector).evaluate(async (el) => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     for (let i = 0; i < 5; i++) {
-      const running = el.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished');
+      const running = el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.timeline instanceof DocumentTimeline && a.playState !== 'finished');
       if (running.length === 0) return;
       await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
     }

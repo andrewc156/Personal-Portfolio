@@ -23,11 +23,15 @@ const repos = [...(own ? [own] : []), ...listed.filter((r) => r !== own)];
 
 <section id={id} class="section home-section home-section--split" aria-labelledby={`${id}-title`}>
   <div class="container">
-    <h2 id={`${id}-title`} class="section-title">
+    <h2 id={`${id}-title`} class="section-title" data-scroll-reveal="rise">
       Open science
     </h2>
     <div class="home-section__body">
-      {copy.text && <p data-confirmed={String(copy.confirmed)}>{copy.text}</p>}
+      {copy.text && (
+        <p data-confirmed={String(copy.confirmed)} data-scroll-reveal="rise">
+          {copy.text}
+        </p>
+      )}
       {repos.length > 0 && (
         <ul class="repos" role="list" data-repos>
           {repos.map((r) => (

@@ -63,4 +63,5 @@ F9 has passed. The following plan follows the order of the megaprompt's stretch 
 
 | Feature | Owner | State | Attempt | Last report | Notes |
 |---|---|---|---|---|---|
-| F30 Scroll motion foundation | site-builder | awaiting review | 1 | [PASS_WITH_NOTES](checks/F30/attempt-1.md) | [Plan](builds/F30/plan.md). Two baseline Chromium drawer assertions reproduced. |
+| F30 Scroll motion foundation | site-builder | done | 1 | [PASS_WITH_NOTES](checks/F30/attempt-1.md) | [Plan](builds/F30/plan.md). Merged through PR #24. |
+| F30 Basic reveals (checkpoint 2) | Control | done | 3 | [PASS](checks/F30/attempt-3.md) | Attempt 2 failed on e2e helpers that waited on scroll-driven animations. |

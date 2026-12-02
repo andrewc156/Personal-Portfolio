@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02 00:22 EST, Codex (Control)
+**Last updated:** 2026-12-02, Claude Code (Control)
 
 ## Status
 
@@ -49,13 +49,13 @@
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
-| F30 Portfolio scroll motion | Foundation ready for review | PASS_WITH_NOTES | `feature/scroll-motion` |
+| F30 Portfolio scroll motion | Foundation merged (PR #24). Checkpoint 2 basic reveals checked | PASS ([attempt 3](checks/F30/attempt-3.md)) | `feature/scroll-motion-basic-reveals` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
-| F30 Portfolio scroll motion | Control, site-builder, checker | `docs/builds/F30/`, `src/styles/scroll-motion.css`, `src/components/site/scroll-motion.ts`, shell and CSS imports | Plan saved. Foundation passed independent verification with baseline notes. | Hosted CI and foundation merge. Basic reveals require separate approval. |
+| F30 Portfolio scroll motion | Control, site-builder, checker | `docs/builds/F30/`, `src/styles/scroll-motion.css`, `src/components/site/scroll-motion.ts`, shell and CSS imports | Foundation merged. Checkpoint 2 (Mission, Open science, research detail headings) passed on attempt 3 after e2e helpers stopped waiting on scroll-driven animations. | Merge checkpoint 2 after CI. Checkpoint 3 (staggered lists and cards) requires Andrew's approval. |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
@@ -75,7 +75,7 @@
 
 ## Uncommitted changes
 
-- F30 checker logs and temporary probes are local evidence in the `feature/scroll-motion` worktree.
+- F30 checker logs and temporary probes are local evidence in the `feature/scroll-motion` and `feature/scroll-motion-basic-reveals` worktrees.
 
 - F29 checker screenshots and probe are local evidence in the `feature/home-contact-icons` worktree.
 - F24–F27 were committed and pushed (`827390c`, `44835b7`, `8b871b8`, `8e2f839`, docs `5e189c9`, `217bd79`).
@@ -117,13 +117,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Merge the F30 foundation after hosted CI passes.
-2. Wait for Andrew’s approval before applying basic reveals.
+1. Merge F30 checkpoint 2 after hosted CI passes, then verify its branch preview.
+2. Wait for Andrew’s approval before F30 checkpoint 3, staggered lists and cards.
 3. Andrew does a real-iPhone pass on F28, including QA-19 and viewport-fit.
 
 ## WIP branch
 
-- F30 uses `feature/scroll-motion` for [PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24). The branch incorporates the F29 CI follow-up from `main`.
+- F30 checkpoint 2 uses `feature/scroll-motion-basic-reveals`. The foundation merged through [PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24).
 
 F29 CI follow-up merged through PR #23.
 
