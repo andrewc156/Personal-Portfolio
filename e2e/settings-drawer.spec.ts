@@ -107,8 +107,14 @@ test('the scrolled header stays pinned until the wide drawer finishes closing', 
   const header = page.locator('.site-header');
   await gear.click();
   await waitForOpen(panel);
-  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+  const heading = page.getByRole('heading', { name: 'Recent work' });
+  const headingTop = () => heading.evaluate((el) => el.getBoundingClientRect().top);
+  await page.locator('#work').evaluate((el) => {
+    window.scrollBy({ top: el.getBoundingClientRect().top + 120, behavior: 'instant' });
+  });
   await expect(header).toBeInViewport();
+  const pinnedTop = (await header.evaluate((el) => el.getBoundingClientRect().bottom)) + 24;
+  await expect.poll(headingTop).toBeCloseTo(pinnedTop, 0);
   await holdNextExit(panel);
 
   await page.keyboard.press('Escape');
@@ -117,7 +123,9 @@ test('the scrolled header stays pinned until the wide drawer finishes closing', 
   await expect(header).toHaveCSS('position', 'sticky');
   await expect(header).toBeInViewport();
 
+  await expect.poll(headingTop).toBeCloseTo(pinnedTop, 0);
   await resumeExit(panel);
+  await expect.poll(headingTop).toBeCloseTo(24, 0);
   await expect(header).toHaveCSS('position', 'static');
   await expect(header).not.toBeInViewport();
 });

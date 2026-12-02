@@ -65,4 +65,5 @@ F9 has passed. The following plan follows the order of the megaprompt's stretch 
 |---|---|---|---|---|---|
 | F30 Scroll motion foundation | site-builder | done | 1 | [PASS_WITH_NOTES](checks/F30/attempt-1.md) | [Plan](builds/F30/plan.md). Merged through PR #24. |
 | F30 Basic reveals (checkpoint 2) | Control | done | 3 | [PASS](checks/F30/attempt-3.md) | Attempt 2 failed on e2e helpers that waited on scroll-driven animations. |
-| F30 Staggered lists and cards (checkpoint 3) | site-builder | checked | 4 | [PASS](checks/F30/attempt-4.md) | Recent work citations and Research cards on Home and the Research index. |
+| F30 Staggered lists and cards (checkpoint 3) | site-builder | done | 4 | [PASS](checks/F30/attempt-4.md) | Recent work citations and Research cards on Home and the Research index. |
+| F30 Recent work pin (checkpoint 4) | site-builder | checked | 5 | [PASS](checks/F30/attempt-5.md) | Desktop heading pins within the existing citation row and clears the settings header. |
