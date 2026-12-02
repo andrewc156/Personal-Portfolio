@@ -37,6 +37,17 @@ const items = (await getWork()).slice(0, 5);
 </section>
 
 <style>
+  @media screen and (min-width: 64rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
+    .section-title {
+      position: sticky;
+      inset-block-start: var(--space-5);
+    }
+
+    :global(:root:is([data-settings-open], [data-settings-exiting])) .section-title {
+      inset-block-start: calc(var(--space-5) + var(--shell-header-h, var(--header-h)));
+    }
+  }
+
   .citation-list {
     gap: 0;
     margin-block-end: var(--space-3);

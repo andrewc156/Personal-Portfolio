@@ -49,13 +49,13 @@
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
-| F30 Portfolio scroll motion | Checkpoints 1 and 2 merged. Checkpoint 3 verified for PR | PASS ([attempt 4](checks/F30/attempt-4.md)) | `414a000` (checkpoint 2 merge) |
+| F30 Portfolio scroll motion | Checkpoints 1–3 merged. Checkpoint 4 verified for PR | PASS ([attempt 5](checks/F30/attempt-5.md)) | `f0406b8` (checkpoint 3 merge) |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
-| F30 Portfolio scroll motion | Control, site-builder, checker | `docs/builds/F30/`, `src/styles/scroll-motion.css`, `src/components/site/scroll-motion.ts`, shell and CSS imports | PR #25 merged into main. Andrew authorized checkpoint 3. Builder completed citation and card reveals and browser coverage. Independent checker passed the combined changes. | Merge the checkpoint 3 PR after hosted CI passes. |
+| F30 Portfolio scroll motion | Control, site-builder, checker | Recent work, browser tests and F30 reports | Andrew authorized checkpoint 4. Site-builder completed the desktop heading pin and browser coverage. The independent checker verified matching geometry at seven viewport sizes and passed the candidate. | Hosted CI, branch preview and merge. |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
@@ -75,7 +75,7 @@
 
 ## Uncommitted changes
 
-- Checkpoint 3 owns the two Home list templates, Research index, scroll motion stylesheet, scroll reveal browser tests and F30 reports on its feature branch.
+- Checkpoint 4 owns the Recent work pin, its browser coverage, F30 reports and Control records on its feature branch.
 
 - F30 checker logs and temporary probes are local evidence in the `feature/scroll-motion` and `feature/scroll-motion-basic-reveals` worktrees.
 
@@ -119,13 +119,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Verify checkpoint 3 hosted checks and branch preview.
-2. Merge the checkpoint 3 PR after CI passes. Checkpoint 4 awaits Andrew’s approval.
+1. Verify checkpoint 4 hosted checks and branch preview.
+2. Merge the checkpoint 4 PR after CI passes. Checkpoint 5 awaits Andrew’s approval.
 3. Andrew does a real-iPhone pass on F28, including QA-19 and viewport-fit.
 
 ## WIP branch
 
-- F30 checkpoint 3 uses `feature/f30-staggered-reveals` from the PR #25 merge (`414a000`). The foundation merged through [PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24).
+- F30 checkpoint 4 uses `feature/f30-recent-work-pin` from the PR #26 merge (`f0406b8`). The foundation merged through [PR #24](https://github.com/andrewc156/Personal-Portfolio/pull/24).
 
 F29 CI follow-up merged through PR #23.
 

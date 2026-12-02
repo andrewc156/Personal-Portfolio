@@ -216,3 +216,44 @@ test.describe('F30 scroll reveals', () => {
     await ctx.close();
   });
 });
+
+test('Recent work heading pins within its grid row on wide, tall screens', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 672 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const heading = page.locator('#work-title');
+  const body = page.locator('#work .home-section__body');
+  const link = page.getByRole('link', { name: 'All work' });
+  const top = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().top);
+
+  // Move the start of the row above the viewport and let citations pass the heading.
+  await body.evaluate((el) =>
+    window.scrollBy({ top: el.getBoundingClientRect().top + 20, behavior: 'instant' }),
+  );
+  const linkTop = await top(link);
+  await expect.poll(() => top(heading)).toBeCloseTo(24, 0);
+  await page.evaluate(() => window.scrollBy({ top: 80, behavior: 'instant' }));
+  await expect.poll(() => top(heading)).toBeCloseTo(24, 0);
+  await expect.poll(() => top(link)).toBeCloseTo(linkTop - 80, 0);
+
+  // Once the row ends, the heading's bottom moves out with the citations.
+  await body.evaluate((el) =>
+    window.scrollBy({ top: el.getBoundingClientRect().bottom - 10, behavior: 'instant' }),
+  );
+  await expect
+    .poll(() => heading.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBeCloseTo(10, 0);
+
+  for (const viewport of [
+    { width: 1023, height: 800 },
+    { width: 1280, height: 671 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(heading).toHaveCSS('position', 'static');
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(heading).toHaveCSS('position', 'static');
+  await page.emulateMedia({ media: 'print', reducedMotion: 'no-preference' });
+  await expect(heading).toHaveCSS('position', 'static');
+});
