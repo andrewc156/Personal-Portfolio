@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02, Codex (Control)
 
-Checkpoint 5 passed independent check [attempt 9](checks/F30/attempt-9.md) on `feature/f30-reading-speed`, based on `6f61d93`. The checker verified reading-speed motion, stationary link presses, deliberate drag-away cancellation and the existing pin. Control recorded the live baseline at 1280×800 and 390×844. Hosted preview verification and Andrew’s visual approval are pending.
+Checkpoint 5 passed independent check [attempt 9](checks/F30/attempt-9.md) on `feature/f30-reading-speed`, based on `6f61d93`. Control committed and pushed the verified work at `0c315fd` and opened [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31). The checker verified reading-speed motion, stationary link presses, deliberate drag-away cancellation and the existing pin. Control recorded the live baseline at 1280×800 and 390×844. The PR tracks the hosted review, with auto-merge disabled. Andrew’s first-pass visual approval is pending.
 
 ## Status
 
@@ -51,14 +51,14 @@ Checkpoint 5 passed independent check [attempt 9](checks/F30/attempt-9.md) on `f
 | Issue #15 content decisions and light hero relief | done | PASS (attempt 1) | Issue #15 content commit |
 | F9 re-audit after F19 | blocked on browser coverage | FAIL (attempt 5) | audited `680aeac`; report in this docs checkpoint |
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
-| F30 Portfolio scroll motion | Checkpoints 1–4 merged. Checkpoint 5 checked | [PASS](checks/F30/attempt-9.md) | Base `6f61d93` |
+| F30 Portfolio scroll motion | Checkpoints 1–4 merged. Checkpoint 5 checked | [PASS](checks/F30/attempt-9.md) | `0c315fd` |
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
-| F30 checkpoint 5 | Control, site-builder, checker | Revised plan, reveal utilities, targets and browser tests | Source, tests and independent check complete | Preview, matched recordings and Andrew’s approval |
+| F30 checkpoint 5 | Control, site-builder, checker | Revised plan, reveal utilities, targets and browser tests | Source, tests, independent check and PR #31 complete | Hosted visual review and Andrew’s approval |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
 | Issue #10 Rising water mobile Lighthouse | Control, viz-builder, checker | `src/components/explorer/Explorer.astro`, `src/components/explorer/explorer-client.ts`, `docs/{builds,checks}/Issue10/` | The hillshade passes the aspect audit. The grid starts after the map paints in all six reports. | Review and merge the PR manually. |
@@ -126,9 +126,9 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the checkpoint 5 review PR.
-2. Verify the branch preview and record the matching scrolls.
-3. Share matched recordings and wait for Andrew’s visual approval.
+1. Review the matched desktop and phone recordings and the hosted preview on PR #31.
+2. Andrew decides whether the cards visibly settle during the first pass.
+3. Begin checkpoint 6 only after Andrew approves.
 
 ## WIP branch
 
