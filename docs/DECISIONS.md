@@ -11,7 +11,7 @@ Decisions Control made without asking Andrew (spec §1.5, §9.6). Newest last.
 6. **`trailingSlash: 'always'`, `build.format: 'directory'`** to match the `/garden/`-style routes in spec §5 and Cloudflare Pages' directory serving. Astro emits `404.html` at the root, which Pages serves for unknown routes.
 7. **Extra devDependencies:** `typescript-eslint` and `@typescript-eslint/parser` (needed for ESLint flat config over TS/Astro).
 8. **Extra npm scripts:** `pytest` (used by `verify`) and `format` (prettier --write). `lint` = ESLint + `prettier --check` on src/tests/e2e/scripts.
-9. **Lighthouse CI** uses Playwright's Chromium (`chromePath` from playwright-core) unless `CHROME_PATH` is set. URLs default to `/` and `/404.html`; override with `LHCI_URLS=/,/garden/,…`. Performance is a warn-level assertion at 0.9 because `/rising-water/` has a lower budget (≥ 80); the checker compares per page against §7.
+9. **Lighthouse CI** uses Playwright's Chromium (`chromePath` from playwright-core) unless `CHROME_PATH` is set. URLs default to `/` and `/404.html`; override with `LHCI_URLS=/,/garden/,…`. Performance is a warn-level assertion at 0.9 because `/rising-water/` has a lower budget (≥ 80); the checker compares per page against §7. *Superseded by #95.*
 10. **linkinator** skips every non-localhost URL, so it checks internal links only. External links are reviewed separately as warnings.
 11. **Vitest** `passWithNoTests` so `npm test` is green before F3 adds tests. Note: `pytest pipeline` exits 5 ("no tests collected") until F3/F4a add tests; checkers should record it as n/a until then.
 12. **Python deps installed fine:** numpy 2.5.5, rasterio 1.5.2, gudhi 3.13.0, ruff 0.17.6. No GUDHI fallback needed.
@@ -182,3 +182,9 @@ The hero caption becomes "Water rises over a random landscape. Lakes form in the
 94. Issue #11 Settings drawer exit.
 - Keep the wide header pinned until the drawer is no longer rendered. Close semantics and focus restoration take effect as soon as closing starts.
 - Run the Settings exit tests in both Chromium and WebKit. The theme switch continues to suspend transitions briefly.
+
+95. Issue #54 Lighthouse budgets in hosted CI. Supersedes the URL default and warn-level performance in #9.
+- `npm run lhci` measures every HTML page in `dist/` (index pages plus `404.html`), so new research pages are covered without editing the config. `LHCI_URLS` still narrows a local run; CI never sets it.
+- Each route runs three times. Every assertion uses LHCI's `median` aggregation; LHCI's default `optimistic` would grade the best run. A route fails when two of its three runs miss a budget.
+- All budgets are errors. Performance ≥ 0.80 on `/rising-water/` and ≥ 0.90 everywhere else. Every page: accessibility, best practices and SEO ≥ 0.95, CLS ≤ 0.05, script transfer ≤ 120 KB, zero third-party requests. `/rising-water/` also has a 3 MB transfer cap. KB and MB are binary: 122,880 and 3,145,728 bytes. LHCI can only assert ≤, so CLS is enforced as ≤ 0.05 against the spec's < 0.05, the same as the earlier config.
+- Budgets live in `scripts/lighthouse-budgets.cjs`. `tests/unit/delivery/lighthouse-budgets.test.ts` runs them through LHCI's own assertion engine.

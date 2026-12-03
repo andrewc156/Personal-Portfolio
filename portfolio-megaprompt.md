@@ -277,7 +277,7 @@ Environment: Python ≥ 3.10 in `pipeline/.venv`. Requirements: numpy, rasterio,
 5. The lowest lake never dies. Its bar is infinite, because it eventually holds all the water.
 6. Stability: if every height changes by at most ε, the barcode changes by at most ε in bottleneck distance. Only bars shorter than 2ε can appear or disappear.
 7. GIS "fill sinks" raises every depression to its spill point, which removes every finite bar. Dropping only the bars below a persistence threshold is a gentler simplification.
-8. The barcode depends only on the order of the heights. Pacing the water by percentile instead of by meters changes the animation speed, not which lakes merge with which.
+8. The order in which cells flood determines which lakes merge. The measured elevations where a lake forms and where it merges give the endpoints of its finite bar. The difference between those elevations is its persistence. On the same terrain, switching between percentile pacing and meter pacing changes only the timing. The mergers and bar endpoints stay the same.
 9. Hydrologists call the filling and overflowing of depressions "fill and spill".
 
 Any number about the Colorado data comes from the data files, never from memory.

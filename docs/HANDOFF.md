@@ -1,15 +1,20 @@
 # Handoff
 
-**Last updated:** 2026-12-02, Claude Code (Control)
+**Last updated:** 2026-12-02 21:30 EST, Claude Code (Control)
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
 The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload/attempt-2.md) on `fix/webkit-mission-reload` from `7aece29`. The original code reached 738px during reload. The fix held zero and yielded to user input during loading. The checker verified both browser engines, history, explorer mask state and CSP. Manual review follows.
 
+Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. Control pushed `d246788` and opened [PR #58](https://github.com/andrewc156/Personal-Portfolio/pull/58) for manual review. Andrew authorized merging after CI passes. Merge commit `9437d81` includes main at `837e145`. The checker [verified the production build](checks/Issue55/attempt-2.md) at that commit. It generated 10 pages and five header rules.
+
+Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
+
 ## Status
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
 | F1 Site shell | done | PASS_WITH_NOTES | `a33d31c` |
 | F2 Content and pages | done | PASS_WITH_NOTES | `cd2097f` |
@@ -56,13 +61,16 @@ The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload
 | F30 Portfolio scroll motion | Checkpoints 1–5 merged. Final verification complete | [PASS_WITH_NOTES](checks/F30/attempt-10.md) | `efeca7f` |
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
 | Issue #42 contributor verification setup | Ready for manual review | [PASS](checks/Issue42/attempt-1.md) | Branch from `4484d18` |
-| Issue #50 open tabs adopt the latest theme | Committed on `fix/issue-50-cross-tab-theme`, not pushed | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
+| Issue #54 Lighthouse budgets in hosted CI | Ready for manual review | [PASS_WITH_NOTES](checks/Issue54/attempt-1.md) | Branch from `1e2feaa` |
+| Issue #50 open tabs adopt the latest theme | [PR #60](https://github.com/andrewc156/Personal-Portfolio/pull/60); Andrew authorized merge | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
-| Issue #42 | Control, checker | `README.md`, checker report and handoff | Verified the documented setup with empty caches and committed data | Manual PR review and merge |
+| Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
+| Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
+| Issue #42 | Control, checker | `README.md`, checker report and handoff | Verified the documented setup with empty caches and committed data | Merged in PR #56 |
 | WebKit Mission reload | Site-builder, checker, Control | Shared layout and reload tests | Implemented and independently verified (PASS_WITH_NOTES) | Review and manual merge |
 | F30 checkpoint 6 | Control, site-builder, checker | Guide, checker report and Control records | Guide verified and final check passed with notes | Review the checkpoint 6 documentation |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
@@ -132,14 +140,14 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Check hosted CI on the issue #42 PR.
-2. Review the contributor setup instructions and checker report.
-3. Andrew merges the reviewed documentation.
+1. Check hosted CI on the review PR.
+2. Review the explorer startup change and issue #55 timing measurements.
+3. Andrew merges the reviewed fix.
 
 ## WIP branch
 
-- `docs/issue-42-verification` from `4484d18`.
-- `fix/webkit-mission-reload` from `7aece29`.
+- `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).
+- `fix/55-explorer-readiness` from `4484d18`.
 
 F29 CI follow-up merged through PR #23.
 

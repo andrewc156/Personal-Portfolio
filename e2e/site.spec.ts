@@ -774,7 +774,15 @@ test.describe('F19c editorial polish', () => {
       'content',
       /barcode follows the lakes as they form in valleys and merge/,
     );
-    await expect(page.locator('#how-to-read')).toContainText('sublevel-set filtration');
+    const explainer = page.locator('#how-to-read');
+    await expect(explainer).toContainText('sublevel-set filtration');
+    await expect(explainer).toContainText(
+      'The order of the elevations determines which lakes merge',
+    );
+    await expect(explainer).toContainText('Their difference is its persistence in metres');
+    await expect(explainer).toContainText(
+      'The same lakes merge at the same elevations, so the barcode stays the same',
+    );
   });
 
   test('home Contact stays readable and keyboard navigable without JavaScript', async ({
