@@ -6,7 +6,7 @@
 
 The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload/attempt-2.md) on `fix/webkit-mission-reload` from `7aece29`. The original code reached 738px during reload. The fix held zero and yielded to user input during loading. The checker verified both browser engines, history, explorer mask state and CSP. Manual review follows.
 
-Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. Control pushed `d246788` and opened [PR #58](https://github.com/andrewc156/Personal-Portfolio/pull/58) for manual review. Andrew authorized merging after CI passes.
+Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. Control pushed `d246788` and opened [PR #58](https://github.com/andrewc156/Personal-Portfolio/pull/58) for manual review. Andrew authorized merging after CI passes. Merge commit `9437d81` includes main at `837e145`. The checker [verified the production build](checks/Issue55/attempt-2.md) at that commit. It generated 10 pages and five header rules.
 
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
 
