@@ -37,17 +37,70 @@ const hasSettings = Astro.slots.has('settings');
       document.documentElement.classList.add('js');
       if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
         const restoration = history.scrollRestoration;
+        const initialHash = location.hash;
+        const listeners = new AbortController();
+        const options = { capture: true, passive: true, signal: listeners.signal };
+        let resetToTop = true;
+        let fragmentURL;
         history.scrollRestoration = 'manual';
+
+        const restoreFragment = () => {
+          if (fragmentURL && location.href === fragmentURL.split('#')[0]) {
+            history.replaceState(history.state, '', fragmentURL);
+          }
+          fragmentURL = undefined;
+        };
+        document.addEventListener(
+          'DOMContentLoaded',
+          () => {
+            if (!initialHash || location.hash !== initialHash) return;
+            let id;
+            try {
+              id = decodeURIComponent(initialHash.slice(1));
+            } catch {
+              return;
+            }
+            // Application fragments such as the explorer's mask are never scroll targets.
+            if (!document.getElementById(id)) return;
+            // WebKit matches the initial fragment after parsing. Omit it for that
+            // step, then return it to the same entry without starting a new scroll.
+            fragmentURL = location.href;
+            history.replaceState(history.state, '', fragmentURL.split('#')[0]);
+            requestAnimationFrame(() => {
+              restoreFragment();
+              if (!listeners.signal.aborted && resetToTop)
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            });
+          },
+          { once: true, signal: listeners.signal },
+        );
+        const allowInput = () => {
+          resetToTop = false;
+          restoreFragment();
+        };
+        const finish = () => {
+          listeners.abort();
+          restoreFragment();
+          history.scrollRestoration = restoration;
+        };
+        for (const event of ['pointerdown', 'wheel', 'keydown', 'hashchange']) {
+          window.addEventListener(event, allowInput, options);
+        }
+        // A section click creates a history entry. Restore the old entry's mode
+        // before the browser follows it so Back can restore its saved position.
+        window.addEventListener('click', finish, options);
+        window.addEventListener('pagehide', finish, options);
         window.addEventListener(
           'pageshow',
           () => {
-            // Apply after native fragment positioning, then return history traversal to the browser.
+            restoreFragment();
             requestAnimationFrame(() => {
-              window.scrollTo({ top: 0, behavior: 'instant' });
-              history.scrollRestoration = restoration;
+              if (listeners.signal.aborted) return;
+              if (resetToTop) window.scrollTo({ top: 0, behavior: 'instant' });
+              finish();
             });
           },
-          { once: true },
+          { once: true, signal: listeners.signal },
         );
       }
       try {
