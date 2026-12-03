@@ -30,20 +30,31 @@ No runtime third-party requests apart from Cloudflare Web Analytics.
 
 ## Getting started
 
-Requirements: Node (version in `.nvmrc`), and Python 3 for the data pipeline.
+Use the Node.js version in `.nvmrc`. To start the site locally, run these commands from the repository root.
 
 ```sh
-npm install
+npm ci
 npm run dev          # http://localhost:4321
 ```
 
-The Colorado data in `public/data/colorado/` is committed, so the pipeline is only needed to rebuild it:
+### Verify a clean checkout
+
+Use Node.js from `.nvmrc` and Python 3.13 with venv support. From the repository root on macOS or Linux, run the following commands with port 4321 free. On Linux, Playwright may request administrator privileges to install system libraries.
 
 ```sh
-python3 -m venv pipeline/.venv
-pipeline/.venv/bin/pip install -r pipeline/requirements.txt
-npm run data
+npm ci
+npx playwright install --with-deps chromium webkit
+python3.13 -m venv pipeline/.venv
+pipeline/.venv/bin/python -m pip install --upgrade pip
+pipeline/.venv/bin/python -m pip install -r pipeline/requirements.txt
+npm run verify
 ```
+
+The end-to-end tests use Chromium and WebKit, Lighthouse uses Chromium, and the pipeline tests use the interpreter in `pipeline/.venv`. Verification uses the committed Colorado data in `public/data/colorado/`.
+
+### Rebuild the Colorado data (optional)
+
+To regenerate the Colorado data from raw elevation tiles, set up the Python environment above and run `npm run data`. See the [data pipeline guide](docs/data.md) for the inputs and processing steps.
 
 ## Commands
 
@@ -59,7 +70,7 @@ npm run data
 | `npm run e2e` | Playwright end-to-end tests |
 | `npm run links` | Link check on the build |
 | `npm run lhci` | Lighthouse CI budgets |
-| `npm run verify` | All of the above, in order |
+| `npm run verify` | Type checks, lint, unit and pipeline tests, build, end-to-end tests, link check, and Lighthouse |
 | `npm run check:prod` | Read-only smoke check of the live site (URLs, redirects, 404, headers) |
 | `npm run data` | Rebuild the Colorado data |
 

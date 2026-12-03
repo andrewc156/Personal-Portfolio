@@ -6,7 +6,7 @@
 
 The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload/attempt-2.md) on `fix/webkit-mission-reload` from `7aece29`. The original code reached 738px during reload. The fix held zero and yielded to user input during loading. The checker verified both browser engines, history, explorer mask state and CSP. Manual review follows.
 
-Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. The candidate is ready for manual review.
+Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. Control pushed `d246788` and opened [PR #58](https://github.com/andrewc156/Personal-Portfolio/pull/58) for manual review.
 
 ## Status
 
@@ -58,12 +58,14 @@ Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With t
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
 | F30 Portfolio scroll motion | Checkpoints 1–5 merged. Final verification complete | [PASS_WITH_NOTES](checks/F30/attempt-10.md) | `efeca7f` |
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
+| Issue #42 contributor verification setup | Ready for manual review | [PASS](checks/Issue42/attempt-1.md) | Branch from `4484d18` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
 | Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
+| Issue #42 | Control, checker | `README.md`, checker report and handoff | Verified the documented setup with empty caches and committed data | Merged in PR #56 |
 | WebKit Mission reload | Site-builder, checker, Control | Shared layout and reload tests | Implemented and independently verified (PASS_WITH_NOTES) | Review and manual merge |
 | F30 checkpoint 6 | Control, site-builder, checker | Guide, checker report and Control records | Guide verified and final check passed with notes | Review the checkpoint 6 documentation |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
