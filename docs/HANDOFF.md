@@ -6,10 +6,13 @@
 
 The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload/attempt-2.md) on `fix/webkit-mission-reload` from `7aece29`. The original code reached 738px during reload. The fix held zero and yielded to user input during loading. The checker verified both browser engines, history, explorer mask state and CSP. Manual review follows.
 
+Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. The candidate is ready for manual review.
+
 ## Status
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
 | F1 Site shell | done | PASS_WITH_NOTES | `a33d31c` |
 | F2 Content and pages | done | PASS_WITH_NOTES | `cd2097f` |
@@ -60,6 +63,7 @@ The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
 | WebKit Mission reload | Site-builder, checker, Control | Shared layout and reload tests | Implemented and independently verified (PASS_WITH_NOTES) | Review and manual merge |
 | F30 checkpoint 6 | Control, site-builder, checker | Guide, checker report and Control records | Guide verified and final check passed with notes | Review the checkpoint 6 documentation |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
@@ -130,12 +134,12 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 ## Next 3 actions
 
 1. Check hosted CI on the review PR.
-2. Review the reload change and verification notes.
+2. Review the explorer startup change and issue #55 timing measurements.
 3. Andrew merges the reviewed fix.
 
 ## WIP branch
 
-- `fix/webkit-mission-reload` from `7aece29`.
+- `fix/55-explorer-readiness` from `4484d18`.
 
 F29 CI follow-up merged through PR #23.
 

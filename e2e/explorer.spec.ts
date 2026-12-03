@@ -81,6 +81,38 @@ async function settled(page: Page): Promise<void> {
 }
 
 test.describe('explorer: load and verification', () => {
+  test('loads the grid and enables Play while the preloaded text font is pending', async ({
+    page,
+  }) => {
+    const font = /ibm-plex-sans-latin-600-normal[^/]*\.woff2$/;
+    let releaseFont!: () => void;
+    const holdFont = new Promise<void>((resolve) => {
+      releaseFont = resolve;
+    });
+    await page.route(font, async (route) => {
+      await holdFont;
+      await route.continue();
+    });
+
+    try {
+      await Promise.all([
+        page.waitForRequest(font),
+        page.goto(URL, { waitUntil: 'domcontentloaded' }),
+      ]);
+      await expect(page.locator('[data-ex-play]')).toBeEnabled({ timeout: 5000 });
+      expect(
+        await page.evaluate(() =>
+          performance
+            .getEntriesByType('resource')
+            .some((entry) => entry.name.endsWith('/grid.f32')),
+        ),
+      ).toBe(true);
+    } finally {
+      releaseFont();
+      await page.unrouteAll({ behavior: 'wait' });
+    }
+  });
+
   test('loads, shows the exact label, live barcode matches barcode.json, no console errors', async ({
     page,
   }) => {
