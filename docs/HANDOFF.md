@@ -55,11 +55,13 @@ The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload
 | F29 Homepage contact icons | shipped | PASS (attempt 1). Follow-up corrects the hosted drawer test | `b67f009` |
 | F30 Portfolio scroll motion | Checkpoints 1–5 merged. Final verification complete | [PASS_WITH_NOTES](checks/F30/attempt-10.md) | `efeca7f` |
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
+| Issue #42 contributor verification setup | Ready for manual review | [PASS](checks/Issue42/attempt-1.md) | Branch from `4484d18` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #42 | Control, checker | `README.md`, checker report and handoff | Verified the documented setup with empty caches and committed data | Manual PR review and merge |
 | WebKit Mission reload | Site-builder, checker, Control | Shared layout and reload tests | Implemented and independently verified (PASS_WITH_NOTES) | Review and manual merge |
 | F30 checkpoint 6 | Control, site-builder, checker | Guide, checker report and Control records | Guide verified and final check passed with notes | Review the checkpoint 6 documentation |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
@@ -129,12 +131,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Check hosted CI on the review PR.
-2. Review the reload change and verification notes.
-3. Andrew merges the reviewed fix.
+1. Check hosted CI on the issue #42 PR.
+2. Review the contributor setup instructions and checker report.
+3. Andrew merges the reviewed documentation.
 
 ## WIP branch
 
+- `docs/issue-42-verification` from `4484d18`.
 - `fix/webkit-mission-reload` from `7aece29`.
 
 F29 CI follow-up merged through PR #23.
