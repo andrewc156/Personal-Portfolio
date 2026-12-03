@@ -69,7 +69,7 @@ To regenerate the Colorado data from raw elevation tiles, set up the Python envi
 | `npm run pytest` | Pipeline tests |
 | `npm run e2e` | Playwright end-to-end tests |
 | `npm run links` | Link check on the build |
-| `npm run lhci` | Lighthouse CI budgets |
+| `npm run lhci` | Lighthouse budgets on every built page, median of three mobile runs (`LHCI_URLS=/,/cv/` narrows a local run) |
 | `npm run verify` | Type checks, lint, unit and pipeline tests, build, end-to-end tests, link check, and Lighthouse |
 | `npm run check:prod` | Read-only smoke check of the live site (URLs, redirects, 404, headers) |
 | `npm run data` | Rebuild the Colorado data |
