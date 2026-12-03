@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02, Codex (Control)
+**Last updated:** 2026-12-02 21:30 EST, Claude Code (Control)
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
@@ -61,11 +61,13 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 | F30 Portfolio scroll motion | Checkpoints 1–5 merged. Final verification complete | [PASS_WITH_NOTES](checks/F30/attempt-10.md) | `efeca7f` |
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
 | Issue #42 contributor verification setup | Ready for manual review | [PASS](checks/Issue42/attempt-1.md) | Branch from `4484d18` |
+| Issue #54 Lighthouse budgets in hosted CI | Ready for manual review | [PASS_WITH_NOTES](checks/Issue54/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
 | Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
 | Issue #42 | Control, checker | `README.md`, checker report and handoff | Verified the documented setup with empty caches and committed data | Merged in PR #56 |
 | WebKit Mission reload | Site-builder, checker, Control | Shared layout and reload tests | Implemented and independently verified (PASS_WITH_NOTES) | Review and manual merge |
@@ -143,6 +145,7 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## WIP branch
 
+- `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).
 - `fix/55-explorer-readiness` from `4484d18`.
 
 F29 CI follow-up merged through PR #23.
