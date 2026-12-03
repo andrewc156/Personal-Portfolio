@@ -484,7 +484,7 @@ function fail(root: HTMLElement, err: unknown): void {
   );
 }
 
-function init(): void {
+async function init(): Promise<void> {
   const root = document.querySelector<HTMLElement>('[data-explorer]');
   if (!root) return;
   // The controls form never submits (no inline handler: the CSP has no 'unsafe-hashes', #62).
@@ -494,19 +494,14 @@ function init(): void {
   const start = () => {
     load(root).catch((e) => fail(root, e));
   };
-  const afterLoad = async () => {
-    const shade = root.querySelector<HTMLImageElement>('[data-ex-shade]');
-    try {
-      await shade?.decode();
-    } catch {
-      // The water and barcode still work if the hillshade is unavailable.
-    }
-    // The window load event can precede the async image's first paint. Give the decoded image
-    // a rendering opportunity before requesting the grid. Frames resume when a hidden tab opens.
-    requestAnimationFrame(() => requestAnimationFrame(() => idle(start)));
-  };
-  if (document.readyState === 'complete') void afterLoad();
-  else window.addEventListener('load', afterLoad, { once: true });
+  const shade = root.querySelector<HTMLImageElement>('[data-ex-shade]');
+  try {
+    await shade?.decode();
+  } catch {
+    // The water and barcode still work if the hillshade is unavailable.
+  }
+  // Allow the decoded hillshade to paint before requesting the grid.
+  requestAnimationFrame(() => requestAnimationFrame(() => idle(start)));
 }
 
-init();
+void init();
