@@ -103,8 +103,11 @@ const pipelineUrl = repos.find((r) => r.id === 'data-pipeline')?.url || '';
           a gentler simplification.
         </li>
         <li>
-          The barcode depends only on the order of the heights. Pacing the water by percentile
-          instead of by metres changes the animation speed, not which lakes merge with which.
+          The order of the elevations determines which lakes merge. For each finite bar, the valley
+          floor and the spill point give its start and end elevations. Their difference is its
+          persistence in metres. On the same terrain, switching between metre and percentile pacing
+          changes when you see each merge. The same lakes merge at the same elevations, so the
+          barcode stays the same.
         </li>
         <li>Hydrologists call the filling and overflowing of depressions “fill and spill”.</li>
       </ul>
