@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02, Codex (Control)
+**Last updated:** 2026-12-02, Claude Code (Control)
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
@@ -56,6 +56,7 @@ The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload
 | F30 Portfolio scroll motion | Checkpoints 1–5 merged. Final verification complete | [PASS_WITH_NOTES](checks/F30/attempt-10.md) | `efeca7f` |
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
 | Issue #42 contributor verification setup | Ready for manual review | [PASS](checks/Issue42/attempt-1.md) | Branch from `4484d18` |
+| Issue #50 open tabs adopt the latest theme | Committed on `fix/issue-50-cross-tab-theme`, not pushed | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
 

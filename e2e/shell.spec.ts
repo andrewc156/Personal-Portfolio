@@ -219,6 +219,64 @@ test.describe('theme', () => {
     });
     expect(order).toBe('SCRIPT:inline');
   });
+  test('an open tab adopts a theme chosen in another tab (#50)', async ({ browser }) => {
+    const ctx = await browser.newContext({ colorScheme: 'light' });
+    const garden = await ctx.newPage();
+    await garden.goto('/garden/');
+    const cv = await ctx.newPage();
+    await cv.goto('/cv/');
+    const html = garden.locator('html');
+    const toggle = garden.locator('[data-theme-toggle]');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    await cv.locator('[data-theme-toggle]').click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    await cv.locator('[data-theme-toggle]').click();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    // Clearing the preference returns the open tab to following the OS.
+    await cv.evaluate(() => localStorage.removeItem('theme'));
+    await expect(html).not.toHaveAttribute('data-theme', /.*/);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await ctx.close();
+  });
+
+  test('a page restored from the back/forward cache adopts the stored theme (#50)', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    const toggle = page.locator('[data-theme-toggle]');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    // A same-document storage write fires no storage event; only the restore can catch it.
+    await page.evaluate(() => {
+      localStorage.setItem('theme', 'dark');
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a choice that cannot be stored is not undone by re-checks (#50)', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('blocked', 'QuotaExceededError');
+      };
+    });
+    await page.goto('/');
+    await page.locator('[data-theme-toggle]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+    );
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('[data-theme-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('switching theme starts no transitions (F28)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
