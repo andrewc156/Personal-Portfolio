@@ -62,6 +62,7 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 | Issue #27 Homepage scroll on refresh | [PR #28](https://github.com/andrewc156/Personal-Portfolio/pull/28) merged | PASS ([attempt 1](checks/Issue27/attempt-1.md)) | `b8055bb` (merge) |
 | Issue #42 contributor verification setup | Ready for manual review | [PASS](checks/Issue42/attempt-1.md) | Branch from `4484d18` |
 | Issue #54 Lighthouse budgets in hosted CI | Ready for manual review | [PASS_WITH_NOTES](checks/Issue54/attempt-1.md) | Branch from `1e2feaa` |
+| Issue #50 open tabs adopt the latest theme | [PR #60](https://github.com/andrewc156/Personal-Portfolio/pull/60); Andrew authorized merge | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
 
