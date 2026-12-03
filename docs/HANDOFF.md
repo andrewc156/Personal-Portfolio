@@ -4,6 +4,8 @@
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
+The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload/attempt-2.md) on `fix/webkit-mission-reload` from `7aece29`. The original code reached 738px during reload. The fix held zero and yielded to user input during loading. The checker verified both browser engines, history, explorer mask state and CSP. Manual review follows.
+
 ## Status
 
 | Feature | State | Last verdict | Commit |
@@ -58,6 +60,7 @@
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| WebKit Mission reload | Site-builder, checker, Control | Shared layout and reload tests | Implemented and independently verified (PASS_WITH_NOTES) | Review and manual merge |
 | F30 checkpoint 6 | Control, site-builder, checker | Guide, checker report and Control records | Guide verified and final check passed with notes | Review the checkpoint 6 documentation |
 | F29 CI follow-up | Control, checker | `e2e/settings-drawer.spec.ts`, `e2e/hero-contacts.spec.ts`, `playwright.config.ts` | Fixed the stale drawer assertion and added contact coverage. Checker PASS with 18 focused tests across Chromium and WebKit. | Merged through PR #23. |
 | F29 Homepage contact icons | Control, viz-builder, checker | `src/components/hero/Hero.astro`, `docs/{builds,checks}/F29/` | Added the three links below the homepage keywords. Independent checks passed, including keyboard, themes, no-JS, and responsive layout. | — |
@@ -126,13 +129,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Review the checkpoint 6 report and maintenance guide.
-2. Merge the documentation PR after review.
-3. If a physical mid-range phone becomes available, record its frame timing.
+1. Check hosted CI on the review PR.
+2. Review the reload change and verification notes.
+3. Andrew merges the reviewed fix.
 
 ## WIP branch
 
-- `feature/f30-final-verification` from checkpoint 5 at `5239d2e`.
+- `fix/webkit-mission-reload` from `7aece29`.
 
 F29 CI follow-up merged through PR #23.
 
