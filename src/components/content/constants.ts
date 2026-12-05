@@ -14,10 +14,6 @@ export type WorkType = (typeof WORK_TYPES)[number];
 /** Types whose `date` is required once the item is no longer a draft. */
 export const DATED_TYPES: readonly WorkType[] = ['paper', 'preprint', 'poster', 'talk'];
 
-/** Stable research-area slugs; each has a file in src/content/research/<slug>.yaml. */
-export const RESEARCH_SLUGS = ['water-quality', 'number-theory', 'spectral-fractals'] as const;
-export type ResearchSlug = (typeof RESEARCH_SLUGS)[number];
-
 /** Labels for type chips and row tags. */
 export const TYPE_LABELS: Record<WorkType, string> = {
   preprint: 'Preprint',

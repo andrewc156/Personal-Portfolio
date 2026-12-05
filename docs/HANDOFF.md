@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:08 EST, Codex (Control)
+
+[Issue #44](https://github.com/andrewc156/Personal-Portfolio/issues/44) is ready for manual review on `fix/issue-44-research-topics` from `454d738`. The [builder](builds/Issue44/attempt-1.md) completed the taxonomy fix and tests. The [checker](checks/Issue44/attempt-1.md) verified a fourth topic with zero then one tagged item on production output, validated the unknown-tag diagnostic, and passed the baseline and fixture checks.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -18,6 +20,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #44 research topics and Garden filters | Ready for manual review | PASS | `fix/issue-44-research-topics` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
@@ -149,9 +152,9 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the verified Issue #48 PR.
-2. Review the hosted checks.
-3. Andrew reviews and merges the PR manually.
+1. Review the hosted checks for the Issue #44 PR.
+2. Andrew reviews the change.
+3. Andrew merges manually when ready.
 
 ## WIP branch
 

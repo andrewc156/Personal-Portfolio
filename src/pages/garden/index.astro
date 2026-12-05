@@ -5,8 +5,8 @@
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import WorkRow from '../../components/content/WorkRow.astro';
-import { TYPE_PLURALS, WORK_TYPES, RESEARCH_SLUGS } from '../../components/content/constants';
-import { getResearch, getWork } from '../../components/content/work';
+import { TYPE_PLURALS, WORK_TYPES } from '../../components/content/constants';
+import { gardenTagHref, getResearch, getWork } from '../../components/content/work';
 import { displayName } from '../../components/site/profile';
 import { withBase } from '../../lib/url';
 
@@ -40,12 +40,7 @@ const description = typeList
 ---
 
 <BaseLayout title="Garden" description={description}>
-  <div
-    class="container garden"
-    data-garden
-    data-types={WORK_TYPES.join(' ')}
-    data-tags={RESEARCH_SLUGS.join(' ')}
-  >
+  <div class="container garden" data-garden>
     <header class="garden__head">
       <h1>Garden</h1>
       <p class="garden__lede">Here's some of my work. {lede}</p>
@@ -120,12 +115,7 @@ const description = typeList
           </li>
           {areas.map((a) => (
             <li>
-              <a
-                class="chip"
-                href={withBase(`/garden/?tag=${a.id}`)}
-                data-filter="tag"
-                data-value={a.id}
-              >
+              <a class="chip" href={gardenTagHref(a.id)} data-filter="tag" data-value={a.id}>
                 {a.data.title}
               </a>
             </li>
