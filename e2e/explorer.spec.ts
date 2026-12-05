@@ -83,6 +83,21 @@ async function settled(page: Page): Promise<void> {
 }
 
 test.describe('explorer: load and verification', () => {
+  test('links to the persistence engine source and data pipeline directories', async ({ page }) => {
+    await page.goto(`${URL}#code`);
+    const code = page.getByRole('region', { name: 'Code', exact: true });
+    await expect(
+      code.getByRole('link', { name: 'Persistence engine source', exact: true }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/andrewc156/Personal-Portfolio/tree/main/src/lib/tda',
+    );
+    await expect(code.getByRole('link', { name: 'Repository', exact: true })).toHaveAttribute(
+      'href',
+      'https://github.com/andrewc156/Personal-Portfolio/tree/main/pipeline',
+    );
+  });
+
   test('loads the grid and enables Play while the preloaded text font is pending', async ({
     page,
   }) => {
