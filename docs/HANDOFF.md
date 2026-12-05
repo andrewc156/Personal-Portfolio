@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:07 EST, Codex (Control)
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -13,6 +13,10 @@ Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With t
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
 
 Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mixed keyboard and pointer inspection and added a regression test. The [independent check](checks/Issue38/attempt-1.md) passed on the production build. Andrew approved merging [PR #62](https://github.com/andrewc156/Personal-Portfolio/pull/62). Control updated the branch with main before the merge.
+
+## Issue #45
+
+On `fix/issue-45-draft-coverage` from `454d738`, the site-builder added isolated development and production coverage. The [checker](checks/Issue45/attempt-1.md) confirmed that bypassing the filter exposes the fixture on all four routes and fails the regression. An additional incomplete draft passed the editorial checks. This branch is ready for manual PR review.
 
 ## Status
 
