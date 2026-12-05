@@ -1,5 +1,5 @@
 ---
-import { NAV_ITEMS } from './nav';
+import { navItems } from './nav';
 import { displayName } from './profile';
 import ThemeToggle from './ThemeToggle.astro';
 import { withBase } from '../../lib/url';
@@ -22,7 +22,7 @@ const isCurrent = (href: string) => !href.includes('#') && path === href;
     </a>
     <nav class="site-nav" aria-label="Main">
       <ul>
-        {NAV_ITEMS.map((item) => (
+        {navItems(path).map((item) => (
           <li>
             <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
               {item.label}

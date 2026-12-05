@@ -942,6 +942,41 @@ async function mapHash(page: Page): Promise<number> {
 }
 
 test.describe('hero modes', () => {
+  test('section navigation and history preserve the configured, paused pond', async ({ page }) => {
+    const path = '/?mode=pond&seed=42&source=shared';
+    await page.goto(path);
+    await waitForMode(page, 'pond');
+    await noSmoothScroll(page);
+    await page.locator('[data-hero]').focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('[data-hero]')).toHaveAttribute('data-state', 'paused');
+    const frame = await mapHash(page);
+    const origin = await page.evaluate(() => performance.timeOrigin);
+
+    async function expectScene(id: string) {
+      await expect(page).toHaveURL(`${path}#${id}`);
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+      expect(await modeState(page)).toMatchObject({ mode: 'pond', seed: '42', state: 'paused' });
+      expect(await mapHash(page)).toBe(frame);
+    }
+
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    for (const [label, id] of [
+      ['Mission', 'mission'],
+      ['Work', 'work'],
+      ['Research', 'research'],
+      ['Open science', 'open-science'],
+    ]) {
+      await nav.getByRole('link', { name: label, exact: true }).click();
+      await expectScene(id);
+      await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+    await page.goBack();
+    await expectScene('research');
+    await page.goForward();
+    await expectScene('open-science');
+  });
+
   test('Collatz paints exactly the first complete edge before autoplay can advance', async ({
     page,
   }) => {
