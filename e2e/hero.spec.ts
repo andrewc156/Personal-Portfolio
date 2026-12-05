@@ -1693,6 +1693,57 @@ test.describe('F26 playback and accessibility', () => {
     ).toBe(seed);
   });
 
+  for (const outcome of ['interrupted', 'failed'] as const) {
+    test(`edited seed survives the ${outcome} first mode import`, async ({ page }) => {
+      await page.goto('/?mode=rising&seed=42');
+      await waitForHero(page);
+      await page.getByRole('button', { name: 'Art settings', exact: true }).click();
+      const seed = page.locator('#hero-seed');
+      await seed.fill('99');
+      await seed.blur();
+      const root = page.locator('[data-hero]');
+      await expect(root).toHaveAttribute('data-seed', '99');
+      const terrain = () => root.evaluate((el) => (el as HTMLElement).__hero!.drawnRows);
+      const editedRows = await terrain();
+
+      // Match the Vite dev module and the hashed production chunk.
+      const moduleUrl = /\/modes(?:\/index\.ts|\.[^/]+\.js)(?:\?.*)?$/;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(moduleUrl, async (route) => {
+        await gate;
+        if (outcome === 'failed') await route.abort();
+        else await route.continue();
+      });
+      const request = page.waitForRequest(moduleUrl);
+      // Keep the promise so the final assertions run after even an abandoned import settles.
+      const switching = root.evaluate((el) => (el as HTMLElement).__setHeroMode!('dye'));
+      const buttons = page.locator('[data-hero-play], [data-hero-new]');
+      try {
+        await request;
+        await expect(seed).toBeDisabled();
+        for (const button of await buttons.all()) await expect(button).toBeDisabled();
+        await expect(page.locator('.hero__bar [data-hero-play]')).toHaveCSS('opacity', '0.6');
+        await expect(page.locator('#hero-mode')).toBeEnabled();
+        if (outcome === 'interrupted') await chooseMode(page, 'rising');
+      } finally {
+        release();
+        await switching;
+      }
+
+      await waitForMode(page, 'rising');
+      await expect(page.locator('#hero-mode')).toHaveValue('rising');
+      await expect(seed).toBeEnabled();
+      await expect(seed).toHaveValue('99');
+      for (const button of await buttons.all()) await expect(button).toBeEnabled();
+      await expect(page).toHaveURL(/\/\?seed=99$/);
+      await expect(root).toHaveAttribute('data-seed', '99');
+      expect(await terrain()).toEqual(editedRows);
+    });
+  }
+
   test('QA-15: a bare / load leaves the address alone until the state changes', async ({
     page,
   }) => {
