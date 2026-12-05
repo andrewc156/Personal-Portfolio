@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-04 23:27 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:55 EST, Codex (Control)
 
-Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. Andrew authorized merging [PR #64](https://github.com/andrewc156/Personal-Portfolio/pull/64) after checks pass.
+[Issue #51](https://github.com/andrewc156/Personal-Portfolio/issues/51) received [PASS](checks/Issue51/attempt-1.md) on `fix/issue-51-garden-destinations` from `587ac68`. Garden fallback rows show “View research area” visually and in the link name. All 38 Chromium site tests and independent Chromium and WebKit checks passed. [PR #65](https://github.com/andrewc156/Personal-Portfolio/pull/65) includes main at `ee26353`. Andrew authorized merging after hosted CI passes. The original checkout contains unrelated local changes.
+
+Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. [PR #64](https://github.com/andrewc156/Personal-Portfolio/pull/64) merged at `ee26353`. Both hosted checks passed on main.
 
 PR #63 merged at `b92ec9a`. GitHub CI and Cloudflare Workers Builds passed on main. PR #64 now includes that commit.
 
