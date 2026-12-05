@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02 21:30 EST, Claude Code (Control)
+**Last updated:** 2026-12-04 22:23 EST, Codex (Control)
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
@@ -14,6 +14,7 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #49 Garden filter history | Verified for manual review | [PASS](checks/Issue49/attempt-1.md) | `fix/garden-filter-history-49` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
 | F1 Site shell | done | PASS_WITH_NOTES | `a33d31c` |
@@ -65,6 +66,8 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 | Issue #50 open tabs adopt the latest theme | [PR #60](https://github.com/andrewc156/Personal-Portfolio/pull/60); Andrew authorized merge | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
+
+Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587ac68`. The [site-builder](builds/Issue49/attempt-1.md) finished the filter-state guard and added a regression in `e2e/site.spec.ts`. The [checker](checks/Issue49/attempt-1.md) passed 18 browser tests and independently verified the original bug and fix in Chromium and WebKit. The branch is ready for a manual-review PR.
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
