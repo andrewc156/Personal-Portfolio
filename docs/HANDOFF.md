@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 22:48 EST, Codex (Control)
+
+Issue #43 passed [independent verification](checks/Issue43/attempt-1.md) on `fix/issue-43-calendar-ranges` from `45ef2a0`. The site-builder fixed calendar validation and range ordering in work, research positions and CV work experience. The branch is ready for manual review.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -16,6 +18,7 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #43 calendar dates and range ordering | Ready for manual review | [PASS](checks/Issue43/attempt-1.md) | `fix/issue-43-calendar-ranges` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
@@ -146,7 +149,7 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the verified Issue #48 PR.
+1. Open the verified issue #43 PR.
 2. Review the hosted checks.
 3. Andrew reviews and merges the PR manually.
 
