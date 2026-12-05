@@ -194,6 +194,55 @@ test.describe('garden', () => {
     }
   });
 
+  test('only Garden rows that link to a research area identify that destination', async ({
+    page,
+  }) => {
+    await page.goto('/garden/');
+
+    for (const { id, data } of PUBLIC_WORK) {
+      const row = page.locator(`[data-work-row][data-id="${id}"]`);
+      const link = row.getByRole('link');
+      const cue = row.getByText('View research area', { exact: true });
+      const resources = Object.values(data.links ?? {}).filter(Boolean);
+      const firstTag = data.tags?.[0];
+
+      if (resources.length > 0) {
+        await expect(link).toBeVisible();
+        expect(resources, id).toContain(await link.getAttribute('href'));
+        await expect(cue).toHaveCount(0);
+      } else if (firstTag) {
+        await expect(cue).toBeVisible();
+        await expect(link).toHaveAccessibleName(/View research area/);
+        await expect(link).toHaveAttribute('href', `/research/${firstTag}/`);
+      } else {
+        await expect(link).toHaveCount(0);
+        await expect(cue).toHaveCount(0);
+      }
+    }
+  });
+
+  test('the RiverNets poster identifies the research page it opens from the filtered Garden', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const researchLink = page
+      .locator('#research [data-research-card="water-quality"]')
+      .getByRole('link', { name: 'Water-quality prediction on river networks', exact: true });
+    await researchLink.evaluate((link) =>
+      link.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await researchLink.click();
+    await page.getByRole('link', { name: 'See this area in the Garden' }).click();
+    await expect(page).toHaveURL(/\/garden\/\?tag=water-quality$/);
+
+    const posterLink = visibleRows(page)
+      .filter({ has: page.getByText(/^RiverNets:/) })
+      .getByRole('link', { name: /RiverNets:.*View research area/ });
+    await expect(posterLink.getByText('View research area', { exact: true })).toBeVisible();
+    await posterLink.press('Enter');
+    await expect(page).toHaveURL(/\/research\/water-quality\/$/);
+  });
+
   test('type chips filter and update ?type=', async ({ page }) => {
     await page.goto('/garden/');
     const types = [...new Set(PUBLIC_WORK.map((w) => w.data.type))];
