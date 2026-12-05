@@ -1325,7 +1325,7 @@ export class ExplorerController {
     const x = (e.clientX - r.left) * this.dpr;
     const y = (e.clientY - r.top) * this.dpr;
     if (this.settings.view === 'diagram') {
-      return diagramHit(x, y, 10 * this.dpr, this.rows, this.scale.minH, this.scale.maxH, this.L);
+      return diagramHit(x, y, 10 * this.dpr, this.stripState);
     }
     if (x < this.L.left - 4 * this.dpr || x > this.L.right + 14 * this.dpr) return -1;
     return barcodeHit(y, this.rows.length, this.L);
