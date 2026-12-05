@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-04 23:07 EST, Codex (Control)
 
-Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees.
+Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
