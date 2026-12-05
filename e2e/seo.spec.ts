@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { AREAS } from './content';
 
 /**
  * F7 SEO: canonical, description, Open Graph, Twitter, sitemap, robots.txt and the 404.
@@ -10,9 +11,7 @@ const PAGES = [
   '/',
   '/garden/',
   '/research/',
-  '/research/water-quality/',
-  '/research/number-theory/',
-  '/research/spectral-fractals/',
+  ...AREAS.map((a) => `/research/${a.id}/`),
   '/cv/',
   '/about/',
   '/rising-water/',
@@ -134,8 +133,6 @@ test.describe('sitemap and robots.txt', () => {
       urls.push(...(await locs(request, origin, new URL(loc).pathname)));
     }
     for (const u of urls) expect(new URL(u).origin).toBe(origin);
-    // 9 public pages: home, Garden, research index, 3 research areas, CV, About, Rising water.
-    expect(urls).toHaveLength(9);
     expect([...urls].sort()).toEqual(PAGES.map((p) => new URL(p, origin).href).sort());
     expect(urls.some((u) => /404/.test(new URL(u).pathname))).toBe(false);
   });

@@ -5,12 +5,7 @@
 import { defineCollection } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import {
-  DATED_TYPES,
-  RESEARCH_SLUGS,
-  WORK_STATUSES,
-  WORK_TYPES,
-} from './components/content/constants';
+import { DATED_TYPES, WORK_STATUSES, WORK_TYPES } from './components/content/constants';
 
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
 
@@ -52,7 +47,8 @@ export const workSchema = z
       })
       .strict()
       .default({}),
-    tags: z.array(z.enum(RESEARCH_SLUGS)).default([]),
+    // getWork validates these IDs once both collections have loaded.
+    tags: z.array(z.string().min(1)).default([]),
     featured: z.boolean().optional(),
     draft: z.boolean(),
     confirmed: z.boolean(),

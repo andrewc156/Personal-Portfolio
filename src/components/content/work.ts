@@ -4,7 +4,6 @@
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { compareWork } from './format';
-import type { ResearchSlug } from './constants';
 import { withBase } from '../../lib/url';
 
 export type WorkEntry = CollectionEntry<'work'>;
@@ -13,8 +12,19 @@ export type ResearchEntry = CollectionEntry<'research'>;
 export const SHOW_DRAFTS: boolean = import.meta.env.DEV;
 
 export async function getWork(): Promise<WorkEntry[]> {
-  const all = await getCollection('work', (e) => SHOW_DRAFTS || !e.data.draft);
-  return all.sort((a, b) => compareWork({ id: a.id, ...a.data }, { id: b.id, ...b.data }));
+  const [work, research] = await Promise.all([getCollection('work'), getCollection('research')]);
+  const areaIds = new Set(research.map((area) => area.id));
+  for (const item of work) {
+    const unknownTag = item.data.tags.find((tag) => !areaIds.has(tag));
+    if (unknownTag !== undefined) {
+      throw new Error(
+        `Unknown research tag "${unknownTag}" in work/${item.id}.yaml. Use an existing research area ID or add the missing entry to src/content/research/.`,
+      );
+    }
+  }
+  return work
+    .filter((item) => SHOW_DRAFTS || !item.data.draft)
+    .sort((a, b) => compareWork({ id: a.id, ...a.data }, { id: b.id, ...b.data }));
 }
 
 export async function getResearch(): Promise<ResearchEntry[]> {
@@ -35,7 +45,7 @@ export function primaryHref(item: WorkEntry): string | undefined {
   const l = item.data.links;
   const own = l.site ?? l.preprint ?? l.pdf ?? l.doi ?? l.poster ?? l.slides ?? l.code ?? l.data;
   if (own) return withBase(own);
-  const tag = item.data.tags[0] as ResearchSlug | undefined;
+  const tag = item.data.tags[0];
   return tag ? researchHref(tag) : undefined;
 }
 

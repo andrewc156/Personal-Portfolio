@@ -31,7 +31,7 @@ interface Props {
 
 const { area } = Astro.props;
 const d = area.data;
-const related = (await getWork()).filter((w) => (w.data.tags as string[]).includes(area.id));
+const related = (await getWork()).filter((w) => w.data.tags.includes(area.id));
 const p = d.position;
 const linksRisingWater = area.id === 'water-quality';
 ---
