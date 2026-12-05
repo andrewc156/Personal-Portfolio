@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:03 EST, Codex (Control)
+
+[Issue #41](https://github.com/andrewc156/Personal-Portfolio/issues/41) is on `fix/issue-41-hero-seed` from `454d738`. The [builder](builds/Issue41/attempt-1.md) implemented the seed retention fix and delayed-import regressions. Control updated the pending toolbar style. The [checker](checks/Issue41/attempt-1.md) passed both delayed-import regressions on the production build and independently verified generated seeds and superseding selections in Chromium and WebKit.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -19,6 +21,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
+| Issue #41 hero seed across mode switches | Ready for manual review | [PASS](checks/Issue41/attempt-1.md) | `fix/issue-41-hero-seed` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
@@ -74,6 +77,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #41 | Control, viz-builder, checker | Hero client, browser regression tests, and reports | Fix implemented and verified | Manual PR review |
 | Issue #48 | Control, viz-builder, checker | Rising water page, explorer test, and reports | Implemented the direct engine link and verified both hrefs independently | Manual-review PR |
 | Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
 | Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
@@ -149,11 +153,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the verified Issue #48 PR.
-2. Review the hosted checks.
-3. Andrew reviews and merges the PR manually.
+1. Review the issue #41 pull request.
+2. Check the hosted CI results.
+3. Andrew merges manually after approval.
 
 ## WIP branch
+
+- `fix/issue-41-hero-seed` from `454d738` in the sibling `personalPortfolio-issue-41` worktree.
 
 - `fix/issue-48-engine-source` from `587ac68` in the sibling `personalPortfolio-issue-48` worktree.
 - `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).
