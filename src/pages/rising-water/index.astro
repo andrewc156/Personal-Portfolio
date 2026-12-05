@@ -16,7 +16,6 @@ import {
   readMeta,
   readPlaceLabels,
 } from '../../components/explorer/build-data';
-import { profile } from '../../components/site/profile';
 import reposRaw from '../../data/open-science.yaml?raw';
 import { withBase } from '../../lib/url';
 
@@ -34,8 +33,8 @@ interface Repo {
 const repos = ((parse(reposRaw) ?? []) as Repo[]).filter(
   (r) => typeof r.url === 'string' && r.url.trim(),
 );
-const sourceUrl = profile.site.source_url || repos.find((r) => r.id === 'site-source')?.url || '';
 const pipelineUrl = repos.find((r) => r.id === 'data-pipeline')?.url || '';
+const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
 ---
 
 <BaseLayout
@@ -133,7 +132,7 @@ const pipelineUrl = repos.find((r) => r.id === 'data-pipeline')?.url || '';
         <li>
           Persistence engine: <code>src/lib/tda/</code> (TypeScript, <code>computeH0</code> and{' '}
           <code>Flood</code>), which this page runs in your browser.{' '}
-          {sourceUrl && <a href={sourceUrl}>Source</a>}
+          {engineUrl && <a href={engineUrl}>Persistence engine source</a>}
         </li>
         <li>
           Explorer: <code>src/lib/viz/explorer/</code> and <code>src/components/explorer/</code>.
