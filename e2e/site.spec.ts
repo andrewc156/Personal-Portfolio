@@ -251,6 +251,41 @@ test.describe('garden', () => {
     await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);
   });
 
+  test('Garden history records only changes to the selected filters', async ({ page }) => {
+    const researchPath = '/research/water-quality/';
+    const gardenPath = '/garden/?tag=water-quality';
+    const areaChip = page.locator('a[data-filter="tag"][data-value="water-quality"]');
+    const type = PUBLIC_WORK[0].data.type;
+    const typeChip = page.locator(`a[data-filter="type"][data-value="${type}"]`);
+
+    await page.goto(researchPath);
+    await page.getByRole('link', { name: 'See this area in the Garden' }).click();
+    await expect(page).toHaveURL(gardenPath);
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+    const initialLength = await page.evaluate(() => history.length);
+
+    await areaChip.click();
+    await areaChip.click();
+    expect(await page.evaluate(() => history.length)).toBe(initialLength);
+
+    await page.goBack();
+    await expect(page).toHaveURL(researchPath);
+    await page.goForward();
+    await expect(page).toHaveURL(gardenPath);
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+
+    await typeChip.click();
+    await expect(page).toHaveURL(`/garden/?type=${type}&tag=water-quality`);
+    await expect(typeChip).toHaveAttribute('aria-current', 'true');
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+    expect(await page.evaluate(() => history.length)).toBe(initialLength + 1);
+
+    await page.goBack();
+    await expect(page).toHaveURL(gardenPath);
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+    await expect(typeChip).not.toHaveAttribute('aria-current', 'true');
+  });
+
   test('unknown filter values are ignored', async ({ page }) => {
     await page.goto('/garden/?type=nonsense&tag=nope');
     await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);

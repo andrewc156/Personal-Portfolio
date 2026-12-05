@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 22:58 EST, Codex (Control)
+
+PR #63 incorporates main at `454d738`. Andrew authorized merging after hosted checks pass, followed by verification on main.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -18,6 +20,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #49 Garden filter history | Verified for manual review | [PASS](checks/Issue49/attempt-1.md) | `fix/garden-filter-history-49` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
@@ -71,6 +74,8 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 | Issue #50 open tabs adopt the latest theme | [PR #60](https://github.com/andrewc156/Personal-Portfolio/pull/60); Andrew authorized merge | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
+
+Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587ac68`. The [site-builder](builds/Issue49/attempt-1.md) finished the filter-state guard and added a regression in `e2e/site.spec.ts`. The [checker](checks/Issue49/attempt-1.md) passed 18 browser tests and independently verified the original bug and fix in Chromium and WebKit. The branch is ready for a manual-review PR.
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
