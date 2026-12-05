@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:07 EST, Codex (Control)
+
+[Issue #39](https://github.com/andrewc156/Personal-Portfolio/issues/39) is on `fix/issue-39-colorado-publication` from `454d738`. The [builder](builds/Issue39/attempt-1.md) staged the entire build and added rollback for publication errors. The [checker](checks/Issue39/attempt-1.md) verified that a real WBD checksum failure preserved all eight files byte-for-byte and that a retry published matching data. All 609 Python tests and Ruff passed.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -18,6 +20,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #39 Colorado dataset publication | Ready for manual review | [PASS](checks/Issue39/attempt-1.md) | `fix/issue-39-colorado-publication` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
@@ -74,6 +77,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #39 | Control, data-engineer, checker | Colorado build pipeline, pytest regression and reports | Implemented and independently verified failure, retry and rollback | Manual PR review and merge |
 | Issue #48 | Control, viz-builder, checker | Rising water page, explorer test, and reports | Implemented the direct engine link and verified both hrefs independently | Manual-review PR |
 | Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
 | Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
@@ -100,6 +104,8 @@ The Issue #27 builder reproduced a WebKit jump after returning to the hero from 
 - There is an old Claude worktree at `.claude/worktrees/agent-a302a2e8cd44f54ea` (branch `worktree-agent-a302a2e8cd44f54ea`, at `dc8e61c`) with uncommitted C1-era edits. It is the historical snapshot the C1 notes describe, and the C1 content on main supersedes it. Per Andrew's instruction it stays untouched under `.claude/`. It is not a WIP branch to merge.
 
 ## Uncommitted changes
+
+- Issue #39 owns its pipeline changes, regression tests, reports and handoff entry. Its scratch cache and published dataset are local verification inputs.
 
 - Issue #48 owns its page, explorer test, reports, and handoff entry. The pre-existing local edits to `AGENTS.md`, `docs/STATUS.md`, and older check artifacts are outside this task.
 
@@ -149,11 +155,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the verified Issue #48 PR.
+1. Submit the verified issue #39 change for review.
 2. Review the hosted checks.
 3. Andrew reviews and merges the PR manually.
 
 ## WIP branch
+
+- `fix/issue-39-colorado-publication` from `454d738`.
 
 - `fix/issue-48-engine-source` from `587ac68` in the sibling `personalPortfolio-issue-48` worktree.
 - `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).
