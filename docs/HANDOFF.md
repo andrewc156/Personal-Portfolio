@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-02 21:30 EST, Claude Code (Control)
+**Last updated:** 2026-12-04, Codex (Control)
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
@@ -10,10 +10,13 @@ Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With t
 
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
 
+Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mixed keyboard and pointer inspection and added a regression test. The [independent check](checks/Issue38/attempt-1.md) passed on the production build. The branch is ready for manual PR review.
+
 ## Status
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
 | F1 Site shell | done | PASS_WITH_NOTES | `a33d31c` |
