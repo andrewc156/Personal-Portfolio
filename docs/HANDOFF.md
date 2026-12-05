@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 22:47 EST, Codex (Control)
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -11,6 +11,10 @@ The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload
 Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. Control pushed `d246788` and opened [PR #58](https://github.com/andrewc156/Personal-Portfolio/pull/58) for manual review. Andrew authorized merging after CI passes. Merge commit `9437d81` includes main at `837e145`. The checker [verified the production build](checks/Issue55/attempt-2.md) at that commit. It generated 10 pages and five header rules.
 
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
+
+## Issue #53
+
+Issue #53 passed [independent verification](checks/Issue53/attempt-1.md) on `fix/issue-53-section-links` from `45ef2a0`. All four sections preserve the configured Home scene in Chromium and WebKit. Ready for manual PR review.
 
 ## Status
 
