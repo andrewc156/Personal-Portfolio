@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-04, Codex (Control)
+**Last updated:** 2026-12-04 23:27 EST, Codex (Control)
 
 Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. Andrew authorized merging [PR #64](https://github.com/andrewc156/Personal-Portfolio/pull/64) after checks pass.
+
+PR #63 merged at `b92ec9a`. GitHub CI and Cloudflare Workers Builds passed on main. PR #64 now includes that commit.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -14,11 +16,15 @@ Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With t
 
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
 
+Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mixed keyboard and pointer inspection and added a regression test. The [independent check](checks/Issue38/attempt-1.md) passed on the production build. Andrew approved merging [PR #62](https://github.com/andrewc156/Personal-Portfolio/pull/62). Control updated the branch with main before the merge.
+
 ## Status
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
 | Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
+| Issue #49 Garden filter history | Merged | [PASS](checks/Issue49/attempt-1.md) | `b92ec9a` |
+| Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
@@ -71,6 +77,8 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 | Issue #50 open tabs adopt the latest theme | [PR #60](https://github.com/andrewc156/Personal-Portfolio/pull/60); Andrew authorized merge | [PASS_WITH_NOTES](checks/Issue50/attempt-1.md) | Branch from `1e2feaa` |
 
 ## Current task
+
+Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587ac68`. The [site-builder](builds/Issue49/attempt-1.md) finished the filter-state guard and added a regression in `e2e/site.spec.ts`. The [checker](checks/Issue49/attempt-1.md) passed 18 browser tests and independently verified the original bug and fix in Chromium and WebKit. The branch is ready for a manual-review PR.
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
