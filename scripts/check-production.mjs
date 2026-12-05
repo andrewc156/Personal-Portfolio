@@ -237,6 +237,33 @@ export async function runChecks({
   }
   securityHeaders(missing, missingPath);
 
+  const missingAssetPath = `/_astro/check-production-missing-${Date.now().toString(36)}.css`;
+  const missingAsset = await get(missingAssetPath, { method: 'HEAD' });
+  check(
+    missingAsset.status === 404,
+    `HEAD ${missingAssetPath}: status ${missingAsset.status}, expected 404`,
+  );
+  check(
+    missingAsset.headers.get('cache-control') === 'no-store',
+    `HEAD ${missingAssetPath}: Cache-Control ${missingAsset.headers.get('cache-control')}, expected no-store`,
+  );
+
+  const missingEtag = missingAsset.headers.get('etag');
+  if (missingEtag) {
+    const conditional = await get(missingAssetPath, {
+      method: 'HEAD',
+      headers: { 'If-None-Match': missingEtag },
+    });
+    check(
+      conditional.status === 404,
+      `Conditional HEAD ${missingAssetPath}: status ${conditional.status}, expected 404`,
+    );
+    check(
+      conditional.headers.get('cache-control') === 'no-store',
+      `Conditional HEAD ${missingAssetPath}: expected Cache-Control no-store`,
+    );
+  }
+
   // Host and scheme aliases.
   const host = new URL(origin).hostname;
   const runAliases =
