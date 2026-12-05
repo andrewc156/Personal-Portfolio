@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-02 21:30 EST, Claude Code (Control)
+**Last updated:** 2026-12-04, Codex (Control)
+
+Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. The branch is ready for manual PR review.
 
 [PR #31](https://github.com/andrewc156/Personal-Portfolio/pull/31) merged at `efeca7f` after hosted CI and Workers Builds passed. Andrew authorized checkpoint 6. The final verification branch starts at the reviewed head `5239d2e`. The [maintenance guide](builds/F30/guide.md) is ready. Checkpoint 6 received [PASS_WITH_NOTES](checks/F30/attempt-10.md). Chrome, Chromium, Firefox Nightly and Safari rendered the approved motion. WebKit supplemented Safari input coverage. All five mobile Lighthouse comparisons matched the baseline with CLS 0. No physical phone was available.
 
@@ -14,6 +16,7 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #52 published explorer data | Ready for manual review | PASS | `fix/52-published-data` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
 | F1 Site shell | done | PASS_WITH_NOTES | `a33d31c` |
