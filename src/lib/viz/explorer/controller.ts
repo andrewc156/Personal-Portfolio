@@ -212,12 +212,7 @@ export class ExplorerController {
   private basinEdgeX: Int32Array = new Int32Array(0);
   private basinEdgeY: Int32Array = new Int32Array(0);
 
-  constructor(
-    els: ExplorerElements,
-    data: ExplorerData,
-    settings: ExplorerSettings,
-    opts: { reducedMotion: boolean },
-  ) {
+  constructor(els: ExplorerElements, data: ExplorerData, settings: ExplorerSettings) {
     this.els = els;
     this.settings = { ...settings };
     this.heights = data.heights;
@@ -270,7 +265,8 @@ export class ExplorerController {
     this.buildTicks();
     this.measure();
     this.labelStrip();
-    if (opts.reducedMotion) {
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionQuery.matches) {
       this.setProgressInternal(REDUCED_MOTION_PROGRESS);
       this.playing = false;
     } else {
@@ -280,7 +276,7 @@ export class ExplorerController {
     this.render();
     this.dirty = false;
     this.updateSummary();
-    this.observe();
+    this.observe(motionQuery);
     this.syncState();
     this.emitUi(true);
     this.schedule();
@@ -1190,7 +1186,7 @@ export class ExplorerController {
 
   // ---- events --------------------------------------------------------------------------------
 
-  private observe(): void {
+  private observe(motionQuery: MediaQueryList): void {
     const { stage, map, strip } = this.els;
     const on = <K extends keyof HTMLElementEventMap>(
       el: HTMLElement,
@@ -1220,6 +1216,12 @@ export class ExplorerController {
     document.addEventListener('visibilitychange', onVis);
     this.cleanup.push(() => document.removeEventListener('visibilitychange', onVis));
     onVis();
+
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) this.setPlaying(false);
+    };
+    motionQuery.addEventListener('change', onMotionChange);
+    this.cleanup.push(() => motionQuery.removeEventListener('change', onMotionChange));
 
     const ro = new ResizeObserver(() => {
       this.measure();
