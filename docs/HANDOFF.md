@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:58 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:27 EST, Codex (Control)
 
-PR #63 incorporates main at `454d738`. Andrew authorized merging after hosted checks pass, followed by verification on main.
+Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. Andrew authorized merging [PR #64](https://github.com/andrewc156/Personal-Portfolio/pull/64) after checks pass.
+
+PR #63 merged at `b92ec9a`. GitHub CI and Cloudflare Workers Builds passed on main. PR #64 now includes that commit.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -20,7 +22,8 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
-| Issue #49 Garden filter history | Verified for manual review | [PASS](checks/Issue49/attempt-1.md) | `fix/garden-filter-history-49` |
+| Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
+| Issue #49 Garden filter history | Merged | [PASS](checks/Issue49/attempt-1.md) | `b92ec9a` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |

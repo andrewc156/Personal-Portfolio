@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 const URL = '/rising-water/';
 const meta = JSON.parse(readFileSync('public/data/colorado/meta.json', 'utf8')) as {
   label: string;
+  barcode: { file: string };
   width: number;
   height: number;
   cellDeg: number;
@@ -15,6 +16,7 @@ const meta = JSON.parse(readFileSync('public/data/colorado/meta.json', 'utf8')) 
   derived: { displayAspect: number };
 };
 const barcode = JSON.parse(readFileSync('public/data/colorado/barcode.json', 'utf8')) as {
+  grid: { file: string };
   b: number[];
   d: (number | null)[];
   bi: number[];
@@ -584,6 +586,21 @@ test.describe('explorer: layout and accessibility', () => {
     });
     expect(r).toBeLessThanOrEqual(2.01);
     await ctx.close();
+  });
+
+  test('About the data links to the exact published dataset files', async ({ page }) => {
+    await page.goto(URL);
+    const about = page.getByRole('region', { name: 'About the data' });
+    for (const file of [barcode.grid.file, meta.barcode.file, 'meta.json', 'ATTRIBUTION.md']) {
+      const link = about.getByRole('link', { name: `(${file})`, exact: false });
+      const expected = new globalThis.URL(`../data/colorado/${file}`, page.url());
+      await expect(link).toHaveAttribute('href', expected.pathname);
+      const response = await page.request.get(expected.href);
+      expect(response.ok()).toBe(true);
+      expect((await response.body()).equals(readFileSync(`public/data/colorado/${file}`))).toBe(
+        true,
+      );
+    }
   });
 
   test('About the data is generated from meta.json and ATTRIBUTION.md', async ({ page }) => {
