@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 22:20 EST, Codex (Control)
+**Last updated:** 2026-12-04 23:07 EST, Codex (Control)
+
+Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -18,6 +20,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #47 Colorado product provenance | Ready for manual review | PASS | `fix/issue-47-colorado-provenance` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
@@ -149,11 +152,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the verified Issue #48 PR.
-2. Review the hosted checks.
-3. Andrew reviews and merges the PR manually.
+1. Review the Issue #47 PR and its hosted checks.
+2. Andrew merges the PR manually after approval.
+3. Confirm that the deployed Colorado manifest lists all seven generator revisions.
 
 ## WIP branch
+
+- `fix/issue-47-colorado-provenance` from `454d738`.
 
 - `fix/issue-48-engine-source` from `587ac68` in the sibling `personalPortfolio-issue-48` worktree.
 - `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).
