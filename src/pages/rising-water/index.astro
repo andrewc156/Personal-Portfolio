@@ -94,7 +94,7 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
         </li>
         <li>
           Stability: if every height changes by at most ε, the barcode changes by at most ε in
-          bottleneck distance. Only bars shorter than 2ε can appear or disappear.
+          bottleneck distance. Only bars of length at most 2ε can appear or disappear.
         </li>
         <li>
           GIS “fill sinks” raises every depression to its spill point, which removes every finite

@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-04 23:55 EST, Codex (Control)
+**Last updated:** 2026-12-08 23:01 EST, Codex (Control)
+
+[Issue #35](https://github.com/andrewc156/Personal-Portfolio/issues/35) on `fix/issue-35-barcode-stability` from `b804999` passed [independent verification](checks/Issue35/attempt-1.md). The explorer and §6.6 now include the equality case. The checker reproduced the length-2 bar disappearing at ε = 1 and verified the production copy in Chromium. All 927 unit tests passed. The branch is ready for manual PR review.
 
 [Issue #51](https://github.com/andrewc156/Personal-Portfolio/issues/51) received [PASS](checks/Issue51/attempt-1.md) on `fix/issue-51-garden-destinations` from `587ac68`. Garden fallback rows show “View research area” visually and in the link name. All 38 Chromium site tests and independent Chromium and WebKit checks passed. [PR #65](https://github.com/andrewc156/Personal-Portfolio/pull/65) includes main at `ee26353`. Andrew authorized merging after hosted CI passes. The original checkout contains unrelated local changes.
 

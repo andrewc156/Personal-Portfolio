@@ -861,6 +861,12 @@ test.describe('F19c editorial polish', () => {
     const explainer = page.locator('#how-to-read');
     await expect(explainer).toContainText('sublevel-set filtration');
     await expect(explainer).toContainText(
+      'if every height changes by at most ε, the barcode changes by at most ε in bottleneck distance.',
+    );
+    await expect(explainer).toContainText(
+      'Only bars of length at most 2ε can appear or disappear.',
+    );
+    await expect(explainer).toContainText(
       'The order of the elevations determines which lakes merge',
     );
     await expect(explainer).toContainText('Their difference is its persistence in metres');
