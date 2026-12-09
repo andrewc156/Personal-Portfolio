@@ -12,8 +12,19 @@ export type ResearchEntry = CollectionEntry<'research'>;
 export const SHOW_DRAFTS: boolean = import.meta.env.DEV;
 
 export async function getWork(): Promise<WorkEntry[]> {
-  const all = await getCollection('work', (e) => SHOW_DRAFTS || !e.data.draft);
-  return all.sort((a, b) => compareWork({ id: a.id, ...a.data }, { id: b.id, ...b.data }));
+  const [work, research] = await Promise.all([getCollection('work'), getCollection('research')]);
+  const areaIds = new Set(research.map((area) => area.id));
+  for (const item of work) {
+    const unknownTag = item.data.tags.find((tag) => !areaIds.has(tag));
+    if (unknownTag !== undefined) {
+      throw new Error(
+        `Unknown research tag "${unknownTag}" in work/${item.id}.yaml. Use an existing research area ID or add the missing entry to src/content/research/.`,
+      );
+    }
+  }
+  return work
+    .filter((item) => SHOW_DRAFTS || !item.data.draft)
+    .sort((a, b) => compareWork({ id: a.id, ...a.data }, { id: b.id, ...b.data }));
 }
 
 export async function getResearch(): Promise<ResearchEntry[]> {

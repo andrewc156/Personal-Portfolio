@@ -29,10 +29,12 @@ export function initGarden(root: HTMLElement): void {
   const emptyText = root.querySelector<HTMLElement>('[data-garden-empty-text]');
   const emptyDefault = emptyText?.textContent ?? '';
   const unlisted = Array.from(root.querySelectorAll<HTMLElement>('[data-unlisted-type]'));
-  const valid: GardenValid = {
-    type: new Set((root.dataset.types ?? '').split(' ').filter(Boolean)),
-    tag: new Set((root.dataset.tags ?? '').split(' ').filter(Boolean)),
-  };
+  // All supported filters have a chip, including empty areas and unlisted types.
+  const chipValues = (key: Key) =>
+    new Set(
+      chips.filter((chip) => chip.dataset.filter === key).map((chip) => chip.dataset.value ?? ''),
+    );
+  const valid: GardenValid = { type: chipValues('type'), tag: chipValues('tag') };
 
   function apply(s: State): void {
     let shown = 0;
