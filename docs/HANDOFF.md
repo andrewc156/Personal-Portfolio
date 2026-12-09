@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-09 01:49 EST, Codex (Control)
+**Last updated:** 2026-12-09 02:17 EST, Codex (Control)
 
-[Issue #41](https://github.com/andrewc156/Personal-Portfolio/issues/41) is on `fix/issue-41-hero-seed` from `454d738`. The [builder](builds/Issue41/attempt-1.md) implemented the seed retention fix and delayed-import regressions. Control updated the pending toolbar style. The [checker](checks/Issue41/attempt-1.md) passed both delayed-import regressions on the production build and independently verified generated seeds and superseding selections in Chromium and WebKit.
+Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review.
+
+[Issue #41](https://github.com/andrewc156/Personal-Portfolio/issues/41) is on `fix/issue-41-hero-seed` from `454d738`. The [builder](builds/Issue41/attempt-1.md) implemented the seed retention fix and delayed-import regressions. Control updated the pending toolbar style. The [checker](checks/Issue41/attempt-1.md) passed both delayed-import regressions on the production build and independently verified generated seeds and superseding selections in Chromium and WebKit. PR #72 merged at `a158099`. GitHub CI and Workers Builds passed on that main commit.
 
 [Issue #37](https://github.com/andrewc156/Personal-Portfolio/issues/37) is on `fix/issue-37-diagram-hit-test` from `454d738`. The viz-builder updated selection to use the rendered level and added regression tests for live rings, ghost points, and overlapping targets. The [checker](checks/Issue37/attempt-1.md) reproduced both failures on the baseline and verified the fix in the production build with mouse and emulated touch. PR #71 merged at `6cf9497`. GitHub CI and Workers Builds passed on that main commit.
 
@@ -40,6 +42,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #47 Colorado product provenance | Ready for manual review | PASS | `fix/issue-47-colorado-provenance` |
 | Issue #37 diagram selection | Ready for manual review | [PASS](checks/Issue37/attempt-1.md) | `fix/issue-37-diagram-hit-test` |
 | Issue #40 live reduced motion | Ready for manual review | [PASS](checks/Issue40/attempt-1.md) | `fix/issue-40-live-reduced-motion` |
 | Issue #46 hosted Worker header and CSP gate | Verified for manual review | [PASS](checks/Issue46/attempt-1.md) | `fix/issue-46-worker-headers` |
@@ -186,12 +189,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #72.
-2. Merge #72 after both checks pass.
-3. Verify both checks on the resulting main commit before proceeding to #73.
+1. Wait for both hosted checks on PR #73.
+2. Merge #73 after both checks pass.
+3. Confirm the deployed Colorado manifest lists all seven generator revisions and verify both checks on the resulting main commit before proceeding to #74.
 
 ## WIP branch
 
+- `fix/issue-47-colorado-provenance` from `454d738`.
 - `fix/issue-41-hero-seed` from `454d738` in the sibling `personalPortfolio-issue-41` worktree.
 - `fix/issue-40-live-reduced-motion` in the sibling `personalPortfolio-issue-40` worktree.
 - `fix/issue-46-worker-headers` incorporates main at `f069d7c`.

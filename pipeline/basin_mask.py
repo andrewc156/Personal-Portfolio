@@ -36,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from pipeline import colorado_dem as cd
+from pipeline import provenance
 
 REPO = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO / "pipeline" / "data" / "raw"
@@ -745,6 +746,7 @@ def build_meta(res: dict, grid_meta: dict, mask_bytes: bytes) -> dict:
 
 
 def write(out_dir: Path = OUT_DIR, raw_dir: Path = RAW_DIR, log=log) -> dict:
+    revision = provenance.generator_commit()
     meta_path = out_dir / "meta.json"
     grid_meta = json.loads(meta_path.read_text(encoding="utf-8"))
     res = compute(
@@ -771,17 +773,9 @@ def write(out_dir: Path = OUT_DIR, raw_dir: Path = RAW_DIR, log=log) -> dict:
         "credit": CREDIT_LINE,
         "basinCells": mmeta["stats"]["basinCells"],
     }
-    grid_meta["files"][MASK_FILE] = {
-        "bytes": len(mask_bytes),
-        "sha256": hashlib.sha256(mask_bytes).hexdigest(),
-    }
-    grid_meta["files"][MASK_META_FILE] = {
-        "bytes": len(mjson),
-        "sha256": hashlib.sha256(mjson).hexdigest(),
-    }
-    meta_path.write_text(
-        json.dumps(grid_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    grid_meta["files"][MASK_FILE] = provenance.file_record(mask_bytes, revision)
+    grid_meta["files"][MASK_META_FILE] = provenance.file_record(mjson, revision)
+    provenance.write_manifest(out_dir, grid_meta)
     s = mmeta["stats"]
     log(
         f"{MASK_FILE} {len(mask_bytes)} B, {MASK_META_FILE} {len(mjson)} B; basin cells "
