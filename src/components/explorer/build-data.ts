@@ -9,20 +9,24 @@ import type { BarcodeFile, BasinMaskFile, ColoradoMeta } from '../../lib/viz/exp
 
 const DIR = join(process.cwd(), 'public', 'data', 'colorado');
 
+export const metadataFile = 'meta.json';
+export const attributionFile = 'ATTRIBUTION.md';
+export const labelsFile = 'labels.json';
+
 export function readMeta(): ColoradoMeta {
-  return JSON.parse(readFileSync(join(DIR, 'meta.json'), 'utf8')) as ColoradoMeta;
+  return JSON.parse(readFileSync(join(DIR, metadataFile), 'utf8')) as ColoradoMeta;
 }
 
-export function readBarcode(): BarcodeFile {
-  return JSON.parse(readFileSync(join(DIR, 'barcode.json'), 'utf8')) as BarcodeFile;
+export function readBarcode(meta: ColoradoMeta): BarcodeFile {
+  return JSON.parse(readFileSync(join(DIR, meta.barcode.file), 'utf8')) as BarcodeFile;
 }
 
 export function readAttribution(): string {
-  return readFileSync(join(DIR, 'ATTRIBUTION.md'), 'utf8');
+  return readFileSync(join(DIR, attributionFile), 'utf8');
 }
 
 export function readPlaceLabels(meta: ColoradoMeta): PlaceLabelsFile | null {
-  const path = join(DIR, 'labels.json');
+  const path = join(DIR, labelsFile);
   if (!existsSync(path)) return null;
   const places = JSON.parse(readFileSync(path, 'utf8')) as PlaceLabelsFile;
   checkPlaceLabels(places, meta);

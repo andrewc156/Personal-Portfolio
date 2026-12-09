@@ -194,6 +194,55 @@ test.describe('garden', () => {
     }
   });
 
+  test('only Garden rows that link to a research area identify that destination', async ({
+    page,
+  }) => {
+    await page.goto('/garden/');
+
+    for (const { id, data } of PUBLIC_WORK) {
+      const row = page.locator(`[data-work-row][data-id="${id}"]`);
+      const link = row.getByRole('link');
+      const cue = row.getByText('View research area', { exact: true });
+      const resources = Object.values(data.links ?? {}).filter(Boolean);
+      const firstTag = data.tags?.[0];
+
+      if (resources.length > 0) {
+        await expect(link).toBeVisible();
+        expect(resources, id).toContain(await link.getAttribute('href'));
+        await expect(cue).toHaveCount(0);
+      } else if (firstTag) {
+        await expect(cue).toBeVisible();
+        await expect(link).toHaveAccessibleName(/View research area/);
+        await expect(link).toHaveAttribute('href', `/research/${firstTag}/`);
+      } else {
+        await expect(link).toHaveCount(0);
+        await expect(cue).toHaveCount(0);
+      }
+    }
+  });
+
+  test('the RiverNets poster identifies the research page it opens from the filtered Garden', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const researchLink = page
+      .locator('#research [data-research-card="water-quality"]')
+      .getByRole('link', { name: 'Water-quality prediction on river networks', exact: true });
+    await researchLink.evaluate((link) =>
+      link.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await researchLink.click();
+    await page.getByRole('link', { name: 'See this area in the Garden' }).click();
+    await expect(page).toHaveURL(/\/garden\/\?tag=water-quality$/);
+
+    const posterLink = visibleRows(page)
+      .filter({ has: page.getByText(/^RiverNets:/) })
+      .getByRole('link', { name: /RiverNets:.*View research area/ });
+    await expect(posterLink.getByText('View research area', { exact: true })).toBeVisible();
+    await posterLink.press('Enter');
+    await expect(page).toHaveURL(/\/research\/water-quality\/$/);
+  });
+
   test('type chips filter and update ?type=', async ({ page }) => {
     await page.goto('/garden/');
     const types = [...new Set(PUBLIC_WORK.map((w) => w.data.type))];
@@ -249,6 +298,41 @@ test.describe('garden', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/garden\/$/);
     await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);
+  });
+
+  test('Garden history records only changes to the selected filters', async ({ page }) => {
+    const researchPath = '/research/water-quality/';
+    const gardenPath = '/garden/?tag=water-quality';
+    const areaChip = page.locator('a[data-filter="tag"][data-value="water-quality"]');
+    const type = PUBLIC_WORK[0].data.type;
+    const typeChip = page.locator(`a[data-filter="type"][data-value="${type}"]`);
+
+    await page.goto(researchPath);
+    await page.getByRole('link', { name: 'See this area in the Garden' }).click();
+    await expect(page).toHaveURL(gardenPath);
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+    const initialLength = await page.evaluate(() => history.length);
+
+    await areaChip.click();
+    await areaChip.click();
+    expect(await page.evaluate(() => history.length)).toBe(initialLength);
+
+    await page.goBack();
+    await expect(page).toHaveURL(researchPath);
+    await page.goForward();
+    await expect(page).toHaveURL(gardenPath);
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+
+    await typeChip.click();
+    await expect(page).toHaveURL(`/garden/?type=${type}&tag=water-quality`);
+    await expect(typeChip).toHaveAttribute('aria-current', 'true');
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+    expect(await page.evaluate(() => history.length)).toBe(initialLength + 1);
+
+    await page.goBack();
+    await expect(page).toHaveURL(gardenPath);
+    await expect(areaChip).toHaveAttribute('aria-current', 'true');
+    await expect(typeChip).not.toHaveAttribute('aria-current', 'true');
   });
 
   test('unknown filter values are ignored', async ({ page }) => {
