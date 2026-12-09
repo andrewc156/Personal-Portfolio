@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-04 23:55 EST, Codex (Control)
+**Last updated:** 2026-12-08 22:57 EST, Codex (Control)
 
-[Issue #51](https://github.com/andrewc156/Personal-Portfolio/issues/51) received [PASS](checks/Issue51/attempt-1.md) on `fix/issue-51-garden-destinations` from `587ac68`. Garden fallback rows show “View research area” visually and in the link name. All 38 Chromium site tests and independent Chromium and WebKit checks passed. [PR #65](https://github.com/andrewc156/Personal-Portfolio/pull/65) includes main at `ee26353`. Andrew authorized merging after hosted CI passes. The original checkout contains unrelated local changes.
+[Issue #34](https://github.com/andrewc156/Personal-Portfolio/issues/34) is on `fix/issue-34-asset-cache` from `45ef2a0`. Control delegated Worker cache handling, regression coverage, and the build report to the site-builder. The first checker run found that the binding returns a 304 for a matching branded-error ETag. The builder added conditional error handling and regression tests. The [second checker run](checks/Issue34/attempt-2.md) passed, including 931 unit tests and 179 local smoke assertions. Unrelated working-tree changes belong to earlier work.
+
+[Issue #51](https://github.com/andrewc156/Personal-Portfolio/issues/51) received [PASS](checks/Issue51/attempt-1.md) on `fix/issue-51-garden-destinations` from `587ac68`. Garden fallback rows show “View research area” visually and in the link name. All 38 Chromium site tests and independent Chromium and WebKit checks passed. [PR #65](https://github.com/andrewc156/Personal-Portfolio/pull/65) merged at `b804999`. GitHub CI and Workers Builds passed on main. PR #66 incorporates that commit. The original checkout contains unrelated local changes.
 
 Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. [PR #64](https://github.com/andrewc156/Personal-Portfolio/pull/64) merged at `ee26353`. Both hosted checks passed on main.
 
@@ -24,6 +26,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #34 asset error caching | Ready for manual review | [PASS](checks/Issue34/attempt-2.md) | `fix/issue-34-asset-cache` |
 | Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
 | Issue #49 Garden filter history | Merged | [PASS](checks/Issue49/attempt-1.md) | `b92ec9a` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
@@ -84,6 +87,7 @@ Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587a
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #34 | Control, site-builder, checker | Worker handler, delivery tests, production smoke check and reports | Verified the Worker and the matching error ETag case | Manual PR review |
 | Issue #48 | Control, viz-builder, checker | Rising water page, explorer test, and reports | Implemented the direct engine link and verified both hrefs independently | Manual-review PR |
 | Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
 | Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
@@ -159,11 +163,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Open the verified Issue #48 PR.
+1. Submit the verified Issue #34 branch for review.
 2. Review the hosted checks.
 3. Andrew reviews and merges the PR manually.
 
 ## WIP branch
+
+- `fix/issue-34-asset-cache` from `45ef2a0`.
 
 - `fix/issue-48-engine-source` from `587ac68` in the sibling `personalPortfolio-issue-48` worktree.
 - `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).
