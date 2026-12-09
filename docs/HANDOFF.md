@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-09 00:22 EST, Codex (Control)
+**Last updated:** 2026-12-09 00:50 EST, Codex (Control)
 
-[Issue #46](https://github.com/andrewc156/Personal-Portfolio/issues/46) is on `fix/issue-46-worker-headers` from `45ef2a0` in the sibling `personalPortfolio-issue-46` worktree. The [checker](checks/Issue46/attempt-1.md) passed all 11 cases against the configured Worker and all 7 response-header cases against an isolated asset copy. In the negative control, omitting `X-Frame-Options` from the Worker’s asset responses failed the isolated pass while the full pass still passed.
+[Issue #40](https://github.com/andrewc156/Personal-Portfolio/issues/40) is on `fix/issue-40-live-reduced-motion`. The explorer pauses at its current level when Reduce Motion turns on. The [checker](checks/Issue40/attempt-1.md) confirmed startup, live pause, and explicit resume in Chromium and WebKit.
+
+[Issue #46](https://github.com/andrewc156/Personal-Portfolio/issues/46) is on `fix/issue-46-worker-headers` from `45ef2a0` in the sibling `personalPortfolio-issue-46` worktree. The [checker](checks/Issue46/attempt-1.md) passed all 11 cases against the configured Worker and all 7 response-header cases against an isolated asset copy. In the negative control, omitting `X-Frame-Options` from the Worker’s asset responses failed the isolated pass while the full pass still passed. PR #69 merged at `3942de2`. GitHub CI and Workers Builds passed on that main commit.
 
 Issue #43 passed [independent verification](checks/Issue43/attempt-1.md) on `fix/issue-43-calendar-ranges` from `45ef2a0`. The site-builder fixed calendar validation and range ordering in work, research positions and CV work experience. PR #68 merged at `f069d7c`. GitHub CI and Workers Builds passed on that main commit.
 
@@ -34,6 +36,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #40 live reduced motion | Ready for manual review | [PASS](checks/Issue40/attempt-1.md) | `fix/issue-40-live-reduced-motion` |
 | Issue #46 hosted Worker header and CSP gate | Verified for manual review | [PASS](checks/Issue46/attempt-1.md) | `fix/issue-46-worker-headers` |
 | Issue #43 calendar dates and range ordering | Ready for manual review | [PASS](checks/Issue43/attempt-1.md) | `fix/issue-43-calendar-ranges` |
 | Issue #34 asset error caching | Ready for manual review | [PASS](checks/Issue34/attempt-2.md) | `fix/issue-34-asset-cache` |
@@ -97,6 +100,7 @@ Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587a
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #40 | Control, viz-builder, checker | Explorer playback and regression test | Implemented and independently verified live pause and explicit resume | Manual PR review |
 | Issue #46 | Control, site-builder, checker | CI workflow, header spec, reports | Verified the configured Worker and isolated asset checks, including the missing-header control | Open the PR for manual review |
 | Issue #34 | Control, site-builder, checker | Worker handler, delivery tests, production smoke check and reports | Verified the Worker and the matching error ETag case | Manual PR review |
 | Issue #48 | Control, viz-builder, checker | Rising water page, explorer test, and reports | Implemented the direct engine link and verified both hrefs independently | Manual-review PR |
@@ -174,12 +178,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #69.
-2. Merge #69 after both checks pass.
-3. Verify both checks on the resulting main commit before proceeding to #70.
+1. Wait for both hosted checks on PR #70.
+2. Merge #70 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #71.
 
 ## WIP branch
 
+- `fix/issue-40-live-reduced-motion` in the sibling `personalPortfolio-issue-40` worktree.
 - `fix/issue-46-worker-headers` incorporates main at `f069d7c`.
 - `fix/issue-34-asset-cache` from `45ef2a0`.
 

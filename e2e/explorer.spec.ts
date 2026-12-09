@@ -473,6 +473,36 @@ test.describe('explorer: motion and pausing', () => {
     await ctx.close();
   });
 
+  test('pauses when reduced motion is enabled and waits for explicit Play', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(URL);
+    await ready(page);
+    const play = page.locator('[data-ex-play]');
+    const summary = page.locator('[data-ex-summary]');
+    await expect(play).toHaveText('Pause');
+    await expect.poll(async () => (await state(page)).progress).toBeGreaterThan(0);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(play).toHaveText('Play');
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await expect(summary).toContainText('Paused. Water level');
+    const paused = await state(page);
+    expect(paused.state).toBe('paused');
+    await expect.poll(async () => (await state(page)).running).toBe('false');
+    await settled(page);
+    expect((await state(page)).progress).toBe(paused.progress);
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await settled(page);
+    await expect(play).toHaveText('Play');
+    expect((await state(page)).progress).toBe(paused.progress);
+
+    await play.click();
+    await expect(play).toHaveText('Pause');
+    await expect.poll(async () => (await state(page)).progress).toBeGreaterThan(paused.progress);
+  });
+
   test('plays by default and pauses off-screen and in a hidden tab', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(URL);
