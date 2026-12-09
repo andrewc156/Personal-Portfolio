@@ -7,11 +7,16 @@ import AxeBuilder from '@axe-core/playwright';
 const URL = '/rising-water/';
 const meta = JSON.parse(readFileSync('public/data/colorado/meta.json', 'utf8')) as {
   label: string;
+  barcode: { file: string };
   width: number;
+  height: number;
+  cellDeg: number;
+  native: { extent: number[] };
   min: { cell: number };
   derived: { displayAspect: number };
 };
 const barcode = JSON.parse(readFileSync('public/data/colorado/barcode.json', 'utf8')) as {
+  grid: { file: string };
   b: number[];
   d: (number | null)[];
   bi: number[];
@@ -581,6 +586,21 @@ test.describe('explorer: layout and accessibility', () => {
     });
     expect(r).toBeLessThanOrEqual(2.01);
     await ctx.close();
+  });
+
+  test('About the data links to the exact published dataset files', async ({ page }) => {
+    await page.goto(URL);
+    const about = page.getByRole('region', { name: 'About the data' });
+    for (const file of [barcode.grid.file, meta.barcode.file, 'meta.json', 'ATTRIBUTION.md']) {
+      const link = about.getByRole('link', { name: `(${file})`, exact: false });
+      const expected = new globalThis.URL(`../data/colorado/${file}`, page.url());
+      await expect(link).toHaveAttribute('href', expected.pathname);
+      const response = await page.request.get(expected.href);
+      expect(response.ok()).toBe(true);
+      expect((await response.body()).equals(readFileSync(`public/data/colorado/${file}`))).toBe(
+        true,
+      );
+    }
   });
 
   test('About the data is generated from meta.json and ATTRIBUTION.md', async ({ page }) => {
@@ -1249,6 +1269,47 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(page.locator('[data-ex-hover]')).toContainText('Elevation');
     await page.mouse.move(box.x + box.width + 40, box.y + 10);
     await expect(page.locator('[data-ex-hover]')).toHaveText(await defaultHint(page));
+  });
+
+  test('stationary mouse yields the map readout to consecutive cursor keys', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(URL);
+    await ready(page);
+    await pause(page);
+    const map = page.locator('[data-ex-map]');
+    const root = page.locator('[data-explorer]');
+    const hover = page.locator('[data-ex-hover]');
+    const live = page.locator('[data-ex-cell-live]');
+    await map.scrollIntoViewIfNeeded();
+    const box = (await map.boundingBox())!;
+    const y = box.y + box.height * 0.4;
+    await page.mouse.move(box.x + box.width * 0.6, y);
+    await expect(hover).toContainText('Elevation');
+    const pointerReading = await hover.innerText();
+
+    await page.mouse.move(box.x + box.width * 0.4, y);
+    await expect(hover).not.toHaveText(pointerReading);
+    const start = Number(await root.getAttribute('data-hover-cell'));
+    await page.locator('[data-ex-stage]').focus();
+    await page.keyboard.press('Enter');
+    await expect(root).toHaveAttribute('data-cursor-cell', String(start));
+
+    for (const cell of [start + 1, start + 2]) {
+      await page.keyboard.press('ArrowRight');
+      await expect(root).toHaveAttribute('data-cursor-cell', String(cell));
+      const column = cell % meta.width;
+      const row = Math.floor(cell / meta.width);
+      const lat = meta.native.extent[3] - (row + 0.5) * meta.cellDeg;
+      const lon = meta.native.extent[0] + (column + 0.5) * meta.cellDeg;
+      const position = `Cursor at column ${column + 1} of ${meta.width}, row ${row + 1} of ${meta.height}`;
+      await expect(hover).toContainText(position);
+      await expect(hover).toContainText(elevation(await heightAt(page, cell)));
+      await expect(hover).toContainText(`${lat.toFixed(4)}° N, ${Math.abs(lon).toFixed(4)}° W`);
+      await expect(live).toHaveText(await hover.innerText());
+    }
+
+    await page.mouse.move(box.x + box.width * 0.6, y);
+    await expect(hover).toHaveText(pointerReading);
   });
 
   test('F27 QA-08: keyboard cell cursor moves, clamps, reads out from the data, Escape clears', async ({

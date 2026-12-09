@@ -4,6 +4,8 @@
  * facts, the attribution (with the licence's required notice verbatim — the build fails if it
  * isn't), the processing steps and the limitations, all as recorded in the data files.
  */
+import { attributionFile, labelsFile, metadataFile } from './build-data';
+import { DATA_BASE } from '../../lib/viz/explorer/data';
 import { attributionBlocks, dataFacts } from '../../lib/viz/explorer/about';
 import { basinFacts, inegiNote } from '../../lib/viz/explorer/about';
 import { placeName, type PlaceLabelsFile } from '../../lib/viz/explorer/labels';
@@ -11,13 +13,22 @@ import type { BasinMaskFile, ColoradoMeta } from '../../lib/viz/explorer/types';
 
 interface Props {
   meta: ColoradoMeta;
+  gridFile: string;
   attribution: string;
   /** basin-mask.json (stretch S3), or null. */
   basin: BasinMaskFile | null;
   places: PlaceLabelsFile | null;
   id: string;
 }
-const { meta, attribution, basin, places, id } = Astro.props;
+const { meta, gridFile, attribution, basin, places, id } = Astro.props;
+const files = [
+  { label: 'Elevation grid', file: gridFile },
+  { label: 'Reference barcode', file: meta.barcode.file },
+  { label: 'Metadata', file: metadataFile },
+  { label: 'Attribution', file: attributionFile },
+  ...(meta.basinMask ? [{ label: 'Basin mask metadata', file: meta.basinMask.metaFile }] : []),
+  ...(places ? [{ label: 'Place labels', file: labelsFile }] : []),
+];
 const facts = dataFacts(meta);
 const blocks = attributionBlocks(attribution, meta);
 const bFacts = basin ? basinFacts(basin, meta) : [];
@@ -26,18 +37,15 @@ const inegi = basin ? inegiNote(basin) : null;
 
 <section class="section about-data" id={id} aria-labelledby={`${id}-title`}>
   <h2 id={`${id}-title`}>About the data</h2>
-  <p class="about-data__lede">
-    Generated from{' '}
-    {['meta.json', 'ATTRIBUTION.md', meta.basinMask?.metaFile, places && 'labels.json']
-      .filter(Boolean)
-      .map((file, i) => (
-        <>
-          {i > 0 && ', '}
-          <code>{file}</code>
-        </>
-      ))}{' '}
-    in <code>/data/colorado/</code>.
-  </p>
+  <ul aria-label="Published data files">
+    {files.map(({ label, file }) => (
+      <li>
+        <a href={DATA_BASE + file}>
+          {label} (<code>{file}</code>)
+        </a>
+      </li>
+    ))}
+  </ul>
 
   <dl class="about-data__facts">
     {facts.map((f) => (
