@@ -1,0 +1,7 @@
+type: paper
+title: Unpublished editorial test fixture
+description: Synthetic work entry for the draft visibility regression.
+authors: [Editorial test author]
+tags: [number-theory]
+draft: true
+confirmed: false

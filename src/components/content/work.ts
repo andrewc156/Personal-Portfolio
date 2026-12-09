@@ -40,13 +40,15 @@ export function gardenTagHref(slug: string): string {
   return withBase(`/garden/?tag=${encodeURIComponent(slug)}`);
 }
 
-/** Where a Garden row goes: the item's own page if it has one, else its first topic page. */
-export function primaryHref(item: WorkEntry): string | undefined {
+/** A Garden row links to the item's own resource or its first research area. */
+export function primaryDestination(
+  item: WorkEntry,
+): { href: string; kind: 'resource' | 'research' } | undefined {
   const l = item.data.links;
   const own = l.site ?? l.preprint ?? l.pdf ?? l.doi ?? l.poster ?? l.slides ?? l.code ?? l.data;
-  if (own) return withBase(own);
+  if (own) return { href: withBase(own), kind: 'resource' };
   const tag = item.data.tags[0];
-  return tag ? researchHref(tag) : undefined;
+  return tag ? { href: researchHref(tag), kind: 'research' } : undefined;
 }
 
 export async function getCopy(

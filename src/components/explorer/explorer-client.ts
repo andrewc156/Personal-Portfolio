@@ -166,10 +166,7 @@ async function load(root: HTMLElement): Promise<void> {
     cardText: q(root, '[data-ex-card-text]'),
     summary: q(root, '[data-ex-summary]'),
   };
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ex = new ExplorerController(els, { meta, heights, result }, readSettings(root), {
-    reducedMotion,
-  });
+  const ex = new ExplorerController(els, { meta, heights, result }, readSettings(root));
   root.dataset.setupMs = (performance.now() - t1).toFixed(1);
   root.__explorer = ex;
   makeFocusable(els.stage);

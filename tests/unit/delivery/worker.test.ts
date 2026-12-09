@@ -40,7 +40,8 @@ function fakeAssets() {
         const body = file?.body ?? NOT_FOUND_BODY;
         const etag = `"${status}-${body.length}"`;
         const headers = { ...base, ETag: etag, 'Content-Type': file?.type ?? 'text/html' };
-        if (file && request.headers.get('If-None-Match') === etag) {
+        // Wrangler can validate the branded 404's ETag as well as a file's ETag.
+        if (request.headers.get('If-None-Match') === etag) {
           return new Response(null, { status: 304, headers });
         }
         return new Response(request.method === 'HEAD' ? null : body, { status, headers });
@@ -181,6 +182,32 @@ describe('worker fetch', () => {
       expectSecurityHeaders(res);
     }
   });
+
+  it.each(['GET', 'HEAD'])('serves a missing build asset with no-store on %s', async (method) => {
+    const { res } = await call('https://andrewchincea.com/_astro/missing.abc123.css', { method });
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('content-type')).toBe('text/html');
+    expectSecurityHeaders(res);
+    if (method === 'GET') expect(await res.text()).toBe(NOT_FOUND_BODY);
+    else expect(res.body).toBeNull();
+  });
+
+  it.each(['GET', 'HEAD'])(
+    'preserves the 404 when %s validates the error page ETag',
+    async (method) => {
+      const url = 'https://andrewchincea.com/_astro/missing.abc123.css';
+      const first = await call(url);
+      const etag = first.res.headers.get('etag')!;
+      const { res } = await call(url, { method, headers: { 'If-None-Match': etag } });
+      expect(res.status).toBe(404);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.get('etag')).toBe(etag);
+      expectSecurityHeaders(res);
+      if (method === 'GET') expect(await res.text()).toBe(NOT_FOUND_BODY);
+      else expect(res.body).toBeNull();
+    },
+  );
 
   it('keeps the asset server trailing-slash redirect (307)', async () => {
     const { res } = await call('https://andrewchincea.com/rising-water');

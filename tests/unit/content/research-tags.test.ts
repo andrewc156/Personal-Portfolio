@@ -4,7 +4,7 @@ import {
   gardenTagHref,
   getResearch,
   getWork,
-  primaryHref,
+  primaryDestination,
 } from '../../../src/components/content/work';
 
 const { getCollection } = vi.hoisted(() => ({ getCollection: vi.fn() }));
@@ -41,7 +41,10 @@ describe('research area tags', () => {
     work.push(first);
     const matches = await related();
     expect(matches).toEqual([first]);
-    expect(primaryHref(matches[0])).toBe('/research/estuary-math/');
+    expect(primaryDestination(matches[0])).toEqual({
+      href: '/research/estuary-math/',
+      kind: 'research',
+    });
   });
 
   it.each([false, true])(

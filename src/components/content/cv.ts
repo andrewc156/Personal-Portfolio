@@ -5,12 +5,9 @@
  */
 import { parse } from 'yaml';
 import { z } from 'astro/zod';
+import { monthField, rangeIsOrdered } from './dates';
 import raw from '../../data/cv.yaml?raw';
 
-const month = z.preprocess(
-  (v) => (v instanceof Date ? v.toISOString().slice(0, 7) : v),
-  z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'must be YYYY-MM'),
-);
 const text = z.string().trim().min(1);
 
 const courseGroup = z.object({ group: text, courses: z.array(text).min(1) }).strict();
@@ -32,13 +29,17 @@ export const cvSchema = z
           .object({
             role: text,
             organization: text,
-            start: month,
-            end: month.optional(),
+            start: monthField,
+            end: monthField.optional(),
             ongoing: z.boolean().optional(),
             highlights: z.array(text).default([]),
           })
           .strict()
-          .refine((p) => !(p.end && p.ongoing), 'use either end or ongoing'),
+          .refine((p) => !(p.end && p.ongoing), 'use either end or ongoing')
+          .refine((p) => rangeIsOrdered(p.start, p.end), {
+            path: ['end'],
+            message: 'end is before the start date',
+          }),
       )
       .default([]),
   })
