@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-09 02:45 EST, Codex (Control)
+**Last updated:** 2026-12-09 03:14 EST, Codex (Control)
+
+[Issue #39](https://github.com/andrewc156/Personal-Portfolio/issues/39) is on `fix/issue-39-colorado-publication` from `454d738`. The [builder](builds/Issue39/attempt-1.md) staged the entire build and added rollback for publication errors. The [checker](checks/Issue39/attempt-1.md) verified that a real WBD checksum failure preserved all eight files byte-for-byte and that a retry published matching data. All 609 Python tests and Ruff passed. PR #75 now includes the provenance records from main. Both hosted checks passed on the #74 merge commit `025837e`.
 
 Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review. PR #73 merged at `d346e32`. Both hosted checks passed on main. The deployed Colorado manifest matches the merged copy and records generator `4484d18` for all seven files.
 
@@ -46,6 +48,7 @@ On `fix/issue-45-draft-coverage` from `454d738`, the site-builder added isolated
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #39 Colorado dataset publication | Ready for manual review | [PASS](checks/Issue39/attempt-1.md) | `fix/issue-39-colorado-publication` |
 | Issue #47 Colorado product provenance | Ready for manual review | PASS | `fix/issue-47-colorado-provenance` |
 | Issue #37 diagram selection | Ready for manual review | [PASS](checks/Issue37/attempt-1.md) | `fix/issue-37-diagram-hit-test` |
 | Issue #40 live reduced motion | Ready for manual review | [PASS](checks/Issue40/attempt-1.md) | `fix/issue-40-live-reduced-motion` |
@@ -113,6 +116,7 @@ Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587a
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #39 | Control, data-engineer, checker | Colorado build pipeline, pytest regression and reports | Implemented and independently verified failure, retry and rollback | Manual PR review and merge |
 | Issue #41 | Control, viz-builder, checker | Hero client, browser regression tests, and reports | Fix implemented and verified | Manual PR review |
 | Issue #37 | Control, viz-builder, checker | Explorer strip, controller, render tests, reports | Fix and regression coverage passed independent verification | Manual PR review and merge |
 | Issue #40 | Control, viz-builder, checker | Explorer playback and regression test | Implemented and independently verified live pause and explicit resume | Manual PR review |
@@ -144,6 +148,8 @@ The Issue #27 builder reproduced a WebKit jump after returning to the hero from 
 - There is an old Claude worktree at `.claude/worktrees/agent-a302a2e8cd44f54ea` (branch `worktree-agent-a302a2e8cd44f54ea`, at `dc8e61c`) with uncommitted C1-era edits. It is the historical snapshot the C1 notes describe, and the C1 content on main supersedes it. Per Andrew's instruction it stays untouched under `.claude/`. It is not a WIP branch to merge.
 
 ## Uncommitted changes
+
+- Issue #39 owns its pipeline changes, regression tests, reports and handoff entry. Its scratch cache and published dataset are local verification inputs.
 
 - Issue #48 owns its page, explorer test, reports, and handoff entry. The pre-existing local edits to `AGENTS.md`, `docs/STATUS.md`, and older check artifacts are outside this task.
 
@@ -193,12 +199,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #74.
-2. Merge #74 after both checks pass.
-3. Verify both checks on the resulting main commit before proceeding to #75.
+1. Wait for both hosted checks on PR #75.
+2. Merge #75 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #76.
 
 ## WIP branch
 
+- `fix/issue-39-colorado-publication` from `454d738`.
 - `fix/issue-47-colorado-provenance` from `454d738`.
 - `fix/issue-41-hero-seed` from `454d738` in the sibling `personalPortfolio-issue-41` worktree.
 - `fix/issue-40-live-reduced-motion` in the sibling `personalPortfolio-issue-40` worktree.
