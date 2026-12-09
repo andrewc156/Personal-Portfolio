@@ -518,13 +518,14 @@ export class ExplorerController {
   moveCursorKey(key: CursorKey, shift: boolean): void {
     if (this.cursorCell < 0) this.setCursor(true);
     const next = moveCursor(this.cursorCell, key, shift, this.geo.W, this.geo.H);
-    if (next === this.cursorCell) {
-      this.announce(`Edge of the grid. ${this.inspectText(next)}`, ANNOUNCE_MS);
-      return;
-    }
+    const atEdge = next === this.cursorCell;
+    // A cursor key takes over inspection until the next pointer event.
+    this.hoverCell = -1;
     this.cursorCell = next;
     this.refreshInspect();
-    this.announce(this.inspectText(next), ANNOUNCE_MS);
+    const reading = this.inspectText(next);
+    this.announce(atEdge ? `Edge of the grid. ${reading}` : reading, ANNOUNCE_MS);
+    if (atEdge) return;
     this.dirty = true;
     this.schedule();
   }
