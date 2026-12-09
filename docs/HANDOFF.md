@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-08 23:54 EST, Codex (Control)
+**Last updated:** 2026-12-09 00:22 EST, Codex (Control)
 
-Issue #43 passed [independent verification](checks/Issue43/attempt-1.md) on `fix/issue-43-calendar-ranges` from `45ef2a0`. The site-builder fixed calendar validation and range ordering in work, research positions and CV work experience. PR #68 includes main at `fee6da4`, where GitHub CI and Workers Builds passed after #67 merged.
+[Issue #46](https://github.com/andrewc156/Personal-Portfolio/issues/46) is on `fix/issue-46-worker-headers` from `45ef2a0` in the sibling `personalPortfolio-issue-46` worktree. The [checker](checks/Issue46/attempt-1.md) passed all 11 cases against the configured Worker and all 7 response-header cases against an isolated asset copy. In the negative control, omitting `X-Frame-Options` from the Worker’s asset responses failed the isolated pass while the full pass still passed.
+
+Issue #43 passed [independent verification](checks/Issue43/attempt-1.md) on `fix/issue-43-calendar-ranges` from `45ef2a0`. The site-builder fixed calendar validation and range ordering in work, research positions and CV work experience. PR #68 merged at `f069d7c`. GitHub CI and Workers Builds passed on that main commit.
 
 [Issue #34](https://github.com/andrewc156/Personal-Portfolio/issues/34) is on `fix/issue-34-asset-cache` from `45ef2a0`. Control delegated Worker cache handling, regression coverage, and the build report to the site-builder. The first checker run found that the binding returns a 304 for a matching branded-error ETag. The builder added conditional error handling and regression tests. The [second checker run](checks/Issue34/attempt-2.md) passed, including 931 unit tests and 179 local smoke assertions. Unrelated working-tree changes belong to earlier work.
 
@@ -32,6 +34,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #46 hosted Worker header and CSP gate | Verified for manual review | [PASS](checks/Issue46/attempt-1.md) | `fix/issue-46-worker-headers` |
 | Issue #43 calendar dates and range ordering | Ready for manual review | [PASS](checks/Issue43/attempt-1.md) | `fix/issue-43-calendar-ranges` |
 | Issue #34 asset error caching | Ready for manual review | [PASS](checks/Issue34/attempt-2.md) | `fix/issue-34-asset-cache` |
 | Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
@@ -94,6 +97,7 @@ Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587a
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #46 | Control, site-builder, checker | CI workflow, header spec, reports | Verified the configured Worker and isolated asset checks, including the missing-header control | Open the PR for manual review |
 | Issue #34 | Control, site-builder, checker | Worker handler, delivery tests, production smoke check and reports | Verified the Worker and the matching error ETag case | Manual PR review |
 | Issue #48 | Control, viz-builder, checker | Rising water page, explorer test, and reports | Implemented the direct engine link and verified both hrefs independently | Manual-review PR |
 | Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
@@ -170,12 +174,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on the updated PR #68.
-2. Merge #68 after both checks pass.
-3. Verify both checks on the resulting main commit before proceeding to #69.
+1. Wait for both hosted checks on PR #69.
+2. Merge #69 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #70.
 
 ## WIP branch
 
+- `fix/issue-46-worker-headers` incorporates main at `f069d7c`.
 - `fix/issue-34-asset-cache` from `45ef2a0`.
 
 - `fix/issue-48-engine-source` from `587ac68` in the sibling `personalPortfolio-issue-48` worktree.
