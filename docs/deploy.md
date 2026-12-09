@@ -19,7 +19,7 @@ Nothing in this repo deploys by itself, and no agent deploys. A push to `main` t
 |---|---|
 | `astro.config.mjs` | Chooses `site`, the origin of every absolute URL ([below](#site_url-build-variables-vs-runtime-variables)). |
 | `scripts/write-headers.mjs` | Second half of `npm run build`. Writes `dist/_headers` (CSP hashes). On Cloudflare's build machines it also fails the build if any public URL is not a production `https://` URL. |
-| `public/_headers` | Template and **single source of truth** for every response header. |
+| `public/_headers` | Template for security headers and per-path asset cache lifetimes. |
 | `wrangler.jsonc` | Worker config: `main`, the asset binding, `run_worker_first`, the 404 page, trailing-slash handling. |
 | `worker/index.ts`, `worker/handler.ts`, `worker/headers.ts` | The Worker. |
 | `scripts/check-production.mjs` | Read-only post-deploy smoke check. |
@@ -81,7 +81,7 @@ Python is not needed on Cloudflare. The Colorado data in `public/data/colorado/`
   - every matching rule applies, in file order;
   - `! Name` detaches a header;
   - each header is **set**, never appended, so the asset server's default `Cache-Control` is replaced, never joined;
-  - redirects get the security headers but no per-path `Cache-Control`.
+  - successful assets receive the configured path lifetime. For a `304` on a path with a cache rule, the Worker uses a HEAD request without the validator to distinguish a real asset from the branded 404. Real assets retain their `304` and cache lifetime. Error responses (4xx or 5xx) on these paths receive `Cache-Control: no-store`. Redirects keep their own cache policy.
 - **Fails closed:** if `dist/_headers` still contains a template marker or has no `/*` CSP, the Worker throws at startup. The deploy then fails instead of serving without a CSP. Unsupported `_headers` syntax (absolute-URL or `:placeholder` patterns) also throws.
 - **`dist/_headers` is still deployed.** Cloudflare parses it as configuration and never serves it, so it is harmless. It stays authoritative for any non-Worker serving, such as a Pages project or `wrangler pages dev`. There is no separate rules file and no `.assetsignore` to maintain.
 
@@ -151,7 +151,7 @@ It sends only GET and HEAD requests, never follows redirects, and exits 1 on any
   - `og:image` and `twitter:image` on the apex;
 - security headers, including the exact analytics CSP allowance;
 - per-path `Cache-Control`, HEAD, and a `304` for a matching `If-None-Match`;
-- an unknown path returns `404` with the branded body;
+- an unknown page returns the branded `404`, and a HEAD request for a missing `/_astro/` stylesheet returns `404` with `Cache-Control: no-store`;
 - `http://`, `https://www.` and `http://www.` answer `301` to `https://andrewchincea.com`, path and query preserved. Two `301` hops are accepted, in case a zone-level "Always Use HTTPS" answers first.
 
 Run against production before F24 was deployed (November 25, 2026), it reported 19 failures, reproducing QA-01, QA-02, QA-12 and QA-18.

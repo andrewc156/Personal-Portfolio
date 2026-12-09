@@ -20,7 +20,7 @@ import reposRaw from '../../data/open-science.yaml?raw';
 import { withBase } from '../../lib/url';
 
 const meta = readMeta();
-const barcode = readBarcode();
+const barcode = readBarcode(meta);
 const attribution = readAttribution();
 const basin = readBasinMaskInfo(meta);
 const places = readPlaceLabels(meta);
@@ -114,6 +114,7 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
 
     <AboutData
       meta={meta}
+      gridFile={barcode.grid.file}
       attribution={attribution}
       basin={basin}
       places={places}

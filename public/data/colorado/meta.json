@@ -155,22 +155,38 @@
   "files": {
     "grid.f32": {
       "bytes": 539856,
-      "sha256": "7775c4fd6800862b3ed79942f96fe6f96b59e2dc25aee358f23e09fed145e08a"
+      "sha256": "7775c4fd6800862b3ed79942f96fe6f96b59e2dc25aee358f23e09fed145e08a",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
     },
     "hillshade.webp": {
-      "bytes": 179574
+      "bytes": 179574,
+      "sha256": "da7901b7371c091a7a8810ea97a1fa3aca93ba319ddea7e739e157f6956e645f",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
     },
     "barcode.json": {
       "bytes": 33492,
-      "sha256": "d4e195e8a29c0377023ecbb553f06358a63f05eb06c657b9f6d64d7a02c99f75"
+      "sha256": "d4e195e8a29c0377023ecbb553f06358a63f05eb06c657b9f6d64d7a02c99f75",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
     },
     "basin-mask.bin": {
       "bytes": 33742,
-      "sha256": "67672eac75586dbab35c3dc0224acdc665f51feb962750c35e2b073fd1847056"
+      "sha256": "67672eac75586dbab35c3dc0224acdc665f51feb962750c35e2b073fd1847056",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
     },
     "basin-mask.json": {
       "bytes": 13882,
-      "sha256": "f9f3e4d60b6cc1583a827e66431a9180b2436f9f424e23e170afec8f959d578f"
+      "sha256": "f9f3e4d60b6cc1583a827e66431a9180b2436f9f424e23e170afec8f959d578f",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
+    },
+    "ATTRIBUTION.md": {
+      "bytes": 1003,
+      "sha256": "6ad2164e09bf62b24a8a9d9cfb7f092bf243171094efd374488dcd0f56e6a4e7",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
+    },
+    "labels.json": {
+      "bytes": 9962,
+      "sha256": "251d701d67f51f7e8b8b5865e2181cc5744b2e394e56998ddfdf5325424b236b",
+      "generatorCommit": "4484d1849a41a36f6e7648a0fed82cd185e692c1"
     }
   },
   "barcode": {

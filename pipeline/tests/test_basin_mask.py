@@ -85,10 +85,10 @@ def test_files_size_and_hashes(meta, mmeta):
     assert len(data) <= 50 * 1024
     assert mmeta["format"]["planeBytes"] == plane
     assert mmeta["format"]["bytes"] == len(data)
-    assert meta["files"][bm.MASK_FILE] == {
-        "bytes": len(data),
-        "sha256": hashlib.sha256(data).hexdigest(),
-    }
+    record = meta["files"][bm.MASK_FILE]
+    assert record["bytes"] == len(data)
+    assert record["sha256"] == hashlib.sha256(data).hexdigest()
+    assert record["generatorCommit"] == meta["files"][bm.MASK_META_FILE]["generatorCommit"]
     mj = (OUT / bm.MASK_META_FILE).read_bytes()
     assert meta["files"][bm.MASK_META_FILE]["sha256"] == hashlib.sha256(mj).hexdigest()
     assert meta["basinMask"]["file"] == bm.MASK_FILE
