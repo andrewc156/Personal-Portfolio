@@ -1,6 +1,6 @@
 # Handoff
 
-**Last updated:** 2026-12-08 22:57 EST, Codex (Control)
+**Last updated:** 2026-12-08 23:25 EST, Codex (Control)
 
 [Issue #34](https://github.com/andrewc156/Personal-Portfolio/issues/34) is on `fix/issue-34-asset-cache` from `45ef2a0`. Control delegated Worker cache handling, regression coverage, and the build report to the site-builder. The first checker run found that the binding returns a 304 for a matching branded-error ETag. The builder added conditional error handling and regression tests. The [second checker run](checks/Issue34/attempt-2.md) passed, including 931 unit tests and 179 local smoke assertions. Unrelated working-tree changes belong to earlier work.
 
@@ -19,6 +19,10 @@ The WebKit Mission reload fix passed independent [attempt 2](checks/WebKitReload
 Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With the text font held for 5.2 seconds, the explorer became usable at 180 ms. Control pushed `d246788` and opened [PR #58](https://github.com/andrewc156/Personal-Portfolio/pull/58) for manual review. Andrew authorized merging after CI passes. Merge commit `9437d81` includes main at `837e145`. The checker [verified the production build](checks/Issue55/attempt-2.md) at that commit. It generated 10 pages and five header rules.
 
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
+
+## Issue #53
+
+Issue #53 passed [independent verification](checks/Issue53/attempt-1.md) on `fix/issue-53-section-links` from `45ef2a0`. All four sections preserve the configured Home scene in Chromium and WebKit. PR #67 incorporates main at `c1cac20` after both checks passed on the merge of #66.
 
 Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mixed keyboard and pointer inspection and added a regression test. The [independent check](checks/Issue38/attempt-1.md) passed on the production build. Andrew approved merging [PR #62](https://github.com/andrewc156/Personal-Portfolio/pull/62). Control updated the branch with main before the merge.
 
