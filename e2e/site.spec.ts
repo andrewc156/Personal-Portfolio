@@ -23,6 +23,7 @@ interface WorkYaml {
   links?: Record<string, string>;
   tags?: string[];
   draft: boolean;
+  confirmed: boolean;
 }
 
 const ROOT = process.cwd();
@@ -123,29 +124,35 @@ function visibleRows(page: Page) {
 }
 
 test.describe('content files', () => {
-  test('the confirmed work items exist exactly once and drafts have empty [A] fields', () => {
-    expect(ALL_WORK).toHaveLength(9);
-    const byType = ALL_WORK.reduce<Record<string, number>>((acc, w) => {
-      acc[w.data.type] = (acc[w.data.type] ?? 0) + 1;
-      return acc;
-    }, {});
-    expect(byType).toEqual({ paper: 1, poster: 2, talk: 1, project: 5 });
-    expect(DRAFT_WORK).toHaveLength(0);
-    for (const w of ALL_WORK) {
-      if (!w.data.draft) {
-        expect(w.data.title, w.id).toBeTruthy();
-        // A submitted paper is the only dated type allowed to have no date.
-        const submittedPaper = w.data.type === 'paper' && w.data.status === 'submitted';
-        if (['paper', 'preprint', 'poster', 'talk'].includes(w.data.type) && !submittedPaper)
-          expect(w.data.date, w.id).toBeTruthy();
-      }
+  test('the nine confirmed items remain published with their expected work types', () => {
+    const confirmedItems = {
+      'paper-kth-power-divisor': 'paper',
+      'poster-fractal-laplacian-2025': 'poster',
+      'poster-rivernets-analytics-day-2026': 'poster',
+      'project-askscrappy': 'project',
+      'project-nyc-subway': 'project',
+      'project-owlpath': 'project',
+      'project-personal-portfolio': 'project',
+      'project-rising-water': 'project',
+      'talk-maa-southeastern-2026': 'talk',
+    };
+    for (const [id, type] of Object.entries(confirmedItems)) {
+      expect(PUBLIC_WORK.find((w) => w.id === id)?.data, id).toMatchObject({
+        type,
+        confirmed: true,
+      });
     }
-    // The CV lists exactly one manuscript (submitted) and no second number-theory paper.
-    const papers = ALL_WORK.filter((w) => ['paper', 'preprint'].includes(w.data.type));
-    expect(papers.map((w) => w.data.status)).toEqual(['submitted']);
-    expect(papers[0].data.authors).toEqual(['Tsz Ho Chan', 'Andrew Chincea']);
-    // Items whose title Andrew still has to supply are drafts with an empty title.
-    for (const w of ALL_WORK.filter((x) => !x.data.title)) expect(w.data.draft, w.id).toBe(true);
+    for (const w of PUBLIC_WORK) {
+      expect(w.data.title, w.id).toBeTruthy();
+      const submittedPaper = w.data.type === 'paper' && w.data.status === 'submitted';
+      if (['paper', 'preprint', 'poster', 'talk'].includes(w.data.type) && !submittedPaper)
+        expect(w.data.date, w.id).toBeTruthy();
+    }
+    const manuscript = PUBLIC_WORK.find((w) => w.id === 'paper-kth-power-divisor');
+    expect(manuscript?.data).toMatchObject({
+      status: 'submitted',
+      authors: ['Tsz Ho Chan', 'Andrew Chincea'],
+    });
   });
 
   test('three research areas (water quality and RiverNets merged, DECISIONS #68)', () => {
@@ -755,13 +762,6 @@ test.describe('production build hygiene', () => {
       for (const w of DRAFT_WORK) await expect(page.locator(`[data-id="${w.id}"]`)).toHaveCount(0);
       const text = await page.locator('body').innerText();
       expect(text).not.toContain('Title needed');
-      // Collaborators appear only as coauthors on draft items, so they are absent here.
-      for (const w of DRAFT_WORK) {
-        for (const a of w.data.authors.filter((x) => !/Chincea/.test(x))) {
-          if (!PUBLIC_WORK.some((p) => p.data.authors.includes(a)))
-            expect(text, path).not.toContain(a);
-        }
-      }
     }
   });
 

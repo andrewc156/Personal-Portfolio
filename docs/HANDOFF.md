@@ -1,8 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-09 02:17 EST, Codex (Control)
+**Last updated:** 2026-12-09 02:45 EST, Codex (Control)
 
-Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review.
+Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review. PR #73 merged at `d346e32`. Both hosted checks passed on main. The deployed Colorado manifest matches the merged copy and records generator `4484d18` for all seven files.
 
 [Issue #41](https://github.com/andrewc156/Personal-Portfolio/issues/41) is on `fix/issue-41-hero-seed` from `454d738`. The [builder](builds/Issue41/attempt-1.md) implemented the seed retention fix and delayed-import regressions. Control updated the pending toolbar style. The [checker](checks/Issue41/attempt-1.md) passed both delayed-import regressions on the production build and independently verified generated seeds and superseding selections in Chromium and WebKit. PR #72 merged at `a158099`. GitHub CI and Workers Builds passed on that main commit.
 
@@ -37,6 +37,10 @@ Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from
 Issue #53 passed [independent verification](checks/Issue53/attempt-1.md) on `fix/issue-53-section-links` from `45ef2a0`. All four sections preserve the configured Home scene in Chromium and WebKit. PR #67 incorporates main at `c1cac20` after both checks passed on the merge of #66.
 
 Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mixed keyboard and pointer inspection and added a regression test. The [independent check](checks/Issue38/attempt-1.md) passed on the production build. Andrew approved merging [PR #62](https://github.com/andrewc156/Personal-Portfolio/pull/62). Control updated the branch with main before the merge.
+
+## Issue #45
+
+On `fix/issue-45-draft-coverage` from `454d738`, the site-builder added isolated development and production coverage. The [checker](checks/Issue45/attempt-1.md) confirmed that bypassing the filter exposes the fixture on all four routes and fails the regression. An additional incomplete draft passed the editorial checks. This branch is ready for manual PR review.
 
 ## Status
 
@@ -189,9 +193,9 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #73.
-2. Merge #73 after both checks pass.
-3. Confirm the deployed Colorado manifest lists all seven generator revisions and verify both checks on the resulting main commit before proceeding to #74.
+1. Wait for both hosted checks on PR #74.
+2. Merge #74 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #75.
 
 ## WIP branch
 
