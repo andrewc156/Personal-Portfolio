@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-09 00:50 EST, Codex (Control)
+**Last updated:** 2026-12-09 01:20 EST, Codex (Control)
 
-[Issue #40](https://github.com/andrewc156/Personal-Portfolio/issues/40) is on `fix/issue-40-live-reduced-motion`. The explorer pauses at its current level when Reduce Motion turns on. The [checker](checks/Issue40/attempt-1.md) confirmed startup, live pause, and explicit resume in Chromium and WebKit.
+[Issue #37](https://github.com/andrewc156/Personal-Portfolio/issues/37) is on `fix/issue-37-diagram-hit-test` from `454d738`. The viz-builder updated selection to use the rendered level and added regression tests for live rings, ghost points, and overlapping targets. The [checker](checks/Issue37/attempt-1.md) reproduced both failures on the baseline and verified the fix in the production build with mouse and emulated touch.
+
+[Issue #40](https://github.com/andrewc156/Personal-Portfolio/issues/40) is on `fix/issue-40-live-reduced-motion`. The explorer pauses at its current level when Reduce Motion turns on. The [checker](checks/Issue40/attempt-1.md) confirmed startup, live pause, and explicit resume in Chromium and WebKit. PR #70 merged at `d6c302f`. GitHub CI and Workers Builds passed on that main commit.
 
 [Issue #46](https://github.com/andrewc156/Personal-Portfolio/issues/46) is on `fix/issue-46-worker-headers` from `45ef2a0` in the sibling `personalPortfolio-issue-46` worktree. The [checker](checks/Issue46/attempt-1.md) passed all 11 cases against the configured Worker and all 7 response-header cases against an isolated asset copy. In the negative control, omitting `X-Frame-Options` from the Worker’s asset responses failed the isolated pass while the full pass still passed. PR #69 merged at `3942de2`. GitHub CI and Workers Builds passed on that main commit.
 
@@ -36,6 +38,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #37 diagram selection | Ready for manual review | [PASS](checks/Issue37/attempt-1.md) | `fix/issue-37-diagram-hit-test` |
 | Issue #40 live reduced motion | Ready for manual review | [PASS](checks/Issue40/attempt-1.md) | `fix/issue-40-live-reduced-motion` |
 | Issue #46 hosted Worker header and CSP gate | Verified for manual review | [PASS](checks/Issue46/attempt-1.md) | `fix/issue-46-worker-headers` |
 | Issue #43 calendar dates and range ordering | Ready for manual review | [PASS](checks/Issue43/attempt-1.md) | `fix/issue-43-calendar-ranges` |
@@ -100,6 +103,7 @@ Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587a
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #37 | Control, viz-builder, checker | Explorer strip, controller, render tests, reports | Fix and regression coverage passed independent verification | Manual PR review and merge |
 | Issue #40 | Control, viz-builder, checker | Explorer playback and regression test | Implemented and independently verified live pause and explicit resume | Manual PR review |
 | Issue #46 | Control, site-builder, checker | CI workflow, header spec, reports | Verified the configured Worker and isolated asset checks, including the missing-header control | Open the PR for manual review |
 | Issue #34 | Control, site-builder, checker | Worker handler, delivery tests, production smoke check and reports | Verified the Worker and the matching error ETag case | Manual PR review |
@@ -178,9 +182,9 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #70.
-2. Merge #70 after both checks pass.
-3. Verify both checks on the resulting main commit before proceeding to #71.
+1. Wait for both hosted checks on PR #71.
+2. Merge #71 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #72.
 
 ## WIP branch
 
