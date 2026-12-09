@@ -1,8 +1,10 @@
 # Handoff
 
-**Last updated:** 2026-12-09 01:20 EST, Codex (Control)
+**Last updated:** 2026-12-09 01:49 EST, Codex (Control)
 
-[Issue #37](https://github.com/andrewc156/Personal-Portfolio/issues/37) is on `fix/issue-37-diagram-hit-test` from `454d738`. The viz-builder updated selection to use the rendered level and added regression tests for live rings, ghost points, and overlapping targets. The [checker](checks/Issue37/attempt-1.md) reproduced both failures on the baseline and verified the fix in the production build with mouse and emulated touch.
+[Issue #41](https://github.com/andrewc156/Personal-Portfolio/issues/41) is on `fix/issue-41-hero-seed` from `454d738`. The [builder](builds/Issue41/attempt-1.md) implemented the seed retention fix and delayed-import regressions. Control updated the pending toolbar style. The [checker](checks/Issue41/attempt-1.md) passed both delayed-import regressions on the production build and independently verified generated seeds and superseding selections in Chromium and WebKit.
+
+[Issue #37](https://github.com/andrewc156/Personal-Portfolio/issues/37) is on `fix/issue-37-diagram-hit-test` from `454d738`. The viz-builder updated selection to use the rendered level and added regression tests for live rings, ghost points, and overlapping targets. The [checker](checks/Issue37/attempt-1.md) reproduced both failures on the baseline and verified the fix in the production build with mouse and emulated touch. PR #71 merged at `6cf9497`. GitHub CI and Workers Builds passed on that main commit.
 
 [Issue #40](https://github.com/andrewc156/Personal-Portfolio/issues/40) is on `fix/issue-40-live-reduced-motion`. The explorer pauses at its current level when Reduce Motion turns on. The [checker](checks/Issue40/attempt-1.md) confirmed startup, live pause, and explicit resume in Chromium and WebKit. PR #70 merged at `d6c302f`. GitHub CI and Workers Builds passed on that main commit.
 
@@ -46,6 +48,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 | Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
 | Issue #49 Garden filter history | Merged | [PASS](checks/Issue49/attempt-1.md) | `b92ec9a` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
+| Issue #41 hero seed across mode switches | Ready for manual review | [PASS](checks/Issue41/attempt-1.md) | `fix/issue-41-hero-seed` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
@@ -103,6 +106,7 @@ Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587a
 
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
+| Issue #41 | Control, viz-builder, checker | Hero client, browser regression tests, and reports | Fix implemented and verified | Manual PR review |
 | Issue #37 | Control, viz-builder, checker | Explorer strip, controller, render tests, reports | Fix and regression coverage passed independent verification | Manual PR review and merge |
 | Issue #40 | Control, viz-builder, checker | Explorer playback and regression test | Implemented and independently verified live pause and explicit resume | Manual PR review |
 | Issue #46 | Control, site-builder, checker | CI workflow, header spec, reports | Verified the configured Worker and isolated asset checks, including the missing-header control | Open the PR for manual review |
@@ -182,12 +186,13 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #71.
-2. Merge #71 after both checks pass.
-3. Verify both checks on the resulting main commit before proceeding to #72.
+1. Wait for both hosted checks on PR #72.
+2. Merge #72 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #73.
 
 ## WIP branch
 
+- `fix/issue-41-hero-seed` from `454d738` in the sibling `personalPortfolio-issue-41` worktree.
 - `fix/issue-40-live-reduced-motion` in the sibling `personalPortfolio-issue-40` worktree.
 - `fix/issue-46-worker-headers` incorporates main at `f069d7c`.
 - `fix/issue-34-asset-cache` from `45ef2a0`.
