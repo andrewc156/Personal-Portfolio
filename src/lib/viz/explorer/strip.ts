@@ -1,5 +1,5 @@
 import type { Bar } from '../../tda/index.ts';
-import type { StripView, Units } from './model.ts';
+import { isAlive, type StripView, type Units } from './model.ts';
 import { fmt, M_PER_FT, NBSP } from './text.ts';
 
 /**
@@ -235,7 +235,7 @@ export function diagramBox(L: StripLayout, out: Float64Array): Float64Array {
 
 const box = new Float64Array(4);
 
-/** Final position of a bar's point: x = birth, y = death (the ∞ line for the lowest lake). */
+/** Project a bar's birth and the supplied elevation, with a separate line for ∞. */
 export function diagramPoint(
   bar: Bar,
   y: number,
@@ -255,6 +255,14 @@ export function diagramPoint(
 }
 
 const pt = new Float64Array(2);
+
+/** Project the hollow ring, if present. The lowest lake reaches ∞ at the final level. */
+function liveDiagramPoint(bar: Bar, s: StripState, out: Float64Array): boolean {
+  if (!isAlive(bar, s.level)) return false;
+  const elevation = Number.isFinite(bar.death) || s.level < s.maxH ? s.level : Infinity;
+  diagramPoint(bar, elevation, s.minH, s.maxH, s.L, out);
+  return true;
+}
 
 export function drawDiagram(ctx: StripCtx, s: StripState): void {
   const { L, rows, fills, level, minH, maxH, colors } = s;
@@ -308,27 +316,16 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
     ctx.arc(fx, fy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
-    if (level >= b.birth) {
-      if (level >= b.death) {
-        ctx.beginPath();
-        ctx.arc(fx, fy, r, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Alive: a hollow point riding at the current level.
-        diagramPoint(
-          b,
-          Number.isFinite(b.death) || level < maxH ? level : Infinity,
-          minH,
-          maxH,
-          L,
-          pt,
-        );
-        ctx.strokeStyle = fills[k];
-        ctx.lineWidth = 1.5 * L.dpr;
-        ctx.beginPath();
-        ctx.arc(pt[0], pt[1], r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+    if (liveDiagramPoint(b, s, pt)) {
+      ctx.strokeStyle = fills[k];
+      ctx.lineWidth = 1.5 * L.dpr;
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], r, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (level >= b.death) {
+      ctx.beginPath();
+      ctx.arc(fx, fy, r, 0, Math.PI * 2);
+      ctx.fill();
     }
     if (k === s.selected) {
       ctx.strokeStyle = colors.highlight;
@@ -352,21 +349,19 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
   }
 }
 
-/** Row whose final diagram point is nearest (x, y) within `radius` device px, or −1. */
-export function diagramHit(
-  x: number,
-  y: number,
-  radius: number,
-  rows: readonly Bar[],
-  minH: number,
-  maxH: number,
-  L: StripLayout,
-): number {
+/** Pick the nearest ghost, finished point or live ring within the device-pixel radius.
+ * Equal distances favor the row painted last.
+ */
+export function diagramHit(x: number, y: number, radius: number, s: StripState): number {
   let best = -1;
   let bestD = radius * radius;
-  for (let k = 0; k < rows.length; k++) {
-    diagramPoint(rows[k], rows[k].death, minH, maxH, L, pt);
-    const d = (pt[0] - x) ** 2 + (pt[1] - y) ** 2;
+  for (let k = 0; k < s.rows.length; k++) {
+    const bar = s.rows[k];
+    diagramPoint(bar, bar.death, s.minH, s.maxH, s.L, pt);
+    let d = (pt[0] - x) ** 2 + (pt[1] - y) ** 2;
+    if (liveDiagramPoint(bar, s, pt)) {
+      d = Math.min(d, (pt[0] - x) ** 2 + (pt[1] - y) ** 2);
+    }
     if (d <= bestD) {
       bestD = d;
       best = k;

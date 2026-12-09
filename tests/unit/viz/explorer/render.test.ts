@@ -103,7 +103,7 @@ describe('outline and basin', () => {
 /** Records the calls the strip makes. */
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string; alpha: number }[] = [];
-  const arcs: { x: number; y: number }[] = [];
+  const arcs: { x: number; y: number; color: string; alpha: number }[] = [];
   const ctx: StripCtx = {
     fillStyle: '',
     strokeStyle: '',
@@ -121,7 +121,7 @@ function recorder() {
     moveTo() {},
     lineTo() {},
     arc(x, y) {
-      arcs.push({ x, y });
+      arcs.push({ x, y, color: String(ctx.fillStyle), alpha: ctx.globalAlpha });
     },
     stroke() {},
     fill() {},
@@ -182,7 +182,8 @@ describe('barcode strip draws the engine bars', () => {
 
   it('diagram: finished lakes sit at (birth, death); the lowest lake on the ∞ line; hits pick them', () => {
     const { ctx, arcs } = recorder();
-    drawStrip(ctx, state(maxH, 'diagram'));
+    const s = state(maxH, 'diagram');
+    drawStrip(ctx, s);
     const p = new Float64Array(2);
     for (let k = 0; k < rows.length; k++) {
       diagramPoint(rows[k], rows[k].death, minH, maxH, L, p);
@@ -190,10 +191,43 @@ describe('barcode strip draws the engine bars', () => {
         true,
       );
       if (!isEssential(rows[k])) {
-        const hit = diagramHit(p[0], p[1], 0.5, rows, minH, maxH, L);
+        const hit = diagramHit(p[0], p[1], 0.5, s);
         expect(rows[hit].death).toBe(rows[k].death);
       }
     }
+  });
+
+  it.each([1, 2])(
+    'selects live rings and ghost points at the reduced-motion starting level, DPR %i',
+    (dpr) => {
+      const s = { ...state(1602.959, 'diagram'), L: stripLayout(450, 272, dpr) };
+      const { ctx, arcs } = recorder();
+      drawStrip(ctx, s);
+      for (const bar of [index.essential!, index.ranked[5]]) {
+        const k = rows.indexOf(bar);
+        const points = arcs.filter((arc) => arc.color === fills[k]);
+        expect(points).toHaveLength(2);
+        const [ghost, ring] = points;
+        expect(ghost.alpha).toBeLessThan(1);
+        expect(ring.alpha).toBe(1);
+        expect(ghost.y).toBeLessThan(ring.y);
+        for (const { x, y } of points) {
+          expect(diagramHit(x, y, 10 * dpr, s)).toBe(k);
+        }
+      }
+    },
+  );
+
+  it('breaks equal-distance ties in paint order and ignores clicks outside the radius', () => {
+    // Different death heights, same birth height: both live rings share a center.
+    const bar = index.ranked[5];
+    const s = { ...state(bar.birth, 'diagram'), rows: [bar, { ...bar, death: bar.death + 1 }] };
+    const { ctx, arcs } = recorder();
+    drawStrip(ctx, s);
+    const [first, second] = arcs.filter((arc) => arc.alpha === 1);
+    expect([second.x, second.y]).toEqual([first.x, first.y]);
+    expect(diagramHit(first.x, first.y, 10 * L.dpr, s)).toBe(1);
+    expect(diagramHit(first.x - 11 * L.dpr, first.y, 10 * L.dpr, s)).toBe(-1);
   });
 
   it('niceTicks covers the range in either unit', () => {

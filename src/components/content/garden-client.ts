@@ -91,17 +91,21 @@ export function initGarden(root: HTMLElement): void {
       return;
     ev.preventDefault();
     let key: Key = 'type';
+    let next: State;
     if (chip) {
       key = chip.dataset.filter as Key;
-      state = { ...state, [key]: chip.dataset.value ?? '' };
+      next = { ...state, [key]: chip.dataset.value ?? '' };
     } else if (clear) {
       key = clear.dataset.gardenClear as Key;
-      state = { ...state, [key]: '' };
+      next = { ...state, [key]: '' };
     } else {
-      state = { type: '', tag: '' };
+      next = { type: '', tag: '' };
     }
-    history.pushState(null, '', hrefFor(state));
-    apply(state);
+    if (next.type !== state.type || next.tag !== state.tag) {
+      state = next;
+      history.pushState(null, '', hrefFor(state));
+      apply(state);
+    }
     // Keep focus on the chip; if the change hid it, use that group's active chip.
     const stay = chip && chip.getClientRects().length > 0 ? chip : null;
     (

@@ -1,8 +1,28 @@
 # Handoff
 
-**Last updated:** 2026-12-04 23:07 EST, Codex (Control)
+**Last updated:** 2026-12-09 03:14 EST, Codex (Control)
 
-[Issue #39](https://github.com/andrewc156/Personal-Portfolio/issues/39) is on `fix/issue-39-colorado-publication` from `454d738`. The [builder](builds/Issue39/attempt-1.md) staged the entire build and added rollback for publication errors. The [checker](checks/Issue39/attempt-1.md) verified that a real WBD checksum failure preserved all eight files byte-for-byte and that a retry published matching data. All 609 Python tests and Ruff passed.
+[Issue #39](https://github.com/andrewc156/Personal-Portfolio/issues/39) is on `fix/issue-39-colorado-publication` from `454d738`. The [builder](builds/Issue39/attempt-1.md) staged the entire build and added rollback for publication errors. The [checker](checks/Issue39/attempt-1.md) verified that a real WBD checksum failure preserved all eight files byte-for-byte and that a retry published matching data. All 609 Python tests and Ruff passed. PR #75 now includes the provenance records from main. Both hosted checks passed on the #74 merge commit `025837e`.
+
+Issue #47 is on `fix/issue-47-colorado-provenance` from `454d738`. The data-engineer implemented per-file generator stamps and dirty-tree checks. Control updated the manifest and reproduction instructions. The [independent check](checks/Issue47/attempt-1.md) reproduced all seven published files from both revision `4484d18` and the updated generator, and verified rejection of dirty generator trees. Control pushed `86217f1` and opened [PR #73](https://github.com/andrewc156/Personal-Portfolio/pull/73) for manual review. PR #73 merged at `d346e32`. Both hosted checks passed on main. The deployed Colorado manifest matches the merged copy and records generator `4484d18` for all seven files.
+
+[Issue #41](https://github.com/andrewc156/Personal-Portfolio/issues/41) is on `fix/issue-41-hero-seed` from `454d738`. The [builder](builds/Issue41/attempt-1.md) implemented the seed retention fix and delayed-import regressions. Control updated the pending toolbar style. The [checker](checks/Issue41/attempt-1.md) passed both delayed-import regressions on the production build and independently verified generated seeds and superseding selections in Chromium and WebKit. PR #72 merged at `a158099`. GitHub CI and Workers Builds passed on that main commit.
+
+[Issue #37](https://github.com/andrewc156/Personal-Portfolio/issues/37) is on `fix/issue-37-diagram-hit-test` from `454d738`. The viz-builder updated selection to use the rendered level and added regression tests for live rings, ghost points, and overlapping targets. The [checker](checks/Issue37/attempt-1.md) reproduced both failures on the baseline and verified the fix in the production build with mouse and emulated touch. PR #71 merged at `6cf9497`. GitHub CI and Workers Builds passed on that main commit.
+
+[Issue #40](https://github.com/andrewc156/Personal-Portfolio/issues/40) is on `fix/issue-40-live-reduced-motion`. The explorer pauses at its current level when Reduce Motion turns on. The [checker](checks/Issue40/attempt-1.md) confirmed startup, live pause, and explicit resume in Chromium and WebKit. PR #70 merged at `d6c302f`. GitHub CI and Workers Builds passed on that main commit.
+
+[Issue #46](https://github.com/andrewc156/Personal-Portfolio/issues/46) is on `fix/issue-46-worker-headers` from `45ef2a0` in the sibling `personalPortfolio-issue-46` worktree. The [checker](checks/Issue46/attempt-1.md) passed all 11 cases against the configured Worker and all 7 response-header cases against an isolated asset copy. In the negative control, omitting `X-Frame-Options` from the Worker’s asset responses failed the isolated pass while the full pass still passed. PR #69 merged at `3942de2`. GitHub CI and Workers Builds passed on that main commit.
+
+Issue #43 passed [independent verification](checks/Issue43/attempt-1.md) on `fix/issue-43-calendar-ranges` from `45ef2a0`. The site-builder fixed calendar validation and range ordering in work, research positions and CV work experience. PR #68 merged at `f069d7c`. GitHub CI and Workers Builds passed on that main commit.
+
+[Issue #34](https://github.com/andrewc156/Personal-Portfolio/issues/34) is on `fix/issue-34-asset-cache` from `45ef2a0`. Control delegated Worker cache handling, regression coverage, and the build report to the site-builder. The first checker run found that the binding returns a 304 for a matching branded-error ETag. The builder added conditional error handling and regression tests. The [second checker run](checks/Issue34/attempt-2.md) passed, including 931 unit tests and 179 local smoke assertions. Unrelated working-tree changes belong to earlier work.
+
+[Issue #51](https://github.com/andrewc156/Personal-Portfolio/issues/51) received [PASS](checks/Issue51/attempt-1.md) on `fix/issue-51-garden-destinations` from `587ac68`. Garden fallback rows show “View research area” visually and in the link name. All 38 Chromium site tests and independent Chromium and WebKit checks passed. [PR #65](https://github.com/andrewc156/Personal-Portfolio/pull/65) merged at `b804999`. GitHub CI and Workers Builds passed on main. PR #66 incorporates that commit. The original checkout contains unrelated local changes.
+
+Issue #52 on `fix/52-published-data` passed [independent verification](checks/Issue52/attempt-1.md). The checker activated the four published dataset links with pointer and keyboard under a configured base path and verified the served bytes. [PR #64](https://github.com/andrewc156/Personal-Portfolio/pull/64) merged at `ee26353`. Both hosted checks passed on main.
+
+PR #63 merged at `b92ec9a`. GitHub CI and Cloudflare Workers Builds passed on main. PR #64 now includes that commit.
 
 [Issue #48](https://github.com/andrewc156/Personal-Portfolio/issues/48) is on `fix/issue-48-engine-source` from `587ac68`. The viz-builder updated the Rising water code section and added separate assertions for the engine and pipeline link destinations. The production build and the focused Chromium regression passed. The checker confirmed both URLs independently in the generated HTML and verified that their directories exist on `origin/main`.
 
@@ -14,14 +34,31 @@ Issue #55 passed [independent verification](checks/Issue55/attempt-1.md). With t
 
 Issue #36 passed independent verification on `fix/issue-36-barcode-heights` from `4484d18`. Control updated §6.6. The site-builder updated the visitor copy and added regression coverage. The [checker](checks/Issue36/attempt-1.md) confirmed the two example barcodes and the rendered copy. PR #57 merged at `837e145`.
 
+## Issue #53
+
+Issue #53 passed [independent verification](checks/Issue53/attempt-1.md) on `fix/issue-53-section-links` from `45ef2a0`. All four sections preserve the configured Home scene in Chromium and WebKit. PR #67 incorporates main at `c1cac20` after both checks passed on the merge of #66.
+
 Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mixed keyboard and pointer inspection and added a regression test. The [independent check](checks/Issue38/attempt-1.md) passed on the production build. Andrew approved merging [PR #62](https://github.com/andrewc156/Personal-Portfolio/pull/62). Control updated the branch with main before the merge.
+
+## Issue #45
+
+On `fix/issue-45-draft-coverage` from `454d738`, the site-builder added isolated development and production coverage. The [checker](checks/Issue45/attempt-1.md) confirmed that bypassing the filter exposes the fixture on all four routes and fails the regression. An additional incomplete draft passed the editorial checks. This branch is ready for manual PR review.
 
 ## Status
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
 | Issue #39 Colorado dataset publication | Ready for manual review | [PASS](checks/Issue39/attempt-1.md) | `fix/issue-39-colorado-publication` |
+| Issue #47 Colorado product provenance | Ready for manual review | PASS | `fix/issue-47-colorado-provenance` |
+| Issue #37 diagram selection | Ready for manual review | [PASS](checks/Issue37/attempt-1.md) | `fix/issue-37-diagram-hit-test` |
+| Issue #40 live reduced motion | Ready for manual review | [PASS](checks/Issue40/attempt-1.md) | `fix/issue-40-live-reduced-motion` |
+| Issue #46 hosted Worker header and CSP gate | Verified for manual review | [PASS](checks/Issue46/attempt-1.md) | `fix/issue-46-worker-headers` |
+| Issue #43 calendar dates and range ordering | Ready for manual review | [PASS](checks/Issue43/attempt-1.md) | `fix/issue-43-calendar-ranges` |
+| Issue #34 asset error caching | Ready for manual review | [PASS](checks/Issue34/attempt-2.md) | `fix/issue-34-asset-cache` |
+| Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
+| Issue #49 Garden filter history | Merged | [PASS](checks/Issue49/attempt-1.md) | `b92ec9a` |
 | Issue #38 map cursor readout | Ready for manual review | PASS | `fix/38-map-cursor` |
+| Issue #41 hero seed across mode switches | Ready for manual review | [PASS](checks/Issue41/attempt-1.md) | `fix/issue-41-hero-seed` |
 | Issue #48 persistence-engine source link | Ready for manual review | [PASS](checks/Issue48/attempt-1.md) | `fix/issue-48-engine-source` |
 | Issue #55 explorer readiness | Ready for manual review | PASS | `fix/55-explorer-readiness` |
 | Phase 0 and Codex pointer | done | n/a | `543888a` |
@@ -75,9 +112,16 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 ## Current task
 
+Issue #49 runs in the dedicated `personalPortfolio-issue-49` checkout from `587ac68`. The [site-builder](builds/Issue49/attempt-1.md) finished the filter-state guard and added a regression in `e2e/site.spec.ts`. The [checker](checks/Issue49/attempt-1.md) passed 18 browser tests and independently verified the original bug and fix in Chromium and WebKit. The branch is ready for a manual-review PR.
+
 | Task | Role | Files | Done | Left |
 |---|---|---|---|---|
 | Issue #39 | Control, data-engineer, checker | Colorado build pipeline, pytest regression and reports | Implemented and independently verified failure, retry and rollback | Manual PR review and merge |
+| Issue #41 | Control, viz-builder, checker | Hero client, browser regression tests, and reports | Fix implemented and verified | Manual PR review |
+| Issue #37 | Control, viz-builder, checker | Explorer strip, controller, render tests, reports | Fix and regression coverage passed independent verification | Manual PR review and merge |
+| Issue #40 | Control, viz-builder, checker | Explorer playback and regression test | Implemented and independently verified live pause and explicit resume | Manual PR review |
+| Issue #46 | Control, site-builder, checker | CI workflow, header spec, reports | Verified the configured Worker and isolated asset checks, including the missing-header control | Open the PR for manual review |
+| Issue #34 | Control, site-builder, checker | Worker handler, delivery tests, production smoke check and reports | Verified the Worker and the matching error ETag case | Manual PR review |
 | Issue #48 | Control, viz-builder, checker | Rising water page, explorer test, and reports | Implemented the direct engine link and verified both hrefs independently | Manual-review PR |
 | Issue #54 | Control, checker | `lighthouserc.cjs`, `scripts/lighthouse-budgets.cjs`, unit test, `package.json` lint glob, DECISIONS #95, README | All 10 pages are measured with three runs each. Every budget is an error judged on the median. Full run passed, and three negative runs exited 1. | Hosted CI on PR #59, then manual review and merge. |
 | Issue #55 | Control, viz-builder, checker | Explorer client, explorer regression and reports | Implemented and verified | Manual PR review and merge |
@@ -155,13 +199,18 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Submit the verified issue #39 change for review.
-2. Review the hosted checks.
-3. Andrew reviews and merges the PR manually.
+1. Wait for both hosted checks on PR #75.
+2. Merge #75 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #76.
 
 ## WIP branch
 
 - `fix/issue-39-colorado-publication` from `454d738`.
+- `fix/issue-47-colorado-provenance` from `454d738`.
+- `fix/issue-41-hero-seed` from `454d738` in the sibling `personalPortfolio-issue-41` worktree.
+- `fix/issue-40-live-reduced-motion` in the sibling `personalPortfolio-issue-40` worktree.
+- `fix/issue-46-worker-headers` incorporates main at `f069d7c`.
+- `fix/issue-34-asset-cache` from `45ef2a0`.
 
 - `fix/issue-48-engine-source` from `587ac68` in the sibling `personalPortfolio-issue-48` worktree.
 - `fix/issue-54-lighthouse-budgets` from `1e2feaa` ([PR #59](https://github.com/andrewc156/Personal-Portfolio/pull/59)).

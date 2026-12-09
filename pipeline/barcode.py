@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from pipeline import colorado_dem as cd
+from pipeline import provenance
 from pipeline.tda_ref import Bar, H0Result, compute_h0
 
 REPO = Path(__file__).resolve().parent.parent
@@ -123,6 +124,23 @@ def encode(doc: dict) -> bytes:
         )
     parts.append("}")
     return ("\n".join(parts) + "\n").encode("utf-8")
+
+
+def manifest_summary(barcode: dict) -> dict:
+    return {
+        "file": "barcode.json",
+        "engine": barcode["engine"],
+        "connectivity": barcode["connectivity"],
+        "tieBreak": barcode["tieBreak"],
+        "minPersistence": barcode["minPersistence"],
+        "units": barcode["units"],
+        "rounding": barcode["rounding"],
+        "count": barcode["count"],
+        "stats": barcode["stats"],
+        "essentialBirthCell": barcode["essential"]["birthCell"],
+        "gridSha256": barcode["grid"]["sha256"],
+        "columns": "b, d, bi, di, mi (see barcode.json description)",
+    }
 
 
 def write_barcode(out_dir: Path, width: int, height: int) -> tuple[dict, bytes]:
@@ -356,7 +374,14 @@ def main(argv: list[str] | None = None) -> int:
         print()
         print(geography_markdown(doc, grid, args.n))
         return 0
+    revision = provenance.generator_commit()
+    grid_sha = hashlib.sha256((args.out_dir / "grid.f32").read_bytes()).hexdigest()
+    if grid_sha != meta["files"]["grid.f32"]["sha256"]:
+        raise RuntimeError("grid.f32 differs from meta.json")
     doc, data = write_barcode(args.out_dir, meta["width"], meta["height"])
+    meta["files"]["barcode.json"] = provenance.file_record(data, revision)
+    meta["barcode"] = manifest_summary(doc)
+    provenance.write_manifest(args.out_dir, meta)
     print(f"barcode.json: {doc['count']} bars, {len(data)} B")
     return 0
 
