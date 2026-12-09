@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-08 23:25 EST, Codex (Control)
+**Last updated:** 2026-12-08 23:54 EST, Codex (Control)
+
+Issue #43 passed [independent verification](checks/Issue43/attempt-1.md) on `fix/issue-43-calendar-ranges` from `45ef2a0`. The site-builder fixed calendar validation and range ordering in work, research positions and CV work experience. PR #68 includes main at `fee6da4`, where GitHub CI and Workers Builds passed after #67 merged.
 
 [Issue #34](https://github.com/andrewc156/Personal-Portfolio/issues/34) is on `fix/issue-34-asset-cache` from `45ef2a0`. Control delegated Worker cache handling, regression coverage, and the build report to the site-builder. The first checker run found that the binding returns a 304 for a matching branded-error ETag. The builder added conditional error handling and regression tests. The [second checker run](checks/Issue34/attempt-2.md) passed, including 931 unit tests and 179 local smoke assertions. Unrelated working-tree changes belong to earlier work.
 
@@ -30,6 +32,7 @@ Issue #38 is on `fix/38-map-cursor` from `587ac68`. The viz-builder corrected mi
 
 | Feature | State | Last verdict | Commit |
 |---|---|---|---|
+| Issue #43 calendar dates and range ordering | Ready for manual review | [PASS](checks/Issue43/attempt-1.md) | `fix/issue-43-calendar-ranges` |
 | Issue #34 asset error caching | Ready for manual review | [PASS](checks/Issue34/attempt-2.md) | `fix/issue-34-asset-cache` |
 | Issue #52 published explorer data | Merge authorized | PASS | `fix/52-published-data` |
 | Issue #49 Garden filter history | Merged | [PASS](checks/Issue49/attempt-1.md) | `b92ec9a` |
@@ -167,9 +170,9 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Submit the verified Issue #34 branch for review.
-2. Review the hosted checks.
-3. Andrew reviews and merges the PR manually.
+1. Wait for both hosted checks on the updated PR #68.
+2. Merge #68 after both checks pass.
+3. Verify both checks on the resulting main commit before proceeding to #69.
 
 ## WIP branch
 
