@@ -346,6 +346,12 @@ test.describe('header and navigation', () => {
     await garden.click();
     await expect(page).toHaveURL('/garden/');
     await expect(garden).toHaveAttribute('aria-current', 'page');
+    for (const id of SECTION_ANCHORS) {
+      await expect(nav.locator(`a[href="/#${id}"]`)).toHaveCount(1);
+    }
+    await nav.getByRole('link', { name: 'Mission' }).click();
+    await expect(page).toHaveURL('/#mission');
+    await expect(page.locator('#mission')).toBeInViewport();
   });
 
   test('section anchors exist in §4.3 order and nav scrolls to them', async ({ page }) => {
@@ -403,7 +409,7 @@ test.describe('header and navigation', () => {
 
     for (const id of SECTION_ANCHORS) {
       await scrollSettled();
-      const link = page.locator(`nav[aria-label="Main"] a[href="/#${id}"]`);
+      const link = page.locator(`nav[aria-label="Main"] a[href="#${id}"]`);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
       const target = page.locator(`#${id}`);
