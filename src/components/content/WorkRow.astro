@@ -10,17 +10,17 @@ import DateRange from './DateRange.astro';
 import DraftBadge from './DraftBadge.astro';
 import MathText from './MathText.astro';
 import { STATUS_LABELS, TYPE_LABELS } from './constants';
-import { primaryHref, type WorkEntry } from './work';
+import { primaryDestination, type WorkEntry } from './work';
 
 interface Props {
   item: WorkEntry;
 }
 const { item } = Astro.props;
 const d = item.data;
-const href = primaryHref(item);
+const destination = primaryDestination(item);
 const status = d.status ? STATUS_LABELS[d.status] : '';
 const title = d.title || (d.draft ? 'Title needed' : '');
-const Tag = href ? 'a' : 'div';
+const Tag = destination ? 'a' : 'div';
 ---
 
 <li
@@ -30,7 +30,7 @@ const Tag = href ? 'a' : 'div';
   data-type={d.type}
   data-tags={d.tags.join(' ')}
 >
-  <Tag class="work-row__inner" href={href}>
+  <Tag class="work-row__inner" href={destination?.href}>
     <span class="type-tag work-row__type">{TYPE_LABELS[d.type]}</span>
     <span class="work-row__body">
       <span class="work-row__title">
@@ -43,6 +43,9 @@ const Tag = href ? 'a' : 'div';
           {d.description && d.venue && <span aria-hidden="true"> · </span>}
           {d.venue && <span class="work-row__venue">{d.venue}</span>}
         </span>
+      )}
+      {destination?.kind === 'research' && (
+        <span class="work-row__destination">View research area</span>
       )}
     </span>
     {status ? (
@@ -126,6 +129,11 @@ const Tag = href ? 'a' : 'div';
 
   .work-row__desc {
     color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+
+  .work-row__destination {
+    color: var(--color-accent);
     font-size: var(--fs-small);
   }
 

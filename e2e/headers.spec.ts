@@ -6,14 +6,14 @@ import { test, expect, type Page } from '@playwright/test';
  * spec only runs against `wrangler dev` and skips unless HEADERS_BASE_URL is set:
  *
  *   npm run build                      # astro build + scripts/write-headers.mjs
- *   npx wrangler dev --port 8788       # the Worker + dist assets, as deployed
+ *   npx wrangler dev --config wrangler.jsonc --local --port 8788
  *   HEADERS_BASE_URL=http://localhost:8788 npx playwright test e2e/headers.spec.ts
  *
- * (Playwright's webServer still starts preview on 4321; this spec doesn't use it.)
+ * Setting HEADERS_BASE_URL also disables Playwright's Astro preview server.
  */
 
 const BASE = (process.env.HEADERS_BASE_URL ?? '').replace(/\/$/, '');
-test.skip(!BASE, 'set HEADERS_BASE_URL to a `wrangler pages dev dist` origin');
+test.skip(!BASE, 'set HEADERS_BASE_URL to the local Cloudflare Worker origin');
 
 const PAGES = [
   '/',
@@ -155,6 +155,20 @@ test.describe('response headers', () => {
     expect(etag).toBeTruthy();
     const again = await request.get(`${BASE}/`, { headers: { 'If-None-Match': etag } });
     expect(again.status()).toBe(304);
+  });
+
+  test('the Worker adds security headers and CSP to its canonical redirect', async ({
+    request,
+  }) => {
+    const res = await request.get(`${BASE}/about/?x=1`, {
+      headers: { host: 'www.andrewchincea.com' },
+      maxRedirects: 0,
+    });
+    expect(res.status()).toBe(301);
+    const headers = res.headers();
+    expect(headers.location).toBe('https://andrewchincea.com/about/?x=1');
+    // The Worker creates this response before fetching any asset.
+    expectSecurityHeaders(headers);
   });
 
   test('the local origin is never redirected to the production host', async ({ request }) => {

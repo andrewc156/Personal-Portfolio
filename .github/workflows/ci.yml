@@ -1,5 +1,5 @@
 # Checks only (spec §10/F8.4). This workflow never deploys and needs no secrets:
-# Cloudflare Pages builds and deploys on its own when it's connected to the repo.
+# Cloudflare Workers Builds handles deployment separately.
 name: CI
 
 on:
@@ -56,15 +56,56 @@ jobs:
       - name: npm run verify
         run: npm run verify
 
-      # The built dist/_headers only takes effect under wrangler (astro preview ignores
-      # it), so serve dist locally with wrangler (no Cloudflare account involved) and
-      # run the header/CSP spec against it.
-      - name: Headers and CSP under wrangler pages dev
+      # Use the production Worker entry and dist asset binding from wrangler.jsonc.
+      - name: Headers and CSP under the Cloudflare Worker
+        shell: bash
+        env:
+          HEADERS_BASE_URL: http://127.0.0.1:8788
         run: |
-          npx wrangler pages dev dist --port 8788 > wrangler.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8788/ && break; sleep 1; done
-          HEADERS_BASE_URL=http://localhost:8788 npx playwright test e2e/headers.spec.ts
-          kill %1 || true
+          run_header_tests() (
+            local pattern=$1
+            shift
+            wrangler_log=$(mktemp)
+            ./node_modules/.bin/wrangler dev --config wrangler.jsonc --local --ip 127.0.0.1 --port 8788 "$@" > "$wrangler_log" 2>&1 &
+            wrangler_pid=$!
+
+            cleanup() {
+              local status=$?
+              kill "$wrangler_pid" 2>/dev/null || true
+              wait "$wrangler_pid" 2>/dev/null || true
+              if (( status != 0 )); then
+                cat "$wrangler_log"
+              fi
+              rm -f "$wrangler_log"
+            }
+            trap cleanup EXIT
+
+            for attempt in {1..60}; do
+              if ! kill -0 "$wrangler_pid" 2>/dev/null; then
+                echo "Wrangler exited before the Worker was ready." >&2
+                exit 1
+              fi
+              if curl --fail --silent --max-time 1 --output /dev/null "$HEADERS_BASE_URL/"; then
+                npx playwright test e2e/headers.spec.ts --grep "$pattern"
+                exit 0
+              fi
+              sleep 1
+            done
+
+            echo "Timed out waiting for the Worker at $HEADERS_BASE_URL." >&2
+            exit 1
+          )
+
+          run_header_tests '.*'
+
+          # The local asset server also reads _headers. Remove it from a copy
+          # of the assets so the assertions depend on the Worker's own headers.
+          echo "Checking response headers with the Worker as the only source."
+          isolated_assets=$(mktemp -d)
+          trap 'rm -rf "$isolated_assets"' EXIT
+          cp -R dist/. "$isolated_assets/"
+          rm "$isolated_assets/_headers"
+          run_header_tests 'response headers' --assets "$isolated_assets"
 
       - name: Upload Playwright report
         if: failure()
