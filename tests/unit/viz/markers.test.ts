@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../src/lib/viz/common/rng.ts';
 import {
   clampMarker,
+  drawMarkerAnchor,
   placeLabel,
   separatePass,
   type Box,
@@ -17,6 +18,40 @@ describe('marker placement', () => {
     expect(clampMarker(400, 300, 5, 6)).toBe(289);
     expect(clampMarker(150, 300, 5, 6)).toBe(150);
     expect(clampMarker(5, 10, 5, 6)).toBe(5); // too small: centre
+  });
+
+  it('draws a true-cell dot and leader when a measured location and symbol differ', () => {
+    const arcs: number[][] = [];
+    const ends: number[][] = [];
+    const ctx = {
+      beginPath() {},
+      moveTo() {},
+      lineTo(x: number, y: number) {
+        ends.push([x, y]);
+      },
+      arc(x: number, y: number) {
+        arcs.push([x, y]);
+      },
+      fill() {},
+      stroke() {},
+      lineWidth: 1,
+      strokeStyle: '',
+      fillStyle: '',
+    };
+    // Near the frame and for a nearby pit/pass pair, the symbols are moved.
+    drawMarkerAnchor(ctx, 1, 2, 11, 12, 5, 1, 'black', 'white');
+    drawMarkerAnchor(ctx, 103, 100, 114, 100, 6, 1, 'black', 'white');
+    // An undisplaced symbol needs the dot only.
+    drawMarkerAnchor(ctx, 12, 30, 12, 30, 5, 1, 'black', 'white');
+    expect(arcs).toEqual([
+      [1, 2],
+      [103, 100],
+      [12, 30],
+    ]);
+    expect(ends).toEqual([
+      [1, 2],
+      [103, 100],
+    ]);
   });
 
   it('pit and pass labels stay inside the canvas and never overlap (random cases)', () => {

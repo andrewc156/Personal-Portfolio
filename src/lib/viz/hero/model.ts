@@ -222,22 +222,22 @@ export function progressAt(level: number, minH: number, maxH: number): number {
 }
 
 /**
- * Basin of a lake just before it died: the connected set containing `birthCell` among cells
- * that are ≺-earlier than `deathCell` (`deathRank` = rank of the death cell, or n for the
- * essential bar). 4-connectivity. Fills `mask` (1 = in lake) using `queue` as scratch;
+ * Basin immediately below its spill elevation. Cells on the spill plateau are still dry,
+ * including those earlier than the pass in the lexicographic sweep.
+ * Uses 4-connectivity. Fills `mask` (1 = in lake) using `queue` as scratch;
  * returns the number of cells.
  */
 export function basinMask(
   birthCell: number,
-  deathRank: number,
-  rank: Uint32Array,
+  death: number,
+  heights: Float32Array,
   W: number,
   H: number,
   mask: Uint8Array,
   queue: Int32Array,
 ): number {
   mask.fill(0);
-  if (rank[birthCell] >= deathRank) return 0;
+  if (heights[birthCell] >= death) return 0;
   let head = 0;
   let tail = 0;
   queue[tail++] = birthCell;
@@ -254,7 +254,7 @@ export function basinMask(
   return tail;
 
   function visit(j: number, t: number): number {
-    if (mask[j] === 0 && rank[j] < deathRank) {
+    if (mask[j] === 0 && heights[j] < death) {
       mask[j] = 1;
       queue[t++] = j;
     }

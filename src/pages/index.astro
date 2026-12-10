@@ -40,7 +40,7 @@ const description = `${displayName} studies mathematics and data science at Kenn
 
   .home-editorial :global(.home-section > .container) {
     position: relative;
-    padding-block: clamp(var(--space-6), 5vw, var(--space-8));
+    padding-block: clamp(var(--space-5), 3vw, 2.5rem);
   }
 
   .home-editorial :global(.home-section + .home-section > .container)::before {
@@ -54,14 +54,6 @@ const description = `${displayName} studies mathematics and data science at Kenn
     margin-block-end: clamp(var(--space-4), 2.5vw, var(--space-6));
     font-size: clamp(var(--fs-h2), 1.2rem + 1.3vw, 2.25rem);
     letter-spacing: -0.015em;
-  }
-
-  .home-editorial :global(.home-mission > .container) {
-    padding-block: clamp(var(--space-6), 5.5vw, var(--space-9));
-  }
-
-  .home-editorial :global(.home-contact > .container) {
-    padding-block-end: clamp(var(--space-7), 6vw, var(--space-9));
   }
 
   @media (min-width: 48rem) {

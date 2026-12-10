@@ -70,11 +70,9 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.875rem;
-  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
 
   /* Motion */
   --dur-fast: 120ms;
-  --dur-med: 220ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* F28: strong ease-out for UI responses (press feedback, fades). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -136,7 +134,6 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
-    --dur-med: 0ms;
     --dur-press: 0ms;
     --dur-drawer-in: 0ms;
     --dur-drawer-out: 0ms;

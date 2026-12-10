@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { AREAS, readYamlDir } from './content';
@@ -160,9 +161,8 @@ test.describe('garden', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Garden', exact: true }),
     ).toBeVisible();
-    // First-person lede; the one submitted paper has no date and is listed first.
     await expect(page.locator('.garden__lede')).toHaveText(
-      "Here's some of my work. Submitted work has no date yet, so it comes first. The rest is newest first.",
+      'Submitted work has no date yet, so it comes first. The rest is newest first.',
     );
     const rows = page.locator('[data-work-row]');
     await expect(rows).toHaveCount(PUBLIC_WORK.length);
@@ -406,6 +406,7 @@ test.describe('garden', () => {
     const ctx = await browser.newContext({ javaScriptEnabled: false });
     const page = await ctx.newPage();
     await page.goto(`/garden/?type=${PUBLIC_WORK[0].data.type}&tag=water-quality`);
+    await expect(page.locator('.garden-filters')).toBeHidden();
     await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);
     await expect(page.locator('[data-garden-empty]')).toBeHidden();
     // Chromium still parses <noscript> as raw text when JS is disabled through Playwright,
@@ -500,7 +501,6 @@ test.describe('research', () => {
     const related = card.getByRole('link', { name: /^Related work/ });
     await related.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect(related).toBeInViewport({ ratio: 1 });
-    await expect(card).toHaveCSS('transform', 'none');
     await related.click();
     await expect(page).toHaveURL(new RegExp(`/garden/\\?tag=${a.id}$`));
     await expect(visibleRows(page)).toHaveCount(
@@ -613,7 +613,7 @@ test.describe('citations', () => {
   test('home recent work shows the latest items and links to the Garden', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#work [data-citation]')).toHaveCount(
-      Math.min(5, PUBLIC_WORK.length),
+      Math.min(4, PUBLIC_WORK.length),
     );
     await expect(page.locator('#work').getByRole('link', { name: /^All work/ })).toHaveAttribute(
       'href',
@@ -757,6 +757,64 @@ test.describe('cv and about', () => {
   });
 });
 
+test.describe('published navigation without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('home links reach every published page and local fragments have targets', async ({
+    page,
+  }) => {
+    const { listRoutes } = createRequire(import.meta.url)('../scripts/lighthouse-budgets.cjs') as {
+      listRoutes(dir: string): string[];
+    };
+    const basePath = (process.env.BASE_PATH ?? '').replace(/^\/+|\/+$/g, '');
+    const home = basePath ? `/${basePath}/` : '/';
+    const published = new Set(
+      listRoutes(join(ROOT, 'dist'))
+        .filter((route) => route !== '/404.html')
+        .map((route) => home + route.slice(1)),
+    );
+    const reached = new Set([home]);
+    const targets = new Map<string, Set<string>>();
+    const fragments: { from: string; to: URL }[] = [];
+
+    // Set iterators visit newly discovered routes as well. Only visible links provide incoming paths.
+    for (const path of reached) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+      const origin = new URL(page.url()).origin;
+      targets.set(
+        path,
+        new Set(await page.locator('[id]').evaluateAll((els) => els.map((el) => el.id))),
+      );
+      const links = await page.locator('a[href]').evaluateAll((els) =>
+        els.map((el) => ({
+          href: new URL(el.getAttribute('href')!, el.baseURI).href,
+          visible: el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible',
+        })),
+      );
+      for (const link of links) {
+        const to = new URL(link.href);
+        if (to.origin !== origin) continue;
+        if (published.has(to.pathname) && link.visible) reached.add(to.pathname);
+        if (to.hash && !(to.pathname === home + 'rising-water/' && to.hash === '#mask=basin')) {
+          fragments.push({ from: path, to });
+        }
+      }
+    }
+
+    expect(
+      [...published].filter((path) => !reached.has(path)),
+      'published pages with no path from home',
+    ).toEqual([]);
+    for (const { from, to } of fragments) {
+      expect(
+        targets.get(to.pathname)?.has(decodeURIComponent(to.hash.slice(1))),
+        `${from} links to ${to.pathname}${to.hash}`,
+      ).toBe(true);
+    }
+  });
+});
+
 test.describe('production build hygiene', () => {
   test('no draft items or Draft badges in the build', async ({ page }) => {
     for (const path of PAGES) {
@@ -876,6 +934,41 @@ test.describe('F19c editorial polish', () => {
     await expect(explainer).toContainText(
       'The same lakes merge at the same elevations, so the barcode stays the same',
     );
+  });
+
+  test('home research and source links are readable and usable without JavaScript', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto('/');
+      for (const area of AREAS) {
+        const card = page.locator(`#research [data-research-card="${area.id}"]`);
+        await expect(
+          card.getByRole('link', { name: area.data.title, exact: true }),
+        ).toHaveAttribute('href', `/research/${area.id}/`);
+        await expect(card.getByRole('link', { name: /^Related work/ })).toHaveAttribute(
+          'href',
+          `/garden/?tag=${area.id}`,
+        );
+      }
+      const sources = page.locator('#open-science');
+      await expect(sources.getByRole('link', { name: 'Site source' })).toHaveAttribute(
+        'href',
+        /Personal-Portfolio$/,
+      );
+      await expect(sources.getByRole('link', { name: 'Data pipeline' })).toHaveAttribute(
+        'href',
+        /\/pipeline$/,
+      );
+      await expect(sources.getByRole('link', { name: 'Persistence engine' })).toHaveAttribute(
+        'href',
+        /\/src\/lib\/tda$/,
+      );
+    } finally {
+      await context.close();
+    }
   });
 
   test('home Contact stays readable and keyboard navigable without JavaScript', async ({

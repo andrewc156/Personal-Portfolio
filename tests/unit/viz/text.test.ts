@@ -47,7 +47,7 @@ describe('hero text', () => {
       seed: 42,
     });
     expect(s).toBe(
-      'Paused. Terrain 42. Water level 300\u00a0m, 45% of the way up. 7 lakes are present. The barcode shows 12 of 30 bars so far. The longest finite bar is Lake 2, persistence 190\u00a0m.',
+      'Paused. Terrain 42. Water level 300\u00a0m, 45% through playback. 7 lakes are present. The barcode shows 12 of 30 bars so far. The longest completed bar shown is Lake 2, persistence 190\u00a0m.',
     );
   });
 
@@ -56,6 +56,7 @@ describe('hero text', () => {
     expect(stripLabel('barcode')).toContain("lowest lake's bar never ends");
     expect(stripLabel('diagram')).toMatch(/^Persistence diagram:/);
     expect(stripLabel('diagram')).toContain('lowest lake never dies');
+    expect(stripLabel('diagram')).toContain('hollow ring tracks the current level');
   });
 
   it('summary names the visible chart and leaves chart copy out when it is hidden (QA-09)', () => {
@@ -75,7 +76,7 @@ describe('hero text', () => {
     const hidden = summaryText({ ...base, view: null });
     expect(hidden).not.toMatch(/barcode|diagram/i);
     expect(hidden).toBe(
-      'Playing. Terrain 7. Water level 400\u00a0m, 50% of the way up. 3 lakes are present.',
+      'Playing. Terrain 7. Water level 400\u00a0m, 50% through playback. 3 lakes are present.',
     );
     expect(islandsSummaryText({ ...base, chart: false })).not.toContain('barcode');
     expect(summaryText({ ...base, selected: 'Selected Lake 3.' })).toMatch(/Selected Lake 3\.$/);

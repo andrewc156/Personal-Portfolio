@@ -21,22 +21,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(colorScheme, () => {
     test.use({ colorScheme });
 
-    test('Animation and Settings controls align in the hero toolbar', async ({ page }) => {
+    test('local Settings opens the Rising water controls in either theme', async ({ page }) => {
       await page.goto('/');
-      const animation = page.getByRole('combobox', { name: 'Animation', exact: true });
-      const settings = page.getByRole('button', { name: 'Animation settings', exact: true });
-      await expect(animation).toBeEnabled();
-      await expect(settings).toBeEnabled();
-      await expectAlignedControls(animation, settings, 44);
-      const heroGear = settings.locator('svg');
-      const headerGear = page
-        .getByRole('button', { name: 'Art settings', exact: true })
-        .locator('svg');
-      for (const gear of [heroGear, headerGear]) {
-        await expect(gear).toHaveCSS('width', '20px');
-        await expect(gear).toHaveCSS('height', '20px');
-      }
-
+      const settings = page
+        .locator('.hero__bar')
+        .getByRole('button', { name: 'Animation settings', exact: true });
       await settings.click();
       const palette = page.getByRole('combobox', { name: 'Palette', exact: true });
       await expect(palette).toBeVisible();

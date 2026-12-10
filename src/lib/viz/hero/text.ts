@@ -27,7 +27,7 @@ export const ISLANDS_EXPLAINER =
 export function stripLabel(view: BarcodeView): string {
   if (view === 'islands') return 'Islands barcode';
   return view === 'diagram'
-    ? 'Persistence diagram: one point per lake, birth level across and death level up. Height above the diagonal is persistence. The lowest lake never dies, so its point sits on the infinity line.'
+    ? 'Persistence diagram: each dot marks birth across and death up. Its vertical height above the diagonal is persistence for a finite lake. A hollow ring tracks the current level while that lake is alive. The lowest lake never dies and its dot stays on the infinity line.'
     : "Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake's bar never ends.";
 }
 
@@ -80,7 +80,7 @@ export interface SummaryInput {
 
 function summaryStart(s: Pick<SummaryInput, 'playing' | 'seed' | 'level' | 'progress'>): string {
   const pct = Math.round(s.progress * 100);
-  return `${s.playing ? 'Playing' : 'Paused'}. Terrain ${s.seed}. Water level ${metres(s.level)}, ${pct}% of the way up.`;
+  return `${s.playing ? 'Playing' : 'Paused'}. Terrain ${s.seed}. Water level ${metres(s.level)}, ${pct}% through playback.`;
 }
 
 export function islandsSummaryText(
@@ -110,7 +110,7 @@ export function summaryText(s: SummaryInput): string {
   }
   if (s.longest && view !== null) {
     parts.push(
-      `The longest finite bar is Lake ${s.longest.label}, persistence ${metres(
+      `The longest completed bar shown is Lake ${s.longest.label}, persistence ${metres(
         persistence(s.longest.bar),
       )}.`,
     );

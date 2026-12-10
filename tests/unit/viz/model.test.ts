@@ -12,6 +12,8 @@ import { packRgb, hexToRgb } from '../../../src/lib/viz/common/color.ts';
 import { selectIslandBars } from '../../../src/lib/viz/hero/islands.ts';
 import {
   barcodeHit,
+  diagramBox,
+  diagramHit,
   diagramPoint,
   drawBarcode,
   drawDiagram,
@@ -46,6 +48,7 @@ function terrain(seed: number, W = 96, H = 48) {
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string }[] = [];
   const arcs: { x: number; y: number }[] = [];
+  const labels: { text: string; x: number }[] = [];
   const ctx: StripCtx = {
     fillStyle: '',
     strokeStyle: '',
@@ -66,10 +69,12 @@ function recorder() {
     },
     stroke() {},
     fill() {},
-    fillText() {},
+    fillText(text, x) {
+      labels.push({ text, x });
+    },
     setLineDash() {},
   };
-  return { ctx, rects, arcs };
+  return { ctx, rects, arcs, labels };
 }
 
 function state(rows: (Bar | IslandBar)[], level: number, minH: number, maxH: number): StripState {
@@ -224,6 +229,33 @@ describe('criterion 2: drawn bars equal the engine bars for the same seed', () =
     }
   });
 
+  it('keeps a finite endpoint fixed and exposes its live ring independently at either DPR', () => {
+    // Isolate one row from the golden [10, 1, 8, 3, 6, 5, 10] fixture.
+    const bar = { birth: 3, death: 8, birthCell: 3, deathCell: 2, mergedInto: 1 };
+    for (const dpr of [1, 2]) {
+      const s = state([bar], 5.5, 1, 10);
+      s.L = stripLayout(280, 104, dpr);
+      const { ctx, arcs, labels } = recorder();
+      drawDiagram(ctx, s);
+      const [bx, by, size] = diagramBox(s.L, [0, 0, 0]);
+      const span = size - 7 * dpr;
+      const x = bx + (2 / 9) * span;
+      const yAt = (elevation: number) => by + size - ((elevation - 1) / 9) * span;
+      expect(arcs).toHaveLength(2);
+      for (const [i, elevation] of [8, 5.5].entries()) {
+        expect(arcs[i].x).toBeCloseTo(x, 10);
+        expect(arcs[i].y).toBeCloseTo(yAt(elevation), 10);
+        expect(diagramHit(x, yAt(elevation), 0.1, [bar], 5.5, 1, 10, s.L)).toBe(0);
+      }
+      expect(diagramHit(x, yAt(8), 0.1, [bar], 2, 1, 10, s.L)).toBe(-1);
+      expect(diagramHit(x, yAt(5.5), 0.1, [bar], 8, 1, 10, s.L)).toBe(-1);
+      for (const text of ['Dot = death', 'Ring = level', '∞ = never dies']) {
+        const label = labels.find((l) => l.text === text)!;
+        expect(label.x + text.length * 7 * dpr).toBeLessThanOrEqual(s.L.w);
+      }
+    }
+  });
+
   it('hit testing returns only born bars', () => {
     const { result, minH, maxH } = terrain(1);
     const rows = selectBars(result, 0, 20);
@@ -339,22 +371,28 @@ describe('levels and basins', () => {
     expect(levelAt(0.5, 'percentile', minH, maxH, pct)).toBe(f.levelAtPercentile(50));
   });
 
-  it('basinMask equals the dying lake just before its death cell is added', () => {
+  it('basinMask equals the live lake strictly below the spill elevation', () => {
     const { heights, W, H, result } = terrain(11);
     const mask = new Uint8Array(W * H);
     const queue = new Int32Array(W * H);
-    const f = new Flood(heights, W, H, { order: result.order });
+    const flood = new Flood(heights, W, H, { order: result.order });
     for (const bar of result.bars.filter((b) => !isEssential(b)).slice(0, 8)) {
-      const dr = result.rank[bar.deathCell];
-      basinMask(bar.birthCell, dr, result.rank, W, H, mask, queue);
-      // Replay to exactly dr cells added by flooding to the height of the previous cell in order.
-      f.reset();
-      const prevH = heights[result.order[dr - 1]];
-      f.advanceTo(prevH);
-      if (f.wetCount !== dr) continue; // ties straddle the death cell; skip
+      basinMask(bar.birthCell, bar.death, heights, W, H, mask, queue);
+      let k = result.rank[bar.deathCell];
+      while (k > 0 && heights[result.order[k - 1]] === bar.death) k--;
+      flood.advanceTo(heights[result.order[k - 1]]);
       for (let i = 0; i < W * H; i++) {
-        expect(mask[i] === 1).toBe(f.componentOf(i) === bar.birthCell);
+        expect(mask[i] === 1).toBe(flood.componentOf(i) === bar.birthCell);
       }
     }
+  });
+
+  it('excludes every cell on a spill plateau while preserving the paired death cell', () => {
+    const heights = Float32Array.of(1, 3, 3, 0);
+    const [bar] = computeH0(heights, 4, 1).bars;
+    expect([bar.birthCell, bar.deathCell]).toEqual([0, 2]);
+    const mask = new Uint8Array(4);
+    basinMask(bar.birthCell, bar.death, heights, 4, 1, mask, new Int32Array(4));
+    expect([...mask]).toEqual([1, 0, 0, 0]);
   });
 });

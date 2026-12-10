@@ -1,20 +1,8 @@
 ---
-/**
- * Home hero (spec §4.3 item 1, §6.3): name, hero question, keywords, and the synthetic Rising
- * water canvas with its barcode strip. The static terrain illustration sits under the canvas
- * as a no-JS fallback; every box has a fixed size before hydration so nothing shifts.
- * Behaviour: hero-client.ts → src/lib/viz/hero/controller.ts (Rising water) or, lazily,
- * src/lib/viz/hero/modes/ (Dye spill, Fractal pond, Random rivers, Collatz delta).
- * Settings: HeroSettings.astro.
- */
 import { contactLinks } from '../content/contact';
 import TerrainArt from '../site/TerrainArt.astro';
 import { displayName, profile } from '../site/profile';
 import { withBase } from '../../lib/url';
-import { DEFAULT_MODE, HERO_MODES, modeMeta } from '../../lib/viz/hero/modes/meta';
-
-// Rising water is the default mode; hero-client.ts swaps these texts when another mode runs.
-const rising = modeMeta(DEFAULT_MODE);
 const contacts = contactLinks();
 const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   .map((label) => contacts.find((contact) => contact.label === label))
@@ -71,52 +59,20 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
       )}
     </div>
     <figure class="hero__figure">
-      <div class="hero__toolbar">
-        <label for="hero-mode">Animation</label>
-        <select id="hero-mode" class="select-field" name="hero-mode" form="hero-settings" disabled>
-          {HERO_MODES.map(({ id, label }) => (
-            <option value={id} selected={id === DEFAULT_MODE}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          class="btn"
-          aria-label="Animation settings"
-          aria-controls="settings-panel"
-          aria-expanded="false"
-          disabled
-        >
-          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M10.3 2.8h3.4l.5 2.4 1.7.8 2.1-1.4 2.4 2.4-1.4 2.1.8 1.7 2.4.5v3.4l-2.4.5-.8 1.7 1.4 2.1-2.4 2.4-2.1-1.4-1.7.8-.5 2.4h-3.4l-.5-2.4-1.7-.8-2.1 1.4-2.4-2.4 1.4-2.1-.8-1.7-2.4-.5v-3.4l2.4-.5.8-1.7-1.4-2.1 2.4-2.4 2.1 1.4 1.7-.8Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linejoin="round"
-            />
-            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5" />
-          </svg>
-          Settings
-        </button>
-      </div>
       <div
         class="hero__art"
         data-hero
         data-state="paused"
         data-running="false"
-        data-mode="rising"
         role="group"
-        aria-label={rising.groupLabel}
-        aria-describedby="hero-keys"
-        aria-keyshortcuts={rising.shortcuts}
+        aria-label="Rising water"
       >
         <div class="hero__map">
-          <TerrainArt class="hero__fallback" />
+          <TerrainArt class="hero__fallback" label="Still illustration of hills and water." />
           <canvas
             class="hero__canvas"
             data-hero-map
+            aria-hidden="true"
             role="img"
             aria-label="Map of a random landscape. Water rises over it; lakes appear in valleys and merge as the water spills over passes."
           ></canvas>
@@ -125,34 +81,46 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
           <canvas
             class="hero__strip-canvas"
             data-hero-strip
+            aria-hidden="true"
             role="img"
             aria-label="Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake's bar never ends."
           ></canvas>
         </div>
         <div class="hero__bar">
-          {/* Disabled until hero-client.ts runs (it also makes the box a tab stop and clears
-              the no-JS note in the readout), so a no-JS visit has no dead focus stops (QA-16). */}
           <button type="button" class="btn hero__btn" data-hero-play disabled>
             Play
           </button>
           <button type="button" class="btn hero__btn" data-hero-new disabled>
             New terrain
           </button>
+          <button
+            type="button"
+            class="btn hero__btn"
+            aria-label="Animation settings"
+            aria-controls="settings-panel"
+            aria-expanded="false"
+            disabled
+          >
+            Settings
+          </button>
           <p class="hero__readout" data-hero-readout>
             A still picture. The animation needs JavaScript.
           </p>
         </div>
-        <p id="hero-keys" class="visually-hidden" data-hero-keys>
-          {rising.keys}
+        <p id="hero-keys" class="visually-hidden" hidden>
+          When the animation has focus, Space plays or pauses. The Left and Right arrows lower and
+          raise the water, and Home and End jump to the bottom and the top. Up and Down pick a bar,
+          Escape clears it, and N makes new terrain.
         </p>
         <p class="visually-hidden" aria-live="polite" data-hero-summary></p>
       </div>
       <figcaption class="hero__caption">
-        <span data-hero-caption>{rising.caption}</span>
-        <span data-hero-caption-link>
-          {' '}
-          <a href={withBase('/rising-water/')}>See it on the Colorado River Basin →</a>
-        </span>
+        <span data-hero-caption>
+          Water rises over a random landscape. Lakes form in the valleys, and when two meet, the
+          older one carries on. The barcode gives each lake a bar from the level where it forms to
+          the level where it merges.
+        </span>{' '}
+        <a href={withBase('/rising-water/')}>See it on the Colorado River Basin →</a>
       </figcaption>
     </figure>
   </div>
@@ -183,7 +151,7 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
       gap: var(--space-6);
     }
 
-    /* Centre the name on the map and barcode, not on the toolbar-to-caption block. */
+    /* Align the name with the map and barcode. */
     .hero__text {
       padding-bottom: var(--space-4);
     }
@@ -233,37 +201,6 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
     min-width: 0;
   }
 
-  .hero__toolbar {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 12rem) max-content;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-    font-size: var(--fs-small);
-    color: var(--color-text-muted);
-  }
-
-  /* The label takes its own line when space is tight so the select can fit the chevron and
-     longest mode name at the touch font size (QA-13). */
-  @media (max-width: 23rem) {
-    .hero__toolbar {
-      grid-template-columns: minmax(0, 1fr) max-content;
-      row-gap: var(--space-1);
-    }
-
-    .hero__toolbar label {
-      grid-column: 1 / -1;
-    }
-  }
-
-  .hero__toolbar select {
-    min-width: 0;
-  }
-
-  .hero__toolbar :is(select, button) {
-    min-height: 2.75rem;
-  }
-
   .hero__art {
     container: hero-art / inline-size;
     border-radius: var(--radius-lg);
@@ -303,16 +240,13 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
     touch-action: manipulation;
   }
 
-  .hero__art[data-mode='rivers'] .hero__canvas,
-  .hero__art[data-mode='collatz'] .hero__canvas {
-    cursor: default;
-  }
-
   .hero__strip {
     height: 6.5rem;
     border-top: 1px solid var(--color-border);
   }
 
+  :global(:root:not(.js)) :is(.hero__strip, .hero__btn),
+  [data-hero-unavailable] :is(.hero__strip, .hero__btn, .hero__canvas),
   .hero__strip[hidden] {
     display: none;
   }
@@ -334,6 +268,7 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   .hero__btn {
     flex: none;
     min-width: 4.5rem;
+    min-height: 2.75rem;
   }
 
   /* Own full-width line under the buttons, wrapping, with room for two lines reserved
@@ -358,7 +293,7 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   }
 
   /* Wide enough for the longest readout in two lines beside the buttons: one status row. */
-  @container hero-art (min-width: 35rem) {
+  @container hero-art (min-width: 42rem) {
     .hero__readout {
       flex: 1 1 0;
       display: flex;
@@ -376,9 +311,5 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
 
   .hero__caption a {
     white-space: nowrap;
-  }
-
-  .hero__caption [hidden] {
-    display: none;
   }
 </style>

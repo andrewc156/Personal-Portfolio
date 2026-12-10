@@ -26,7 +26,14 @@ import {
   type LakeTable,
   type Pacing,
 } from './model.ts';
-import { clampMarker, placeLabel, separatePass, type Box, type Point } from './markers.ts';
+import {
+  clampMarker,
+  drawMarkerAnchor,
+  placeLabel,
+  separatePass,
+  type Box,
+  type Point,
+} from './markers.ts';
 import { progressMilestone } from './playback.ts';
 import { MapPainter, type ColorBy } from './render-map.ts';
 import { generateTerrain, gridSize, heightRange, hillshade } from './terrain.ts';
@@ -142,13 +149,6 @@ export class HeroController {
   playing = false;
   /** Called on play/pause, seed change and (throttled) progress change. */
   onUi: (s: HeroUiState) => void = () => {};
-  /**
-   * Called only for the user's own playback actions (Play/Pause button or Space via
-   * togglePlay, and scrubbing): true = play/replay, false = a manual pause. Automatic stops
-   * (the end of a run, reduced motion, off-screen) never call it (QA-05).
-   */
-  onUserPlayback: (playing: boolean) => void = () => {};
-
   private t!: Terrain;
   private rows: Bar[] = [];
   private islandBars: readonly IslandBar[] | null = null;
@@ -201,16 +201,7 @@ export class HeroController {
   /** Pass-marker position scratch (reused every highlight frame). */
   private passPt: Point = { x: 0, y: 0 };
 
-  /**
-   * opts.autoplay (default true) lets a mode switch start paused after a manual pause (QA-05);
-   * opts.progress restores a held water level. Reduced motion never autoplays and, without a
-   * held level, shows the static frame at REDUCED_MOTION_PROGRESS.
-   */
-  constructor(
-    els: HeroElements,
-    settings: HeroSettings,
-    opts: { reducedMotion: boolean; autoplay?: boolean; progress?: number },
-  ) {
+  constructor(els: HeroElements, settings: HeroSettings, opts: { reducedMotion: boolean }) {
     this.els = els;
     this.settings = { ...settings, seed: normalizeSeed(settings.seed) };
     const mc = els.map.getContext('2d');
@@ -236,19 +227,8 @@ export class HeroController {
     this.measure();
     this.build();
     this.labelStrip();
-    const held =
-      opts.progress !== undefined && Number.isFinite(opts.progress)
-        ? Math.min(1, Math.max(0, opts.progress))
-        : undefined;
-    if (opts.reducedMotion) {
-      this.progress = held ?? REDUCED_MOTION_PROGRESS;
-      this.playing = false;
-    } else {
-      // Start part-way up so the first painted frame shows land and a few lakes. Loops and
-      // replays still start from the bottom, so the births are shown every cycle after this.
-      this.progress = held ?? this.startProgress();
-      this.playing = opts.autoplay ?? true;
-    }
+    this.progress = opts.reducedMotion ? REDUCED_MOTION_PROGRESS : this.startProgress();
+    this.playing = !opts.reducedMotion;
     this.startAt = this.progress;
     this.milestone = progressMilestone(this.progress);
     // First frame right away (not on the next rAF) so the canvas is never blank after hydration.
@@ -292,7 +272,6 @@ export class HeroController {
   /** The user's Play/Pause (button or Space). */
   togglePlay(): void {
     this.setPlaying(!this.playing);
-    this.onUserPlayback(this.playing);
   }
 
   /** Jump to progress p (pauses playback; a user scrub holds the level, QA-05). */
@@ -300,7 +279,6 @@ export class HeroController {
     this.progress = Math.min(1, Math.max(0, p));
     this.holdLeft = 0;
     this.milestone = progressMilestone(this.progress);
-    this.onUserPlayback(false);
     if (this.playing) {
       this.playing = false;
       this.syncState();
@@ -333,20 +311,23 @@ export class HeroController {
     const viewChanged = s.view !== prev.view;
     const rowsChanged = s.minPersistence !== prev.minPersistence || s.maxBars !== prev.maxBars;
     if (viewChanged) this.highlight = -1;
-    if (s.seed !== prev.seed || s.scale !== prev.scale || s.roughness !== prev.roughness) {
+    const terrainChanged =
+      s.seed !== prev.seed || s.scale !== prev.scale || s.roughness !== prev.roughness;
+    if (s.showBarcode !== prev.showBarcode) {
+      this.els.stripBox.hidden = !s.showBarcode;
+      this.measure();
+    }
+    if (terrainChanged) {
       this.build();
       this.emitUi(true);
     } else {
       if (rowsChanged || viewChanged) this.selectRows();
       if (s.palette !== prev.palette) this.applyColors();
-      if (s.showBarcode !== prev.showBarcode) {
-        this.els.stripBox.hidden = !s.showBarcode;
-        this.measure();
-      }
     }
     this.dirty = true;
     if (viewChanged) this.labelStrip();
     if (
+      terrainChanged ||
       s.pacing !== prev.pacing ||
       viewChanged ||
       rowsChanged ||
@@ -641,6 +622,7 @@ export class HeroController {
       if (W !== this.t.W || H !== this.t.H) {
         this.build();
         this.dirty = true;
+        this.queueSummary(300);
         this.schedule();
       }
     }, 200);
@@ -734,33 +716,22 @@ export class HeroController {
     if (this.followMapHover && this.settings.view !== 'islands') {
       this.pickMapRow(this.floodedLakeRow(this.hoverCell), false);
     }
-    const hl = this.settings.view === 'islands' ? undefined : this.rows[this.highlight];
-    let hlLake = -1;
+    const selected = this.settings.view === 'islands' ? undefined : this.rows[this.highlight];
+    const hl = selected && selected.birth <= level ? selected : undefined;
     let mask: Uint8Array | null = null;
-    if (hl && level >= hl.birth) {
-      hlLake = hl.birthCell;
-      if (level >= hl.death) {
-        // Already merged: outline the basin it had just before it spilled.
-        if (this.highlightMaskFor !== hl.birthCell) {
-          basinMask(
-            hl.birthCell,
-            t.result.rank[hl.deathCell],
-            t.result.rank,
-            t.W,
-            t.H,
-            t.mask,
-            t.queue,
-          );
-          this.highlightMaskFor = hl.birthCell;
-        }
-        mask = t.mask;
+    if (hl && level >= hl.death) {
+      // Already merged: outline the basin it had just before it spilled.
+      if (this.highlightMaskFor !== hl.birthCell) {
+        basinMask(hl.birthCell, hl.death, t.heights, t.W, t.H, t.mask, t.queue);
+        this.highlightMaskFor = hl.birthCell;
       }
+      mask = t.mask;
     }
     t.painter.paint(t.pixels, t.flood, {
       level,
       colorBy: this.settings.colorBy,
       shoreline: this.settings.shoreline,
-      highlight: hlLake,
+      highlight: hl?.birthCell ?? -1,
       highlightMask: mask,
     });
     t.offCtx.putImageData(t.image, 0, 0);
@@ -825,14 +796,20 @@ export class HeroController {
     const margin = 6 * d;
     const pitR = 5 * d;
     const passR = 6 * d;
-    const px = clampMarker(((ringCell % t.W) + 0.5) * sx, cw, pitR, margin);
-    const py = clampMarker((Math.floor(ringCell / t.W) + 0.5) * sy, chh, pitR, margin);
+    const ringX = ((ringCell % t.W) + 0.5) * sx;
+    const ringY = (Math.floor(ringCell / t.W) + 0.5) * sy;
+    const px = clampMarker(ringX, cw, pitR, margin);
+    const py = clampMarker(ringY, chh, pitR, margin);
     const hasPass = diamondCell >= 0;
+    let diamondX = 0;
+    let diamondY = 0;
     let qx = 0;
     let qy = 0;
     if (hasPass) {
-      const rx = clampMarker(((diamondCell % t.W) + 0.5) * sx, cw, passR, margin);
-      const ry = clampMarker((Math.floor(diamondCell / t.W) + 0.5) * sy, chh, passR, margin);
+      diamondX = ((diamondCell % t.W) + 0.5) * sx;
+      diamondY = (Math.floor(diamondCell / t.W) + 0.5) * sy;
+      const rx = clampMarker(diamondX, cw, passR, margin);
+      const ry = clampMarker(diamondY, chh, passR, margin);
       // Adjacent pit and pass cells would put the markers on top of each other: move the
       // diamond just clear of the pit ring (a 3 px gap) so both stay visible.
       const q = separatePass(px, py, pitR, rx, ry, passR, 3 * d, cw, chh, margin, this.passPt);
@@ -867,10 +844,10 @@ export class HeroController {
     ctx.lineWidth = 2 * d;
     ctx.strokeStyle = this.colors.text;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(px, py, 2 * d, 0, Math.PI * 2);
-    ctx.fillStyle = this.colors.text;
-    ctx.fill();
+    drawMarkerAnchor(ctx, ringX, ringY, px, py, pitR, d, this.colors.text, this.colors.bg);
+    if (hasPass) {
+      drawMarkerAnchor(ctx, diamondX, diamondY, qx, qy, passR, d, this.colors.text, this.colors.bg);
+    }
 
     // Labels: inside the canvas, clear of both markers and of each other.
     const lh = 16 * d;
@@ -937,7 +914,7 @@ export class HeroController {
         : islandLevelReadout(level, this.countIslands(level));
     }
     const hl = this.highlight >= 0 ? this.rows[this.highlight] : null;
-    if (hl) {
+    if (hl && hl.birth <= level) {
       return barReadout(
         hl,
         t.lakes.labelOf[hl.birthCell],

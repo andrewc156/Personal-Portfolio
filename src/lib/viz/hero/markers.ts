@@ -19,6 +19,54 @@ export function clampMarker(v: number, size: number, r: number, margin: number):
   return Math.min(hi, Math.max(lo, v));
 }
 
+type AnchorContext = Pick<
+  CanvasRenderingContext2D,
+  | 'beginPath'
+  | 'moveTo'
+  | 'lineTo'
+  | 'arc'
+  | 'stroke'
+  | 'fill'
+  | 'lineWidth'
+  | 'strokeStyle'
+  | 'fillStyle'
+>;
+
+/** Put the anchor at the measured cell centre, even when a symbol moves clear of the edge or its neighbour. */
+export function drawMarkerAnchor(
+  ctx: AnchorContext,
+  x: number,
+  y: number,
+  symbolX: number,
+  symbolY: number,
+  radius: number,
+  dpr: number,
+  ink: string,
+  background: string,
+): void {
+  const dx = x - symbolX;
+  const dy = y - symbolY;
+  const distance = Math.hypot(dx, dy);
+  if (distance > radius) {
+    ctx.beginPath();
+    ctx.moveTo(symbolX + (radius * dx) / distance, symbolY + (radius * dy) / distance);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = background;
+    ctx.lineWidth = 3 * dpr;
+    ctx.stroke();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = dpr;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, 1.5 * dpr, 0, 2 * Math.PI);
+  ctx.fillStyle = ink;
+  ctx.fill();
+  ctx.strokeStyle = background;
+  ctx.lineWidth = dpr;
+  ctx.stroke();
+}
+
 function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }

@@ -128,7 +128,7 @@ test.describe('font swap layout stability (mobile, fonts delayed)', () => {
 });
 
 test.describe('mobile nav row is font-independent and fully reachable', () => {
-  const LABELS = ['Mission', 'Work', 'Research', 'Open science', 'Garden', 'Rising water', 'CV'];
+  const LABELS = ['Research', 'Garden', 'Rising water', 'CV'];
   // Focus ring: 2px outline at 2px offset (global.css :focus-visible).
   const RING = 4;
 

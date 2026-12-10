@@ -1,0 +1,588 @@
+{
+  "method": {
+    "baseline": "c378e8ca3b832ca26ede9a1fface00997c18b9f8",
+    "candidateBase": "252dadb2d869f122bac484f393091dcd3dfa0c0c",
+    "node": "v26.13.0",
+    "playwright": "1.65.1",
+    "chromium": "159.0.8154.6",
+    "gzipLevel": 9,
+    "loadsPerViewportAndTheme": 2
+  },
+  "gates": {
+    "astroFiles": 169,
+    "astroDiagnostics": 0,
+    "lint": "pass",
+    "ruff": "pass",
+    "vitest": 920,
+    "pytest": 622,
+    "htmlPages": 10,
+    "playwrightPassed": 273,
+    "previewWorkerSkips": 11,
+    "workerWithAssetHeaders": 11,
+    "workerAlone": 7,
+    "cleanInternalLinks": 36,
+    "lighthouseRuns": 30,
+    "blockingAxeViolations": 0
+  },
+  "explorer": {
+    "canvas": {
+      "diagram": [
+        {
+          "level": 1600,
+          "units": "m",
+          "pacing": "linear",
+          "filled": 600,
+          "rings": 14,
+          "maxErrorPx": 2.842170943040401e-14
+        },
+        {
+          "level": 3697.83447265625,
+          "units": "ft",
+          "pacing": "percentile",
+          "filled": 600,
+          "rings": 1,
+          "maxErrorPx": 2.842170943040401e-14
+        }
+      ],
+      "distinctPlateauLakes": 11,
+      "preAndPostSpillMasks": 22
+    },
+    "render": {
+      "samples": 54,
+      "medianMs": 1.0999999642372131,
+      "p95Ms": 1.199999988079071
+    },
+    "noJs": [
+      {
+        "noJS": "chromium",
+        "rows": 21,
+        "deepLinks": 5,
+        "licenceVerbatim": true
+      },
+      {
+        "noJS": "webkit",
+        "rows": 21,
+        "deepLinks": 5,
+        "licenceVerbatim": true
+      }
+    ],
+    "hits": [
+      {
+        "dpr": 1,
+        "rows": 600,
+        "singlePaintedTargets": 1188,
+        "allTargetsCorrect": true,
+        "infinityGlyph": true
+      },
+      {
+        "dpr": 2,
+        "rows": 600,
+        "singlePaintedTargets": 1154,
+        "allTargetsCorrect": true,
+        "infinityGlyph": true
+      }
+    ]
+  },
+  "geometry": [
+    {
+      "route": "/",
+      "viewport": [
+        375,
+        812
+      ],
+      "beforePx": 4126,
+      "afterPx": 3259,
+      "reductionPc": 21.0
+    },
+    {
+      "route": "/",
+      "viewport": [
+        768,
+        1024
+      ],
+      "beforePx": 3002,
+      "afterPx": 2523,
+      "reductionPc": 16.0
+    },
+    {
+      "route": "/",
+      "viewport": [
+        1280,
+        800
+      ],
+      "beforePx": 2805,
+      "afterPx": 2327,
+      "reductionPc": 17.0
+    },
+    {
+      "route": "/rising-water/",
+      "viewport": [
+        375,
+        812
+      ],
+      "beforePx": 13918,
+      "afterPx": 4218,
+      "reductionPc": 69.7
+    },
+    {
+      "route": "/rising-water/",
+      "viewport": [
+        768,
+        1024
+      ],
+      "beforePx": 10167,
+      "afterPx": 4035,
+      "reductionPc": 60.3
+    },
+    {
+      "route": "/rising-water/",
+      "viewport": [
+        1280,
+        800
+      ],
+      "beforePx": 8489,
+      "afterPx": 2772,
+      "reductionPc": 67.3
+    }
+  ],
+  "payloadBytesGzip": {
+    "/": {
+      "before": {
+        "initialJs": 23623,
+        "inlineJs": 1333,
+        "deferredJs": 10862,
+        "initialCss": 8212
+      },
+      "after": {
+        "initialJs": 20898,
+        "inlineJs": 1333,
+        "deferredJs": 0,
+        "initialCss": 7237
+      }
+    },
+    "/rising-water/": {
+      "before": {
+        "initialJs": 25718,
+        "inlineJs": 1333,
+        "deferredJs": 0,
+        "initialCss": 7143
+      },
+      "after": {
+        "initialJs": 25862,
+        "inlineJs": 1333,
+        "deferredJs": 0,
+        "initialCss": 6733
+      }
+    }
+  },
+  "lighthouse": {
+    "/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 21749,
+      "maxTransferBytes": 126307,
+      "maxThirdPartyRequests": 0
+    },
+    "/404.html": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 75220,
+      "maxThirdPartyRequests": 0
+    },
+    "/about/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 75134,
+      "maxThirdPartyRequests": 0
+    },
+    "/cv/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 104204,
+      "maxThirdPartyRequests": 0
+    },
+    "/garden/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 103798,
+      "maxThirdPartyRequests": 0
+    },
+    "/research/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 101210,
+      "maxThirdPartyRequests": 0
+    },
+    "/research/number-theory/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 101316,
+      "maxThirdPartyRequests": 0
+    },
+    "/research/spectral-fractals/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 101188,
+      "maxThirdPartyRequests": 0
+    },
+    "/research/water-quality/": {
+      "median": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        100,
+        100,
+        100
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 3805,
+      "maxTransferBytes": 101894,
+      "maxThirdPartyRequests": 0
+    },
+    "/rising-water/": {
+      "median": [
+        96,
+        100,
+        100,
+        100
+      ],
+      "performance": [
+        96,
+        96,
+        96
+      ],
+      "maxCLS": 0,
+      "maxScriptBytes": 26868,
+      "maxTransferBytes": 779125,
+      "maxThirdPartyRequests": 0
+    }
+  },
+  "lighthouseScoreOrder": [
+    "performance",
+    "accessibility",
+    "best practices",
+    "SEO"
+  ],
+  "science": {
+    "independentSmallGrid": {
+      "grids": 123,
+      "scalarLevels": 1334,
+      "records": 539,
+      "strictMasks": 416
+    },
+    "hero": {
+      "grids": 123,
+      "random": 120,
+      "levelBFS": 1334,
+      "records": 539,
+      "strictMasks": 416,
+      "diagramScenes": 30,
+      "diagramEndpoints": 72
+    },
+    "paintedHero": [
+      {
+        "w": 375,
+        "h": 812,
+        "seed": 42,
+        "dpr": 2,
+        "cells": 4080,
+        "intervals": 12,
+        "liveLakes": 2,
+        "measuredDots": 8,
+        "measuredRings": 1
+      },
+      {
+        "w": 768,
+        "h": 1024,
+        "seed": 7,
+        "dpr": 1,
+        "cells": 17424,
+        "intervals": 12,
+        "liveLakes": 1,
+        "measuredDots": 11,
+        "measuredRings": 0
+      },
+      {
+        "w": 1280,
+        "h": 800,
+        "seed": 42,
+        "dpr": 1,
+        "cells": 11139,
+        "intervals": 12,
+        "liveLakes": 2,
+        "measuredDots": 8,
+        "measuredRings": 1
+      }
+    ],
+    "brute": {
+      "gridRuns": 320,
+      "tiedGrids": 80,
+      "islandGridRuns": 320,
+      "islandBarsChecked": 313,
+      "failures": [],
+      "failureCount": 0,
+      "golden": "5->6(5,4) 3->8(3,2) 1->Infinity(1,-1)",
+      "checkerboard4": [
+        "0->1",
+        "0->Infinity"
+      ],
+      "checkerboard8": [
+        "0->Infinity"
+      ]
+    },
+    "fiveFieldSweep": {
+      "h0": 1217,
+      "islands": 3000,
+      "fieldsPerRecord": 5,
+      "identicalInSweepOrder": true
+    },
+    "fullGrid": {
+      "sha256": "7775c4fd6800862b3ed79942f96fe6f96b59e2dc25aee358f23e09fed145e08a",
+      "sha256MatchesBarcode": true,
+      "nan": false,
+      "min": {
+        "cell": 133025,
+        "v": -2.885450839996338,
+        "x": 17,
+        "y": 408
+      },
+      "max": {
+        "cell": 56383,
+        "v": 3697.83447265625,
+        "x": 311,
+        "y": 172
+      },
+      "computeH0ms": 24.9,
+      "engineBarsAll": 1217,
+      "engineEqualsMineSorted": true,
+      "engineEqualsPythonSorted": true,
+      "barcodeJson": {
+        "count": 600,
+        "engineFiltered": 600,
+        "pairsIdenticalInOrder": true,
+        "valuesExact": true,
+        "essentialAtGlobalMin": true
+      },
+      "bfsLevelChecks": {
+        "levels": 400,
+        "mismatches": 0
+      },
+      "islands": {
+        "tsBars": 2993,
+        "tsZero": 7,
+        "pyAll": 3000,
+        "tsEqualsPySorted": true
+      }
+    },
+    "publishedHashes": {
+      "grid.f32": "7775c4fd6800862b3ed79942f96fe6f96b59e2dc25aee358f23e09fed145e08a",
+      "hillshade.webp": "da7901b7371c091a7a8810ea97a1fa3aca93ba319ddea7e739e157f6956e645f",
+      "barcode.json": "d4e195e8a29c0377023ecbb553f06358a63f05eb06c657b9f6d64d7a02c99f75",
+      "basin-mask.bin": "67672eac75586dbab35c3dc0224acdc665f51feb962750c35e2b073fd1847056",
+      "basin-mask.json": "f9f3e4d60b6cc1583a827e66431a9180b2436f9f424e23e170afec8f959d578f",
+      "ATTRIBUTION.md": "6ad2164e09bf62b24a8a9d9cfb7f092bf243171094efd374488dcd0f56e6a4e7",
+      "labels.json": "251d701d67f51f7e8b8b5865e2181cc5744b2e394e56998ddfdf5325424b236b"
+    },
+    "rawTiles": 108,
+    "reconstructedCells": 134964,
+    "strictPlateauFootprints": 11,
+    "summitDistanceM": 102.2,
+    "topTenEdgeBirths": 6,
+    "coloradoBenchmarkMs": {
+      "machine": "Apple M3",
+      "h0Cold": 20.692,
+      "h0WarmP95": 24.502,
+      "floodLinearP95": 0.591,
+      "floodPercentileP95": 0.649,
+      "linearMax": 8.338,
+      "percentileMax": 6.699,
+      "samplesPerPacing": 3000,
+      "over6msPerPacing": 1
+    }
+  },
+  "interactions": {
+    "p95": 16.7,
+    "chromium": {
+      "revision": "159.0.8154.6",
+      "modeLinks": 6,
+      "bare": true,
+      "rewind": {
+        "level": 6.764913962342689e-08,
+        "birth": 41.923095703125,
+        "notes": [],
+        "lastPaintLevel": 6.764913962342689e-08,
+        "readout": "Level 0 m · 1 lake"
+      },
+      "errors": []
+    },
+    "webkit": {
+      "revision": "27.2",
+      "modeLinks": 6,
+      "bare": true,
+      "rewind": {
+        "level": 6.764913962342689e-08,
+        "birth": 41.923095703125,
+        "notes": [],
+        "lastPaintLevel": 6.764913962342689e-08,
+        "readout": "Level 0 m · 1 lake"
+      },
+      "errors": []
+    },
+    "earlierBuildRewind": {
+      "chromium": {
+        "level": 6.764913962342689e-08,
+        "birth": 41.923095703125,
+        "notes": [
+          "Lake 5 · pit",
+          "pass (spills here)"
+        ],
+        "readout": "Level 0 m · 1 lake"
+      },
+      "webkit": {
+        "level": 6.764913962342689e-08,
+        "birth": 41.923095703125,
+        "notes": [
+          "Lake 5 · pit",
+          "pass (spills here)"
+        ],
+        "readout": "Level 0 m · 1 lake"
+      }
+    }
+  },
+  "visual": {
+    "routes": [
+      "/",
+      "/404.html",
+      "/about/",
+      "/cv/",
+      "/garden/",
+      "/research/",
+      "/research/number-theory/",
+      "/research/spectral-fractals/",
+      "/research/water-quality/",
+      "/rising-water/"
+    ],
+    "viewports": [
+      [
+        375,
+        812
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        1280,
+        800
+      ]
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "count": 60,
+    "horizontalOverflow": [],
+    "pageErrors": 0,
+    "thirdPartyRequests": 0,
+    "representativeWebP": {
+      "home-explorer.webp": [
+        1310,
+        649
+      ],
+      "research-garden.webp": [
+        1290,
+        649
+      ]
+    }
+  }
+}
