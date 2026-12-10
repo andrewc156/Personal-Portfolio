@@ -1,6 +1,8 @@
 # Handoff
 
-**Last updated:** 2026-12-09 03:44 EST, Codex (Control)
+**Last updated:** 2026-12-09 23:26 EST, Codex (Control)
+
+[Issue #35](https://github.com/andrewc156/Personal-Portfolio/issues/35) on `fix/issue-35-barcode-stability` from `b804999` passed [independent verification](checks/Issue35/attempt-1.md). The explorer and §6.6 now include the equality case. The checker reproduced the length-2 bar disappearing at ε = 1 and verified the production copy in Chromium. All 927 unit tests passed. PR #77 includes verified main commit `25f6bee` and awaits hosted checks.
 
 [Issue #44](https://github.com/andrewc156/Personal-Portfolio/issues/44) is ready for manual review on `fix/issue-44-research-topics` from `454d738`. The [builder](builds/Issue44/attempt-1.md) completed the taxonomy fix and tests. The [checker](checks/Issue44/attempt-1.md) verified a fourth topic with zero then one tagged item on production output, validated the unknown-tag diagnostic, and passed the baseline and fixture checks.
 
@@ -202,9 +204,9 @@ GitHub Issues #7–#15 track the open items below (2026-11-26): #7 F28 iPhone pa
 
 ## Next 3 actions
 
-1. Wait for both hosted checks on PR #76.
-2. Merge #76 once both checks pass.
-3. Verify GitHub CI and Workers Builds on the final main merge commit.
+1. Wait for both hosted checks on PR #77.
+2. Merge #77 after both checks pass.
+3. Verify GitHub CI and Workers Builds on the resulting main commit.
 
 ## WIP branch
 
