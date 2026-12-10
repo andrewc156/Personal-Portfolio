@@ -127,8 +127,10 @@ async function measure(browser, route, width, height, theme) {
     // Honor existing hydration signals when present. A static replacement needs none.
     await page.waitForFunction(() => {
       const explorer = document.querySelector('[data-explorer][data-ready]');
-      const mode = document.querySelector('#hero-mode');
-      return (!explorer || explorer.dataset.ready === 'true') && (!mode || !mode.disabled);
+      const hero = document.querySelector('[data-hero]');
+      const legacyMode = document.querySelector('#hero-mode');
+      const heroReady = !hero || (legacyMode ? !legacyMode.disabled : hero.hasAttribute('data-hero-ready'));
+      return (!explorer || explorer.dataset.ready === 'true') && heroReady;
     }, null, { timeout: 15000 });
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready.then(() => true));

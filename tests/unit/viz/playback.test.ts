@@ -1,53 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PlaybackIntent, progressMilestone } from '../../../src/lib/viz/hero/playback.ts';
-
-/** F26 QA-04/QA-05: the manual-pause state machine shared across hero modes. */
-describe('PlaybackIntent', () => {
-  it('autoplays by default, never under reduced motion', () => {
-    const p = new PlaybackIntent();
-    expect(p.userPaused).toBe(false);
-    expect(p.shouldAutoplay(false)).toBe(true);
-    expect(p.shouldAutoplay(true)).toBe(false);
-  });
-
-  it('a manual pause persists until the user plays again', () => {
-    const p = new PlaybackIntent();
-    p.on('user-pause');
-    expect(p.shouldAutoplay(false)).toBe(false);
-    // Mode switches don't touch the flag; several in a row stay paused.
-    expect(p.shouldAutoplay(false)).toBe(false);
-    p.on('user-play');
-    expect(p.userPaused).toBe(false);
-    expect(p.shouldAutoplay(false)).toBe(true);
-  });
-
-  it('reaching the end is not a manual pause', () => {
-    const p = new PlaybackIntent();
-    p.on('ended');
-    expect(p.userPaused).toBe(false);
-    expect(p.shouldAutoplay(false)).toBe(true);
-    // …and doesn't clear one either.
-    p.on('user-pause');
-    p.on('ended');
-    expect(p.userPaused).toBe(true);
-  });
-
-  it('a system reduced-motion pause is not a manual pause', () => {
-    const p = new PlaybackIntent();
-    p.on('system-pause');
-    expect(p.userPaused).toBe(false);
-    expect(p.shouldAutoplay(true)).toBe(false);
-    expect(p.shouldAutoplay(false)).toBe(true);
-  });
-
-  it('replay (user-play after the end) clears an earlier pause', () => {
-    const p = new PlaybackIntent();
-    p.on('user-pause');
-    p.on('ended');
-    p.on('user-play');
-    expect(p.shouldAutoplay(false)).toBe(true);
-  });
-});
+import { progressMilestone } from '../../../src/lib/viz/hero/playback.ts';
 
 describe('progressMilestone', () => {
   it('returns quarters 0…4 and clamps', () => {

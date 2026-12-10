@@ -45,6 +45,12 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
     margin-bottom: var(--space-2);
   }
 
+  @media (max-width: 41.999rem) {
+    .research-card__thumb {
+      max-width: 12rem;
+    }
+  }
+
   .research-card__title {
     font-size: clamp(var(--fs-h3), 1.04rem + 0.45vw, 1.4375rem);
     margin: 0;

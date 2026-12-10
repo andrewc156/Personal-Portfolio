@@ -1,6 +1,5 @@
 ---
 /** Home: Contact (spec §4.3 item 7). Only links that exist; hidden when there are none. */
-import ContactLinks from '../content/ContactLinks.astro';
 import { contactLinks } from '../content/contact';
 import { getCopy } from '../content/work';
 
@@ -21,7 +20,13 @@ const lead = await getCopy('contact');
         </h2>
         {lead.text && <p data-confirmed={String(lead.confirmed)}>{lead.text}</p>}
       </div>
-      <ContactLinks links={links} directory />
+      <ul class="contact-shortcuts" role="list">
+        {links.map((link) => (
+          <li>
+            <a href={link.href}>{link.label === 'Email' ? link.text : link.label}</a>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 )}
@@ -30,6 +35,23 @@ const lead = await getCopy('contact');
   .home-contact > .container {
     display: grid;
     gap: var(--space-5);
+  }
+
+  .contact-shortcuts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact-shortcuts a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
   }
 
   .contact-intro p {

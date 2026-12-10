@@ -1,5 +1,5 @@
 ---
-/** Home: Recent work (spec §4.3 item 3). Latest five items in citation style. */
+/** Home: Recent work (spec §4.3 item 3). Latest four items in citation style. */
 import Citation from '../content/Citation.astro';
 import { getWork } from '../content/work';
 import '../content/content.css';
@@ -9,7 +9,7 @@ interface Props {
   id: string;
 }
 const { id } = Astro.props;
-const items = (await getWork()).slice(0, 5);
+const items = (await getWork()).slice(0, 4);
 ---
 
 <section id={id} class="section home-section home-section--split" aria-labelledby={`${id}-title`}>
@@ -21,7 +21,7 @@ const items = (await getWork()).slice(0, 5);
       {items.length > 0 && (
         <ul class="citation-list" data-recent-work>
           {items.map((item) => (
-            <li data-scroll-reveal="citation">
+            <li>
               <Citation item={item} showType />
             </li>
           ))}
@@ -37,17 +37,6 @@ const items = (await getWork()).slice(0, 5);
 </section>
 
 <style>
-  @media screen and (min-width: 64rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
-    .section-title {
-      position: sticky;
-      inset-block-start: var(--space-5);
-    }
-
-    :global(:root:is([data-settings-open], [data-settings-exiting])) .section-title {
-      inset-block-start: calc(var(--space-5) + var(--shell-header-h, var(--header-h)));
-    }
-  }
-
   .citation-list {
     gap: 0;
     margin-block-end: var(--space-3);

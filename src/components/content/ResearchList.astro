@@ -1,0 +1,41 @@
+---
+import { getResearch } from './work';
+import ResearchCard from './ResearchCard.astro';
+
+interface Props {
+  headingLevel: 2 | 3;
+}
+const { headingLevel } = Astro.props;
+const areas = await getResearch();
+---
+
+<ul class="research-list">
+  {areas.map((area) => (
+    <li>
+      <ResearchCard area={area} headingLevel={headingLevel} />
+    </li>
+  ))}
+</ul>
+
+<style>
+  .research-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+
+  .research-list > li {
+    display: flex;
+    min-width: 0;
+  }
+
+  @media (min-width: 42rem) {
+    .research-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

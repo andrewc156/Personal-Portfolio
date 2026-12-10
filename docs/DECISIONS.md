@@ -194,3 +194,9 @@ The hero caption becomes "Water rises over a random landscape. Lakes form in the
 - Plot final persistence coordinates with a distinct mark for a live water level. A remembered pre-spill footprint uses the last scalar sublevel before the spill elevation. Preserve the same filtration, measured cells, units and infinite component.
 - Fold the full ranked table and supporting technical detail with native HTML. Keep the study rectangle, limits of the surface model, construction of the two rasters, source downloads and required Copernicus notice available without JavaScript.
 - Describe the southwest tile naming convention and the northwest affine origin separately. Preserve the seven data product hashes and their recorded generator revisions.
+
+97. Homepage and editorial minimization (2026-12-10).
+- Andrew selected four primary links and shorter Mission, About and Open science sections. Research, Garden, Rising water and CV occupy the header. About is in the footer. Existing routes, fragments, contact links and academic records stay accessible.
+- Rising water is the sole home animation. Retire S1 and the Animation selector, which supersedes F10 and F14. Keep the lake barcode, persistence diagram, islands barcode, seed, playback, thresholds, pacing, palette and all four settings groups. Both the header and the playback row open the same sheet.
+- Retire F30 entrances and the Recent work pin. Preserve the WebKit reload/history correction, manual input feedback, the drawer interaction and reduced-motion behavior.
+- Show four recent citations on home, use one research list and keep the complete Garden, CV and topic pages. Formulae, data products, citations and the approved F11b islands explanation stay intact.

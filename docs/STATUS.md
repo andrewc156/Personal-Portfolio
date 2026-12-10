@@ -2,6 +2,7 @@
 
 | Feature | Owner | State | Attempt | Last report | Notes |
 |---|---|---|---|---|---|
+| Portfolio minimization | viz-builder, site-builder | done | 1 | [Whole-site verification](checks/PortfolioMinimization/attempt-1.md) | Four primary links, one home generator and all routes preserved. |
 | Colorado explorer accuracy and shorter reading view | viz-builder, data-engineer | done | 1 | [Independent verification](checks/ColoradoClarity/attempt-1.md) | 600 published intervals matched. Keyboard, no-JS and all six visual cases verified. |
 | Issue #45 draft visibility | site-builder | done | 1 | docs/checks/Issue45/attempt-1.md | PASS. Removing the filter fails all four route checks. |
 | Phase 0 Setup | control | done | 1 | — | Toolchain, scaffold, agents, configs, venv |

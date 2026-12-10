@@ -46,8 +46,7 @@ for (const path of ['/', '/cv/']) {
 }
 
 test('reload keeps the hero visible after scrolling back from Mission', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation').getByRole('link', { name: 'Mission' }).click();
+  await page.goto('/#mission');
   await expectAnchorAtTop(page, '#mission');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expectTopAfterReload(page);

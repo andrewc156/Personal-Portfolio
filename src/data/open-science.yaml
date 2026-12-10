@@ -1,8 +1,4 @@
-# Repositories shown in the home "Open science" section. Links render only when a URL is set.
-# The site's public repository (DECISIONS #68), plus its data pipeline and persistence engine.
-- id: site-source
-  label: Source for this site
-  url: https://github.com/andrewc156/Personal-Portfolio
+# Explorer source directories. The site repository is set in profile.yaml.
 - id: data-pipeline
   label: Data pipeline
   url: https://github.com/andrewc156/Personal-Portfolio/tree/main/pipeline

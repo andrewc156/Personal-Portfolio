@@ -185,7 +185,8 @@ export function diagramBox(
   L: StripLayout,
   out: [number, number, number],
 ): [number, number, number] {
-  const size = L.bottom - L.top;
+  // Reserve the legend column at narrow widths, too.
+  const size = Math.max(1, Math.min(L.bottom - L.top, L.right - L.left - 150 * L.dpr));
   out[0] = L.left + 44 * L.dpr;
   out[1] = L.top;
   out[2] = size;
@@ -195,11 +196,20 @@ export function diagramBox(
 const box: [number, number, number] = [0, 0, 0];
 const pt: [number, number] = [0, 0];
 
-/**
- * Where a bar's point sits in the diagram at `level`: x = birth, y = death once the lake has
- * died; while alive it rides at y = level (drawn hollow). The essential bar sits on the ∞ line.
- * Returns false before birth.
- */
+/** Vertical coordinate of an elevation, with a separate infinity line. */
+function diagramY(
+  elevation: number,
+  minH: number,
+  maxH: number,
+  L: StripLayout,
+  size: number,
+): number {
+  if (elevation === Infinity) return L.top;
+  const inf = 7 * L.dpr;
+  return L.top + inf + (1 - (elevation - minH) / (maxH - minH || 1)) * (size - inf);
+}
+
+/** Exact (birth, death) endpoint of a born lake; the essential class lies on the ∞ line. */
 export function diagramPoint(
   bar: BarInterval,
   level: number,
@@ -210,13 +220,9 @@ export function diagramPoint(
 ): boolean {
   if (level < bar.birth) return false;
   diagramBox(L, box);
-  const [bx, by, size] = box;
-  const inf = 7 * L.dpr; // the ∞ line sits just above the top of the square
-  const span = maxH - minH || 1;
-  const sx = (v: number) => bx + ((v - minH) / span) * (size - inf);
-  const sy = (v: number) => by + inf + (1 - (v - minH) / span) * (size - inf);
-  out[0] = sx(bar.birth);
-  out[1] = Number.isFinite(bar.death) ? sy(Math.min(bar.death, level)) : by;
+  const [bx, , size] = box;
+  out[0] = bx + ((bar.birth - minH) / (maxH - minH || 1)) * (size - 7 * L.dpr);
+  out[1] = diagramY(bar.death, minH, maxH, L, size);
   return true;
 }
 
@@ -246,8 +252,7 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
   ctx.moveTo(bx, by);
   ctx.lineTo(bx + size - inf, by);
   ctx.stroke();
-  const span = maxH - minH || 1;
-  const yl = by + inf + (1 - (Math.min(maxH, level) - minH) / span) * (size - inf);
+  const yl = diagramY(level, minH, maxH, L, size);
   ctx.strokeStyle = colors.level;
   ctx.beginPath();
   ctx.moveTo(bx, yl);
@@ -269,37 +274,34 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
     if (!diagramPoint(b, level, minH, maxH, L, pt)) continue;
     ctx.beginPath();
     ctx.arc(pt[0], pt[1], k === s.highlight ? r * 1.8 : r, 0, Math.PI * 2);
-    if (isAlive(b, level) && Number.isFinite(b.death)) {
-      ctx.strokeStyle = fills[k];
-      ctx.lineWidth = 1.4 * L.dpr;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = fills[k];
-      ctx.fill();
-    }
+    ctx.fillStyle = fills[k];
+    ctx.fill();
     if (k === s.highlight) {
       ctx.strokeStyle = colors.highlight;
       ctx.lineWidth = 1.5 * L.dpr;
+      const half = r * 2.5;
+      ctx.strokeRect(pt[0] - half, pt[1] - half, 2 * half, 2 * half);
+    }
+    if (isAlive(b, level) && Number.isFinite(b.death)) {
+      ctx.strokeStyle = fills[k];
+      ctx.lineWidth = 1.4 * L.dpr;
       ctx.beginPath();
-      ctx.arc(pt[0], pt[1], r * 2.6, 0, Math.PI * 2);
+      ctx.arc(pt[0], yl, r, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
-  // Legend to the right of the square.
-  const tx = bx + size + 14 * L.dpr;
-  if (tx < L.right - 80 * L.dpr) {
-    ctx.fillStyle = colors.text;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText('One point per lake.', tx, by + 4 * L.dpr);
-    ctx.fillText('Height above the diagonal', tx, by + 22 * L.dpr);
-    ctx.fillText('is persistence.', tx, by + 38 * L.dpr);
-    ctx.fillText('Level', tx, by + 60 * L.dpr);
-    ctx.fillText(s.levelText, tx + 44 * L.dpr, by + 60 * L.dpr);
-  }
+  const tx = bx + size + 10 * L.dpr;
+  ctx.fillStyle = colors.text;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText('Dot = death', tx, by + 4 * L.dpr);
+  ctx.fillText('Ring = level', tx, by + 21 * L.dpr);
+  ctx.fillText('∞ = never dies', tx, by + 38 * L.dpr);
+  ctx.fillStyle = colors.level;
+  ctx.fillText(s.levelText, tx, by + 59 * L.dpr);
 }
 
-/** Row index of the diagram point nearest (x, y) within `radius` device px, or −1. */
+/** Nearest exact endpoint or live progress ring within `radius` device px, or −1. */
 export function diagramHit(
   x: number,
   y: number,
@@ -312,9 +314,15 @@ export function diagramHit(
 ): number {
   let best = -1;
   let bestD = radius * radius;
+  const liveY = diagramY(level, minH, maxH, L, diagramBox(L, box)[2]);
   for (let k = 0; k < rows.length; k++) {
-    if (!diagramPoint(rows[k], level, minH, maxH, L, pt)) continue;
-    const d = (pt[0] - x) ** 2 + (pt[1] - y) ** 2;
+    const bar = rows[k];
+    if (!diagramPoint(bar, level, minH, maxH, L, pt)) continue;
+    const dx2 = (pt[0] - x) ** 2;
+    let d = dx2 + (pt[1] - y) ** 2;
+    if (isAlive(bar, level) && Number.isFinite(bar.death)) {
+      d = Math.min(d, dx2 + (liveY - y) ** 2);
+    }
     if (d <= bestD) {
       bestD = d;
       best = k;

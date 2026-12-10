@@ -43,7 +43,7 @@ const description = typeList
   <div class="container garden" data-garden>
     <header class="garden__head">
       <h1>Garden</h1>
-      <p class="garden__lede">Here's some of my work. {lede}</p>
+      <p class="garden__lede">{lede}</p>
     </header>
 
     <nav class="garden-filters" aria-label="Filter work">
@@ -158,6 +158,10 @@ const description = typeList
 
   .garden__lede {
     color: var(--color-text-muted);
+  }
+
+  :global(html:not(.js)) .garden-filters {
+    display: none;
   }
 
   .garden-filters {

@@ -5,7 +5,6 @@ import ContactLinks from '../../components/content/ContactLinks.astro';
 import { contactLinks } from '../../components/content/contact';
 import { getCopy } from '../../components/content/work';
 import { displayName } from '../../components/site/profile';
-import { withBase } from '../../lib/url';
 
 const bio = await getCopy('about_bio');
 const links = contactLinks();
@@ -19,10 +18,6 @@ const links = contactLinks();
         {bio.text}
       </p>
     )}
-    <p>
-      You can also browse my <a href={withBase('/#research')}>research areas</a>, selected work in
-      the <a href={withBase('/garden/')}>Garden</a>, or my <a href={withBase('/cv/')}>CV</a>.
-    </p>
     {links.length > 0 && (
       <section class="about__contact" aria-labelledby="about-contact">
         <h2 id="about-contact">Contact</h2>

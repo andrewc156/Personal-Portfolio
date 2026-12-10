@@ -4,15 +4,17 @@
 
 ## Portfolio audit and minimization
 
-Andrew approved implementation and manual-review PRs, selected four primary links and asked for shorter Mission, About, and Open science copy. Each integration branch began at main `c378e8c`. The existing local issue-fix checkout has unrelated work and is separate.
+Andrew approved four primary links, shorter Mission, About and Open science sections, and stacked PRs for manual review. Both branches began at `c378e8c`. The original local issue-fix checkout retains its pre-existing work.
 
-| Feature | State | Last verdict | Branch |
+| Feature | State | Independent evidence | Branch |
 | --- | --- | --- | --- |
-| Portfolio audit | Four specialists and one archive reader completed the read-only review | Baseline static gates passed | [Audit blueprint](checks/PortfolioAudit/blueprint.md) |
-| Colorado explorer precision, disclosures and tile wording | Verified for manual review | [PASS](checks/ColoradoClarity/attempt-1.md) | `feature/colorado-explorer-clarity` |
-| Rising water only and site minimization | Hero and site owners implementing, site and hero-math build reports available | Pending independent verification | `feature/portfolio-minimization` |
+| Full-site audit | Complete | [Blueprint and measured savings](checks/PortfolioAudit/blueprint.md) · [Baseline](checks/PortfolioBaseline/attempt-1.md) | Original main at `c378e8c` |
+| Colorado explorer | [PR #78](https://github.com/andrewc156/Personal-Portfolio/pull/78), both hosted checks passed | [PASS](checks/ColoradoClarity/attempt-1.md) | `feature/colorado-explorer-clarity` at `252dadb` |
+| Rising water only and site minimization | [PR #79](https://github.com/andrewc156/Personal-Portfolio/pull/79), stacked on #78 | [PASS](checks/PortfolioMinimization/attempt-1.md) · [Measurements](checks/PortfolioMinimization/attempt-1/metrics.json) | `feature/portfolio-minimization`, verified implementation `e3a27f3` |
 
-Colorado changes are confined to the explorer, dataset documentation and targeted tests. The minimization branch owns hero and site presentation. The TDA engine, source elevation products and approved islands copy are protected. The clean-main [comparison baseline](checks/PortfolioBaseline/attempt-1.md) is complete. The Colorado checker released port 4321 after passing all 121 selected browser tests, 966 unit tests and 622 Python tests, and reproduced all 600 exported intervals. The checker also found dense-row and infinity-glyph hit targets. The viz owner corrected them and the checker reproduced the fix before the browser gates. Control will publish the checked Colorado branch for manual review, integrate that commit into the minimization branch and run the whole-site checker there. The outstanding physical-device matrix and safe-area decision stay with issues #12 and #8.
+Control and the builders completed the explorer, hero, data and editorial changes. The final checker passed the full verification command, both Worker runs and the visual review on all ten routes. The first run found a stale Garden assertion and a pre-birth lake marker. The corrected build passed the updated text and canvas regressions. All 600 published intervals and seven product hashes matched. The final homepage is 16–21% shorter and the explorer 60–70% shorter across the measured widths.
+
+Review the Colorado PR first, then the [minimization PR](https://github.com/andrewc156/Personal-Portfolio/pull/79). Both are for Andrew to merge manually. Physical-device coverage and the safe-area choice remain separate in issues #12 and #8.
 
 ## Previous handoff
 

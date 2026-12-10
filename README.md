@@ -2,10 +2,10 @@
 
 Source for [andrewchincea.com](https://andrewchincea.com), the academic site of Andrew Chincea, an undergraduate at Kennesaw State University studying mathematics (statistics concentration) and data science and analytics.
 
-The site is static. Its centerpiece is **Rising water**, an interactive explanation of 0-dimensional persistent homology (the sublevel-set filtration), shown as water rising over terrain with a live barcode:
+The site is static. Its centerpiece is **Rising water**. Its lake barcode and persistence diagram track connected components as water rises. A finite bar runs from a lake’s birth elevation to the elevation where it merges into an older lake. The lowest lake survives every merger. This is zero-dimensional persistent homology (H0).
 
-- on the home page, over generated terrain, alongside the other hero animations;
-- on [`/rising-water/`](https://andrewchincea.com/rising-water/), over a real elevation model of the Colorado River Basin study area (Copernicus DEM GLO-90).
+- The homepage uses generated terrain and also offers an islands barcode (H1).
+- The [Colorado explorer](https://andrewchincea.com/rising-water/) uses Copernicus DEM GLO-90 elevation data for the rectangular RiverNets study area.
 
 ## Pages
 
@@ -14,7 +14,7 @@ The site is static. Its centerpiece is **Rising water**, an interactive explanat
 | `/` | Hero animation, mission, recent work, research areas, open science, teaching, contact |
 | `/research/` and `/research/<slug>/` | Research areas |
 | `/garden/` | Filterable list of all work (papers, posters, talks, projects) |
-| `/rising-water/` | Persistent-homology explorer on Colorado River Basin elevation data |
+| `/rising-water/` | Persistent-homology explorer on the rectangular RiverNets study area |
 | `/cv/` | CV (printable) |
 | `/about/` | About |
 
@@ -83,7 +83,7 @@ src/
   content/        research areas and work items (YAML)
   data/           profile, CV, copy, teaching, open science (YAML)
   lib/tda/        persistent homology (H0/H1, flooding)
-  lib/viz/        hero modes and the explorer renderer
+  lib/viz/        Rising water hero and Colorado explorer renderers
 pipeline/         Python pipeline for the Colorado elevation data
 public/data/      generated data served to the explorer
 worker/           Cloudflare Worker: http/www redirects, headers on every response

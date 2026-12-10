@@ -19,10 +19,7 @@ export interface NavItem {
 export function navItems(pathname: string): readonly NavItem[] {
   const sectionPage = stripBase(pathname) === '/' ? '' : withBase('/');
   return [
-    { label: 'Mission', href: `${sectionPage}#${SECTION_IDS.mission}` },
-    { label: 'Work', href: `${sectionPage}#${SECTION_IDS.work}` },
     { label: 'Research', href: `${sectionPage}#${SECTION_IDS.research}` },
-    { label: 'Open science', href: `${sectionPage}#${SECTION_IDS.openScience}` },
     { label: 'Garden', href: withBase('/garden/') },
     { label: 'Rising water', href: withBase('/rising-water/') },
     { label: 'CV', href: withBase('/cv/') },

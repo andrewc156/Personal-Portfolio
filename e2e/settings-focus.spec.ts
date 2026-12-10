@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
-const risingControls = [
+const controls = [
   '[data-settings-close]',
   '#hero-seed',
   '[data-hero-new]',
@@ -23,24 +23,9 @@ const risingControls = [
   'button[type="reset"]',
 ];
 
-const collatzControls = [
-  '[data-settings-close]',
-  '#hero-seed',
-  '[data-hero-new]',
-  '[data-hero-play]',
-  '#hero-speed',
-  '#hero-collatz-steps',
-  '#hero-palette',
-  'button[type="reset"]',
-];
-
-for (const { opener, mode, controls } of [
-  { opener: 'Art settings', mode: 'rising', controls: risingControls },
-  { opener: 'Animation settings', mode: 'collatz', controls: collatzControls },
-]) {
+for (const opener of ['Art settings', 'Animation settings']) {
   test(`modal Settings tab order wraps in both directions from ${opener}`, async ({ page }) => {
-    await page.goto(`/?mode=${mode}`);
-    await expect(page.locator('#hero-mode')).toBeEnabled();
+    await page.goto('/');
     const button = page.getByRole('button', { name: opener, exact: true });
     const panel = page.getByRole('dialog', { name: 'Art settings' });
     await expect(button).toBeEnabled();

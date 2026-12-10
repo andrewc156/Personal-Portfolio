@@ -1,70 +1,19 @@
 ---
 /** Index of research areas; each card links to its topic page. */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ResearchCard from '../../components/content/ResearchCard.astro';
-import { getResearch } from '../../components/content/work';
+import ResearchList from '../../components/content/ResearchList.astro';
 import { displayName } from '../../components/site/profile';
-
-const areas = await getResearch();
 ---
 
 <BaseLayout title="Research" description={`${displayName}'s research areas.`}>
   <div class="container research-index">
     <h1>Research</h1>
-    <ul class="research-index__grid">
-      {areas.map((area) => (
-        <li data-scroll-reveal="card">
-          <ResearchCard area={area} headingLevel={2} />
-        </li>
-      ))}
-    </ul>
+    <ResearchList headingLevel={2} />
   </div>
 </BaseLayout>
 
 <style>
   .research-index {
     padding-block: var(--space-7) var(--space-8);
-  }
-
-  .research-index__grid {
-    container-type: inline-size;
-    display: grid;
-    gap: var(--space-6);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    max-width: none;
-  }
-
-  /* Match the auto-fill grid: 15rem per track and 2rem per gap. */
-  @container (32rem <= width < 49rem) {
-    .research-index__grid > :nth-child(2n) {
-      --scroll-reveal-step: 1;
-    }
-  }
-
-  @container (49rem <= width < 66rem) {
-    .research-index__grid > :nth-child(3n + 2) {
-      --scroll-reveal-step: 1;
-    }
-
-    .research-index__grid > :nth-child(3n) {
-      --scroll-reveal-step: 2;
-    }
-  }
-
-  @container (min-width: 66rem) {
-    .research-index__grid > :nth-child(4n + 2) {
-      --scroll-reveal-step: 1;
-    }
-
-    .research-index__grid > :nth-child(4n + 3) {
-      --scroll-reveal-step: 2;
-    }
-
-    .research-index__grid > :nth-child(4n) {
-      --scroll-reveal-step: 3;
-    }
   }
 </style>
