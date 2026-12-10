@@ -2,6 +2,7 @@
 
 | Feature | Owner | State | Attempt | Last report | Notes |
 |---|---|---|---|---|---|
+| Colorado explorer accuracy and shorter reading view | viz-builder, data-engineer | done | 1 | [Independent verification](checks/ColoradoClarity/attempt-1.md) | 600 published intervals matched. Keyboard, no-JS and all six visual cases verified. |
 | Issue #45 draft visibility | site-builder | done | 1 | docs/checks/Issue45/attempt-1.md | PASS. Removing the filter fails all four route checks. |
 | Phase 0 Setup | control | done | 1 | — | Toolchain, scaffold, agents, configs, venv |
 | F1 Site shell | site-builder | done | 2 | docs/checks/F1/attempt-2.md | PASS_WITH_NOTES: a few type/size literals outside tokens.css; 375 header not pinned while sheet open (by design); F8 CSP needs hashes for 2 inline scripts |

@@ -1,0 +1,87 @@
+{
+  "staticDist": [
+    {
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "cls": 0,
+      "total": 780235,
+      "scripts": 27430,
+      "thirdParty": 0
+    },
+    {
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "cls": 0,
+      "total": 780235,
+      "scripts": 27430,
+      "thirdParty": 0
+    },
+    {
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "cls": 0,
+      "total": 780235,
+      "scripts": 27430,
+      "thirdParty": 0
+    }
+  ],
+  "previewPort4321": [
+    {
+      "url": "http://127.0.0.1:4321/rising-water/",
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "cls": 0,
+      "total": 779068,
+      "scripts": 26636,
+      "thirdParty": 0
+    },
+    {
+      "url": "http://127.0.0.1:4321/rising-water/",
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "cls": 0,
+      "total": 779068,
+      "scripts": 26636,
+      "thirdParty": 0
+    },
+    {
+      "url": "http://127.0.0.1:4321/rising-water/",
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "cls": 0,
+      "total": 779068,
+      "scripts": 26636,
+      "thirdParty": 0
+    }
+  ]
+}

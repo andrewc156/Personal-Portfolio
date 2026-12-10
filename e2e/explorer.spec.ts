@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { levelToX, stripLayout } from '../src/lib/viz/explorer/strip';
 
 /** F6 Colorado explorer (spec §6.4, §10/F6). */
 
@@ -27,13 +28,14 @@ const barcode = JSON.parse(readFileSync('public/data/colorado/barcode.json', 'ut
 const NBSP = ' ';
 const plain = (s: string | null) => (s ?? '').replaceAll(NBSP, ' ');
 
-/** Lake 3 of docs/data.md: the third-longest bar in barcode.json (computed, not typed). */
+const finiteByPersistence = barcode.b
+  .map((_, k) => k)
+  .filter((k) => barcode.d[k] !== null)
+  .sort((a, b) => barcode.d[b]! - barcode.b[b] - (barcode.d[a]! - barcode.b[a]));
+
+/** Finite lake of the given rank in the published reference barcode. */
 function rankedFromFile(r: number) {
-  const ks = barcode.b
-    .map((_, k) => k)
-    .filter((k) => barcode.d[k] !== null)
-    .sort((a, b) => barcode.d[b]! - barcode.b[b] - (barcode.d[a]! - barcode.b[a]));
-  const k = ks[r - 1];
+  const k = finiteByPersistence[r - 1];
   return {
     b: barcode.b[k],
     d: barcode.d[k]!,
@@ -68,6 +70,10 @@ async function state(page: Page) {
   });
 }
 
+function lakeTableSummary(page: Page) {
+  return page.locator('#lakes summary');
+}
+
 async function pause(page: Page): Promise<void> {
   await page.evaluate(() =>
     document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!.setPlaying(false),
@@ -95,7 +101,9 @@ test.describe('explorer: load and verification', () => {
       'href',
       'https://github.com/andrewc156/Personal-Portfolio/tree/main/src/lib/tda',
     );
-    await expect(code.getByRole('link', { name: 'Repository', exact: true })).toHaveAttribute(
+    await expect(
+      code.getByRole('link', { name: 'Data pipeline and Python reference', exact: true }),
+    ).toHaveAttribute(
       'href',
       'https://github.com/andrewc156/Personal-Portfolio/tree/main/pipeline',
     );
@@ -288,6 +296,7 @@ test.describe('explorer: corrupted data are rejected', () => {
       await expect(page.locator('#ex-level')).toBeDisabled();
       for (const el of await page.locator('[data-ex-control]').all())
         await expect(el).toBeDisabled();
+      await lakeTableSummary(page).click();
       await expect(
         page.getByRole('button', { name: 'Show lake 1 on the map', exact: true }),
       ).toBeDisabled();
@@ -299,6 +308,7 @@ test.describe('explorer: corrupted data are rejected', () => {
       await expect(page.locator('[data-ex-hover]')).toHaveText('');
       await expect(page.getByText('Point at or tap the map')).toHaveCount(0);
       await expect(page.locator('[data-ex-stage]')).not.toHaveAttribute('tabindex', /.*/);
+      await expect(page.locator('[data-ex-map]')).toHaveAttribute('aria-hidden', 'true');
       expect(
         await page.locator('[data-ex-map]').evaluate((el) => getComputedStyle(el).cursor),
       ).toBe('default');
@@ -327,15 +337,17 @@ test.describe('explorer: interaction', () => {
     page,
   }) => {
     const lake = rankedFromFile(3);
-    const { y } = await page.evaluate((cell) => {
+    const { y, minH, maxH } = await page.evaluate((cell) => {
       const e = document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!;
       const k = e.rows.findIndex((r) => r.birthCell === cell);
-      return { y: e.rowCenterCss(k) };
+      return { y: e.rowCenterCss(k), minH: e.scale.minH, maxH: e.scale.maxH };
     }, lake.bi);
     const strip = page.locator('[data-ex-strip]');
     await strip.scrollIntoViewIfNeeded();
     const box = (await strip.boundingBox())!;
-    await strip.click({ position: { x: box.width / 2, y } });
+    const layout = stripLayout(box.width, box.height, 1);
+    const x = levelToX((lake.b + lake.d) / 2, minH, maxH, layout);
+    await strip.click({ position: { x, y } });
     const s = await state(page);
     expect(s.selected).toBe(String(lake.bi));
     expect(s.level).toBeLessThan(lake.d);
@@ -360,10 +372,11 @@ test.describe('explorer: interaction', () => {
     expect(text).toContain(`persistence ${f(lake.d - lake.b)} m.`);
   });
 
-  test('table buttons do the same as a bar click; the lowest lake never merges', async ({
+  test('table buttons do the same as a bar click; the lowest lake survives every merger', async ({
     page,
   }) => {
     const lake = rankedFromFile(1);
+    await lakeTableSummary(page).click();
     await page.getByRole('button', { name: 'Show lake 1 on the map', exact: true }).click();
     let s = await state(page);
     expect(s.selected).toBe(String(lake.bi));
@@ -372,7 +385,8 @@ test.describe('explorer: interaction', () => {
     await page.getByRole('button', { name: 'Show lowest lake on the map', exact: true }).click();
     s = await state(page);
     expect(s.selected).toBe(String(meta.min.cell));
-    await expect(page.locator('[data-ex-card-text]')).toContainText('never merges');
+    await expect(page.locator('[data-ex-card-text]')).toContainText('survives every merger');
+    await expect(page.locator('[data-ex-card-text]')).toContainText('Its bar is infinite');
     await expect(page.locator('[data-lake-row]')).toHaveCount(21);
   });
 
@@ -394,6 +408,7 @@ test.describe('explorer: interaction', () => {
   });
 
   test('units toggle switches readouts, card and table to feet', async ({ page }) => {
+    await lakeTableSummary(page).click();
     await page.getByRole('button', { name: 'Show lake 3 on the map', exact: true }).click();
     await page.getByRole('button', { name: 'ft', exact: true }).click();
     await expect(page.locator('[data-ro-level]')).toHaveText(/ft$/);
@@ -414,7 +429,9 @@ test.describe('explorer: interaction', () => {
     const strip = page.locator('[data-ex-strip]');
     await expect(strip).toHaveAttribute('aria-label', /^Barcode:/);
     await page.getByRole('button', { name: 'Diagram', exact: true }).click();
-    await expect(strip).toHaveAttribute('aria-label', /^Persistence diagram:/);
+    await expect(strip).toHaveAccessibleName(/filled dot.*birth level across and death level up/i);
+    await expect(strip).toHaveAccessibleName(/hollow rings.*current water level/i);
+    await expect(strip).toHaveAccessibleName(/lowest lake.*infinity line/i);
     await expect(page.getByRole('button', { name: 'Diagram', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -582,6 +599,7 @@ test.describe('explorer: layout and accessibility', () => {
         await page.goto(URL);
         await ready(page);
         await pause(page);
+        await lakeTableSummary(page).click();
         await page.getByRole('button', { name: 'Show lake 3 on the map', exact: true }).click();
         await settled(page);
         const m = await page.evaluate(() => {
@@ -640,7 +658,12 @@ test.describe('explorer: layout and accessibility', () => {
       limitations: string[];
     };
     await page.goto(URL);
+    await expect(page.locator('[data-required-notice]')).toBeVisible();
     await expect(page.locator('[data-required-notice]')).toHaveText(m.licence.requiredNotice);
+    const steps = page.locator('[data-processing]');
+    await expect(steps).toBeHidden();
+    await page.getByText('Grid, processing steps and limitations', { exact: true }).click();
+    await expect(steps).toBeVisible();
     await expect(page.locator('[data-processing] li')).toHaveText(m.processing);
     await expect(page.locator('[data-limitations] li')).toHaveText(m.limitations);
   });
@@ -703,6 +726,7 @@ test.describe('explorer: basin mask', () => {
     await expect(page.locator('#ex-basin-desc')).toContainText(
       'USGS Watershed Boundary Dataset regions 14–15',
     );
+    await lakeTableSummary(page).click();
     await expect(page.locator('[data-basin-col]')).toBeHidden();
 
     await box.focus();
@@ -744,7 +768,7 @@ test.describe('explorer: basin mask', () => {
     expect(probe.alpha[1]).toBeGreaterThan(0); // outside: dimmed / hatched
 
     // Table column and hover note.
-    await expect(page.locator('[data-basin-col]')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Pit in WBD mask' })).toBeVisible();
     const lowest = page.locator(`[data-basin-cell="${meta.min.cell}"]`);
     await expect(lowest).toHaveText(`yes (region${NBSP}15)`);
     const map = page.locator('[data-ex-map]');
@@ -879,6 +903,7 @@ test.describe('explorer: basin mask', () => {
       await expect(box).not.toBeChecked();
       await expect(box).toBeEnabled();
       expect(new globalThis.URL(page.url()).hash).toBe('');
+      await lakeTableSummary(page).click();
       await expect(page.locator('[data-basin-col]')).toBeHidden();
       // The rest of the explorer is untouched.
       expect((await state(page)).match).toBe('true');
@@ -941,6 +966,7 @@ test.describe('explorer: basin mask', () => {
         await ready(page);
         await pause(page);
         await expect.poll(() => basinState(page)).toBe('on');
+        await lakeTableSummary(page).click();
         await page.getByRole('button', { name: 'Show lake 3 on the map', exact: true }).click();
         await settled(page);
         const m = await page.evaluate(() => ({
@@ -961,6 +987,8 @@ test.describe('explorer: basin mask', () => {
     page,
   }) => {
     await page.goto(URL);
+    await page.locator('[data-basin-about] summary').click();
+    await expect(page.locator('[data-basin-credit]')).toBeVisible();
     await expect(page.locator('[data-basin-credit]')).toHaveText(basinInfo.attribution.credit);
     await expect(page.locator('[data-basin-coverage] li')).toHaveText(basinInfo.coverage);
     await expect(page.locator('[data-basin-about]')).toContainText('INEGI');
@@ -1047,8 +1075,9 @@ test.describe('explorer: place labels', () => {
     await expect(root).toHaveAttribute('data-basin', 'on');
 
     const about = page.locator('#place-labels-source');
+    await about.locator('summary').click();
+    await expect(about.locator('[data-place-credit]')).toBeVisible();
     await expect(about.locator('[data-place-credit]')).toContainText('U.S. Geological Survey');
-    await about.getByText(/All \d+ places and coordinates/).click();
     await expect(about.locator('[data-place-list]')).toContainText('Colorado River (mouth)');
     await expect(about.locator('[data-place-list]')).toContainText('Roosevelt Lake');
     await expect(about.getByRole('link', { name: 'USGS FAQ on GNIS coordinates' })).toBeVisible();
@@ -1200,8 +1229,19 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await ready(page);
     await pause(page);
     const lake = rankedFromFile(5);
+    const summary = lakeTableSummary(page);
+    await summary.focus();
+    await page.keyboard.press('Enter');
     const show = page.getByRole('button', { name: 'Show lake 5 on the map', exact: true });
-    await show.focus();
+    // The source link precedes the scrollable table, then the lowest lake and ranks 1 through 5.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'reference barcode', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('region', { name: 'Table of the longest-lived lakes' }),
+    ).toBeFocused();
+    for (let row = 0; row <= 5; row++) await page.keyboard.press('Tab');
+    await expect(show).toBeFocused();
     await page.keyboard.press('Enter');
     expect((await state(page)).selected).toBe(String(lake.bi));
     const stage = page.locator('[data-ex-stage]');
@@ -1268,9 +1308,8 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(hover).toContainText(elevation(await heightAt(page, cell2)));
 
     // Tapping outside the map dismisses it.
-    const h1 = (await page.getByRole('heading', { level: 1, name: meta.label }).boundingBox())!;
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.touchscreen.tap(h1.x + 10, h1.y + h1.height / 2);
+    await page.getByRole('heading', { level: 1, name: meta.label }).tap();
+    await expect(page).toHaveURL(URL);
     await expect(hover).toHaveText(await defaultHint(page));
     await expect(root).toHaveAttribute('data-hover-cell', '');
 
@@ -1431,6 +1470,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
   }) => {
     const ctx = await browser.newContext({
       javaScriptEnabled: false,
+      reducedMotion: 'reduce',
       viewport: { width: 390, height: 844 },
     });
     const page = await ctx.newPage();
@@ -1454,9 +1494,75 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     const stage = page.locator('[data-ex-stage]');
     await expect(stage).not.toHaveAttribute('tabindex', /.*/);
     await expect(stage).not.toHaveAttribute('aria-keyshortcuts', /.*/);
-    // The static relief and the table are there.
-    await expect(page.locator('.ex-map__shade')).toBeVisible();
-    await expect(page.locator('[data-lake-row]')).toHaveCount(21);
+    await expect(
+      page.getByRole('img', { name: `Shaded relief of the ${meta.label}.` }),
+    ).toBeVisible();
+    await expect(page.locator('[data-ex-map]')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.getByRole('img', { name: /Water at or below/ })).toHaveCount(0);
+
+    // The fragment leads to a native disclosure. Every row is in the HTML before it opens.
+    await note.getByRole('link', { name: 'Longest-lived lakes' }).click();
+    await expect(page).toHaveURL(/#lakes$/);
+    const summary = lakeTableSummary(page);
+    const table = page.locator('#lakes table');
+    await expect(table).toBeHidden();
+    const rows = table.locator('[data-lake-row]');
+    const rankedCells = finiteByPersistence.slice(0, 20).map((k) => barcode.bi[k]);
+    expect(
+      await rows.evaluateAll((entries) =>
+        entries.map((row) => Number(row.getAttribute('data-lake-row'))),
+      ),
+    ).toEqual([meta.min.cell, ...rankedCells]);
+    const edgeCount = rankedCells.slice(0, 10).filter((cell) => {
+      const col = cell % meta.width;
+      const row = Math.floor(cell / meta.width);
+      return col === 0 || col === meta.width - 1 || row === 0 || row === meta.height - 1;
+    }).length;
+    await expect(page.locator('#lakes > p')).toContainText(
+      `${edgeCount} of the 10 longest finite bars`,
+    );
+    await summary.focus();
+    await page.keyboard.press('Space');
+    await expect(table).toBeVisible();
+    await expect(rows.last()).toBeVisible();
+    await expect(rows.first()).toContainText('infinite');
+    await expect(table.getByRole('button', { name: /Show/ })).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(table).toBeHidden();
+
+    await page.goto(URL + '#how-to-read');
+    const guide = page.locator('#how-to-read');
+    await expect(guide.locator('h2')).toBeInViewport();
+    await expect(guide.locator('ul')).toBeHidden();
+    await guide.locator('summary').press('Enter');
+    await expect(guide.getByText(/Only bars of length at most 2ε/)).toBeVisible();
+    await expect(guide.getByText(/each filled dot/)).toBeVisible();
+
+    await page.goto(URL + '#about-data');
+    const about = page.locator('#about-data');
+    await expect(about.locator('h2')).toBeInViewport();
+    await expect(about.getByText(/digital surface model includes/)).toBeVisible();
+    await expect(about.getByText(/shaded relief uses block means/)).toBeVisible();
+    await expect(about.getByText(/retain low samples/)).toBeVisible();
+    const coverage = about.locator('p').filter({ hasText: 'use the full RiverNets rectangle' });
+    await expect(coverage).toBeVisible();
+    await expect(coverage).toContainText('USGS Watershed Boundary Dataset regions 14–15');
+    await expect(coverage).toContainText('Sonora subregion and the Great Divide Closed Basin');
+    await expect(coverage).toContainText('neither of which drains to the Colorado River');
+    await expect(coverage).toContainText('extends into Mexico but leaves a gap');
+    await expect(about.locator('[data-required-notice]')).toBeVisible();
+    await about.getByText('Grid, processing steps and limitations', { exact: true }).press('Enter');
+    await expect(about.locator('[data-limitations] li').last()).toBeVisible();
+
+    await page.goto(URL + '#place-labels-source');
+    const places = page.locator('#place-labels-source');
+    await expect(places.locator('summary')).toBeInViewport();
+    await places.locator('summary').press('Enter');
+    await expect(places.locator('[data-place-credit]')).toBeVisible();
+
+    await page.goto(URL + '#code');
+    await expect(page.locator('#code h2')).toBeInViewport();
+    await expect(page.getByRole('link', { name: 'Persistence engine source' })).toBeVisible();
     await ctx.close();
   });
 
@@ -1465,6 +1571,8 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await ready(page);
     await expect(page.locator('.ex-noscript')).toHaveCount(0);
     await expect(page.locator('[data-ex-stage]')).toHaveAttribute('tabindex', '0');
+    await expect(page.locator('[data-ex-map]')).toHaveRole('img');
+    await expect(page.locator('[data-ex-map]')).not.toHaveAttribute('aria-hidden', 'true');
   });
 
   // F28c plan 09 (DECISIONS #91): iOS Safari zooms into fields under 16 px on focus. Touch

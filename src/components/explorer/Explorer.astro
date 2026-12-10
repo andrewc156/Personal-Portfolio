@@ -11,7 +11,7 @@ import { IDENTITY, NEUTRAL_WATER } from '../../lib/viz/explorer/palette';
 import type { BasinMaskFile, ColoradoMeta } from '../../lib/viz/explorer/types';
 import { regionsLabel } from '../../lib/viz/explorer/basin';
 import type { PlaceLabelsFile } from '../../lib/viz/explorer/labels';
-import { length } from '../../lib/viz/explorer/text';
+import { length, stripLabel } from '../../lib/viz/explorer/text';
 import { withBase } from '../../lib/url';
 import PlaceLabels from './PlaceLabels.astro';
 
@@ -85,6 +85,7 @@ const inlineCss =
           class="ex-map__water"
           data-ex-map
           role="img"
+          aria-hidden="true"
           aria-label="Water at or below the current level, drawn over the shaded relief. Lakes appear in valleys and merge as the water spills over passes. Use the readouts, the info card and the Longest-lived lakes table for the numbers."
         ></canvas>
         {places && <PlaceLabels places={places} geo={geo} />}
@@ -99,8 +100,8 @@ const inlineCss =
           <span class="ex-swatch" data-sw={k} />
         ))}
       </span>
-      The lowest lake and the 11 longest-lived lakes each have their own colour and a label at their
-      pit (“lowest”, 1–11).
+      The lowest lake and the {IDENTITY.light.length - 1} longest-lived finite lakes have individual
+      colours and labels at their pits.
       <span class="ex-swatch ex-swatch--neutral" aria-hidden="true" data-sw="neutral"></span> All
       other lakes share one colour.
     </p>
@@ -111,18 +112,17 @@ const inlineCss =
       <div class="ex-noscript">
         <p>
           <strong>The interactive map and barcode need JavaScript, which is turned off.</strong> The
-          shaded relief shows the study area without water. The numbers are still on this page:
+          shaded relief shows the study area. The lake table gives birth and spill elevations.
         </p>
         <ul>
           <li>
-            <a href="#lakes">Longest-lived lakes</a>: where each of the lowest lake and the 20
-            longest-lived lakes is born and spills, from <code>barcode.json</code>.
+            <a href="#lakes">Longest-lived lakes</a>
           </li>
           <li>
             <a href="#how-to-read">How to read the barcode</a>
           </li>
           <li>
-            <a href="#about-data">About the data</a>: sources, processing and limitations.
+            <a href="#about-data">About the data</a>
           </li>
         </ul>
       </div>
@@ -158,7 +158,7 @@ const inlineCss =
         class="ex-strip__canvas"
         data-ex-strip
         role="img"
-        aria-label="Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake’s bar never ends."
+        aria-label={stripLabel('barcode')}
       ></canvas>
     </div>
 
@@ -331,9 +331,8 @@ const inlineCss =
             <label for="ex-basin">Basin mask</label>
           </div>
           <p id="ex-basin-desc" class="ex-overlay__desc">
-            {basinLabel} ({basinNames}). Off by default. It hatches the map outside the basin and
-            marks each lake in the table below; the lakes and the barcode are still computed on the
-            whole rectangle.
+            Hatching marks cells outside {basinLabel} ({basinNames}). The lakes, rankings and
+            barcode use the full rectangle. <a href="#about-data">Regional coverage and gaps</a>.
           </p>
           <p class="ex-overlay__status" data-ex-basin-status data-kind="idle" role="status" />
         </div>
@@ -352,8 +351,8 @@ const inlineCss =
             <label for="ex-places">Place labels</label>
           </div>
           <p id="ex-places-desc" class="ex-overlay__desc">
-            Show nearby names from GNIS. When labels would overlap, the map gives priority to
-            selected landmarks. See <a href="#place-labels-source">all places and coordinates</a>.
+            The map shows GNIS names where they fit.{' '}
+            <a href="#place-labels-source">Place names and coordinates</a>.
           </p>
           <p class="ex-overlay__status" data-ex-place-status role="status" />
         </div>

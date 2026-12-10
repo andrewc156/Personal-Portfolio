@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Flood, isEssential } from '../../../../src/lib/tda/index.ts';
+import { computeH0, Flood, isEssential } from '../../../../src/lib/tda/index.ts';
 import {
   basinMask,
   lakeMask,
@@ -14,6 +14,7 @@ import {
 } from '../../../../src/lib/viz/explorer/model.ts';
 import {
   barcodeHit,
+  diagramBox,
   diagramHit,
   diagramPoint,
   drawStrip,
@@ -21,6 +22,7 @@ import {
   niceTicks,
   rowPitch,
   stripLayout,
+  tickLabel,
   type StripCtx,
   type StripState,
 } from '../../../../src/lib/viz/explorer/strip.ts';
@@ -93,17 +95,43 @@ describe('outline and basin', () => {
     for (const bar of index.ranked.slice(0, 15)) {
       flood.advanceTo(nextDown(bar.death));
       const na = lakeMask(flood, bar.birthCell, a);
-      const nb = basinMask(bar.birthCell, res.rank[bar.deathCell], res.rank, W, H, b, queue);
+      const nb = basinMask(bar.birthCell, bar.death, heights, W, H, b, queue);
       expect(nb).toBe(na);
       expect(a).toEqual(b);
     }
+  });
+
+  it('excludes every cell at the spill elevation, including earlier cells on its plateau', () => {
+    const grid = Float32Array.of(1, 3, 3, 0);
+    const { bars, order } = computeH0(grid, 4, 1);
+    const bar = bars.find((b) => !isEssential(b))!;
+    expect(bar.deathCell).toBe(2);
+    const flood = new Flood(grid, 4, 1, { order });
+    flood.advanceTo(nextDown(bar.death));
+    const live = new Uint8Array(4);
+    lakeMask(flood, bar.birthCell, live);
+    expect([...live]).toEqual([1, 0, 0, 0]);
+    flood.advanceTo(bar.death);
+    expect(flood.componentOf(bar.birthCell)).toBe(bar.mergedInto);
+    const remembered = new Uint8Array(4);
+    basinMask(bar.birthCell, bar.death, grid, 4, 1, remembered, new Int32Array(4));
+    expect(remembered).toEqual(live);
   });
 });
 
 /** Records the calls the strip makes. */
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string; alpha: number }[] = [];
-  const arcs: { x: number; y: number; color: string; alpha: number }[] = [];
+  const arcs: {
+    x: number;
+    y: number;
+    r: number;
+    color: string;
+    kind: 'fill' | 'stroke';
+    alpha: number;
+  }[] = [];
+  const labels: { text: string; x: number; y: number; align: CanvasTextAlign }[] = [];
+  let arc: { x: number; y: number; r: number } | null = null;
   const ctx: StripCtx = {
     fillStyle: '',
     strokeStyle: '',
@@ -117,18 +145,33 @@ function recorder() {
       rects.push({ x, y, w, h, fill: String(ctx.fillStyle), alpha: ctx.globalAlpha });
     },
     strokeRect() {},
-    beginPath() {},
+    beginPath() {
+      arc = null;
+    },
     moveTo() {},
     lineTo() {},
-    arc(x, y) {
-      arcs.push({ x, y, color: String(ctx.fillStyle), alpha: ctx.globalAlpha });
+    arc(x, y, r) {
+      arc = { x, y, r };
     },
-    stroke() {},
-    fill() {},
-    fillText() {},
+    stroke() {
+      if (arc)
+        arcs.push({
+          ...arc,
+          color: String(ctx.strokeStyle),
+          kind: 'stroke',
+          alpha: ctx.globalAlpha,
+        });
+    },
+    fill() {
+      if (arc)
+        arcs.push({ ...arc, color: String(ctx.fillStyle), kind: 'fill', alpha: ctx.globalAlpha });
+    },
+    fillText(text, x, y) {
+      labels.push({ text, x, y, align: ctx.textAlign });
+    },
     setLineDash() {},
   };
-  return { ctx, rects, arcs };
+  return { ctx, rects, arcs, labels };
 }
 
 describe('barcode strip draws the engine bars', () => {
@@ -148,7 +191,7 @@ describe('barcode strip draws the engine bars', () => {
     colors: { axis: '#000', text: '#000', level: '#000', highlight: '#000' },
     selected: -1,
     ticks: niceTicks(minH, maxH, 'm'),
-    tickText: niceTicks(minH, maxH, 'm').map(String),
+    tickText: niceTicks(minH, maxH, 'm').map((v) => tickLabel(v, 'm')),
     levelText: '',
     font: '',
   });
@@ -161,6 +204,7 @@ describe('barcode strip draws the engine bars', () => {
       const mine = rects.filter((r) => r.fill === fills[k]);
       const ghost = mine.find((r) => r.alpha < 1)!;
       expect(ghost.x).toBeCloseTo(levelToX(b.birth, minH, maxH, L), 6);
+      expect(ghost.x + ghost.w).toBeCloseTo(levelToX(b.death, minH, maxH, L), 6);
       const solid = mine.filter((r) => r.alpha === 1);
       if (level < b.birth) {
         expect(solid).toHaveLength(0);
@@ -168,16 +212,85 @@ describe('barcode strip draws the engine bars', () => {
       }
       expect(solid).toHaveLength(1);
       const end = levelToX(Math.min(b.death, level), minH, maxH, L);
-      expect(solid[0].x + solid[0].w).toBeCloseTo(Math.max(end, solid[0].x + L.dpr), 6);
+      expect(solid[0].x + solid[0].w).toBeCloseTo(end, 6);
     });
   });
 
-  it('a click on a row picks that row', () => {
+  it.each([1, 2])('paints zero and subpixel lengths exactly at DPR %i', (dpr) => {
+    const b = { ...index.ranked[0], birth: 3, death: 3.04 };
+    const L = stripLayout(320, 200, dpr);
+    for (const level of [3, 3.01, 3.04, 4]) {
+      const s = { ...state(level, 'barcode'), minH: 0, maxH: 100, rows: [b], L };
+      const { ctx, rects } = recorder();
+      drawStrip(ctx, s);
+      const [ghost, solid] = rects;
+      const widthPerUnit = (L.right - L.left) / 100;
+      expect(ghost.w).toBeCloseTo((b.death - b.birth) * widthPerUnit, 12);
+      expect(ghost.w).toBeLessThan(1);
+      expect(solid.w).toBeCloseTo((Math.min(level, b.death) - b.birth) * widthPerUnit, 12);
+    }
+  });
+
+  it.each([1, 2])('picks the full interval plus four CSS pixels at either end, DPR %i', (dpr) => {
+    const L = stripLayout(375, 272, dpr);
+    const s = { ...state(minH, 'barcode'), L };
     const pitch = rowPitch(rows.length, L);
     for (const k of [0, 5, rows.length - 1]) {
-      expect(barcodeHit(L.top + (k + 0.5) * pitch, rows.length, L)).toBe(k);
+      const y = L.top + (k + 0.5) * pitch;
+      const x0 = levelToX(rows[k].birth, minH, maxH, L);
+      const x1 = levelToX(rows[k].death, minH, maxH, L);
+      for (const x of [x0 - 4 * dpr, x0, (x0 + x1) / 2, x1, x1 + 4 * dpr]) {
+        expect(barcodeHit(x, y, s)).toBe(k);
+      }
+      expect(barcodeHit(x0 - 4.1 * dpr, y, s)).toBe(-1);
+      if (!isEssential(rows[k])) expect(barcodeHit(x1 + 4.1 * dpr, y, s)).toBe(-1);
     }
-    expect(barcodeHit(L.top - 5, rows.length, L)).toBe(-1);
+    expect(barcodeHit(L.left, L.top - 1, s)).toBe(-1);
+    expect(barcodeHit(L.left, L.top + rows.length * pitch, s)).toBe(-1);
+  });
+
+  it.each([1, 2])('picks the infinity glyph to the right of the axis at DPR %i', (dpr) => {
+    const s = { ...state(minH, 'barcode'), L: stripLayout(340, 240, dpr) };
+    const { ctx, labels } = recorder();
+    drawStrip(ctx, s);
+    const glyph = labels.find((l) => l.text === '∞')!;
+    const x = glyph.x + 3.3 * dpr;
+    expect(x).toBeGreaterThan(s.L.right + 4 * dpr);
+    expect(barcodeHit(x, glyph.y, s)).toBe(rows.indexOf(index.essential!));
+    expect(barcodeHit(x + 12 * dpr, glyph.y, s)).toBe(-1);
+    expect(barcodeHit(x, glyph.y + 12 * dpr, s)).toBe(-1);
+  });
+
+  it('picks the only painted interval at a pixel straddled by dense Colorado rows', () => {
+    const dense = selectRows(index, 1, 600, res.rank);
+    expect(dense.length).toBe(600);
+    const s = {
+      ...state(maxH, 'barcode'),
+      rows: dense,
+      fills: dense.map((_, k) => String(k)),
+      L: stripLayout(340, 240, 1),
+    };
+    const { ctx, rects } = recorder();
+    drawStrip(ctx, s);
+    const x = 14.5;
+    const y = 8.5;
+    const ink = rects.filter(
+      (r) => r.alpha === 1 && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h,
+    );
+    expect(ink.map((r) => dense[Number(r.fill)])).toEqual([index.essential]);
+    expect(dense[barcodeHit(x, y, s)]).toBe(index.essential);
+  });
+
+  it('prefers exact ink to tolerance, then nearest row centre in overlapping ink', () => {
+    const L = { ...stripLayout(340, 240, 1), bottom: 9 }; // two rows, pitch 0.5 px
+    const a = { ...index.ranked[0], birth: 0, death: 80 };
+    const b = { ...index.ranked[1], birth: 20, death: 90 };
+    const s = { ...state(0, 'barcode'), minH: 0, maxH: 100, rows: [a, b], L };
+    expect(barcodeHit(levelToX(20, 0, 100, L) - 2, 8.7, s)).toBe(0);
+    const x = levelToX(40, 0, 100, L);
+    expect(barcodeHit(x, 8.3, s)).toBe(0);
+    expect(barcodeHit(x, 8.7, s)).toBe(1);
+    expect(barcodeHit(x, 8.5, s)).toBe(1); // exact tie: later paint
   });
 
   it('diagram: finished lakes sit at (birth, death); the lowest lake on the ∞ line; hits pick them', () => {
@@ -198,7 +311,7 @@ describe('barcode strip draws the engine bars', () => {
   });
 
   it.each([1, 2])(
-    'selects live rings and ghost points at the reduced-motion starting level, DPR %i',
+    'selects live rings and final dots at the reduced-motion starting level, DPR %i',
     (dpr) => {
       const s = { ...state(1602.959, 'diagram'), L: stripLayout(450, 272, dpr) };
       const { ctx, arcs } = recorder();
@@ -207,10 +320,13 @@ describe('barcode strip draws the engine bars', () => {
         const k = rows.indexOf(bar);
         const points = arcs.filter((arc) => arc.color === fills[k]);
         expect(points).toHaveLength(2);
-        const [ghost, ring] = points;
-        expect(ghost.alpha).toBeLessThan(1);
+        const [dot, ring] = points;
+        expect(dot.kind).toBe('fill');
+        expect(ring.kind).toBe('stroke');
+        expect(ring.r).toBeGreaterThan(dot.r);
+        expect(dot.alpha).toBe(1);
         expect(ring.alpha).toBe(1);
-        expect(ghost.y).toBeLessThan(ring.y);
+        expect(dot.y).toBeLessThan(ring.y);
         for (const { x, y } of points) {
           expect(diagramHit(x, y, 10 * dpr, s)).toBe(k);
         }
@@ -224,11 +340,52 @@ describe('barcode strip draws the engine bars', () => {
     const s = { ...state(bar.birth, 'diagram'), rows: [bar, { ...bar, death: bar.death + 1 }] };
     const { ctx, arcs } = recorder();
     drawStrip(ctx, s);
-    const [first, second] = arcs.filter((arc) => arc.alpha === 1);
+    const [first, second] = arcs.filter((arc) => arc.kind === 'stroke');
     expect([second.x, second.y]).toEqual([first.x, first.y]);
     expect(diagramHit(first.x, first.y, 10 * L.dpr, s)).toBe(1);
     expect(diagramHit(first.x - 11 * L.dpr, first.y, 10 * L.dpr, s)).toBe(-1);
   });
+
+  it('keeps the essential dot at infinity and its live ring at the highest finite elevation', () => {
+    const s = { ...state(maxH, 'diagram'), rows: [index.essential!] };
+    const { ctx, arcs } = recorder();
+    drawStrip(ctx, s);
+    const [x, y, , gap] = diagramBox(L, new Float64Array(4));
+    expect(arcs.map(({ kind, x, y }) => [kind, x, y])).toEqual([
+      ['fill', x, y],
+      ['stroke', x, y + gap],
+    ]);
+  });
+
+  it.each(['m', 'ft'] as const)(
+    'shows both mark meanings and scaled axes on a narrow plot in %s',
+    (units) => {
+      const s = { ...state(maxH, 'diagram'), L: stripLayout(240, 250, 2) };
+      s.ticks = niceTicks(minH, maxH, units);
+      s.tickText = s.ticks.map((v) => tickLabel(v, units));
+      const { ctx, labels } = recorder();
+      drawStrip(ctx, s);
+      const texts = labels.map((l) => l.text);
+      expect(texts).toEqual(
+        expect.arrayContaining([
+          '● Final (birth, death)',
+          '○ Live (birth, water level)',
+          'Death ↑',
+          'Birth →',
+          '∞',
+        ]),
+      );
+      expect(texts.filter((t) => t.endsWith(units)).length).toBeGreaterThan(2);
+      for (const { text, x, y, align } of labels) {
+        const width = text.length * 6.6 * s.L.dpr;
+        const left = align === 'left' ? x : align === 'center' ? x - width / 2 : x - width;
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(left + width).toBeLessThanOrEqual(s.L.w);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y + 11 * s.L.dpr).toBeLessThanOrEqual(s.L.h);
+      }
+    },
+  );
 
   it('niceTicks covers the range in either unit', () => {
     const m = niceTicks(minH, maxH, 'm');

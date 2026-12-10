@@ -21,7 +21,7 @@ if str(REPO) not in sys.path:  # local to this module; no conftest
     sys.path.insert(0, str(REPO))
 
 from pipeline import colorado_dem as cd
-from pipeline.build_colorado import LICENCE_URL, REQUIRED_NOTICE
+from pipeline.build_colorado import LICENCE_URL, REQUIRED_NOTICE, TILE_CHECK_STEP
 
 OUT = REPO / "public" / "data" / "colorado"
 RAW = REPO / "pipeline" / "data" / "raw"
@@ -61,6 +61,33 @@ def test_native_window_math():
     assert all(abs(r) < 1e-3 for r in win.residuals_px.values())
     assert len(cd.tiles_for_window(win)) == 108
     assert -(-win.width // cd.BLOCK) == 326 and -(-win.height // cd.BLOCK) == 414
+
+
+def test_tile_corner_metadata(meta):
+    assert TILE_CHECK_STEP in meta["processing"]
+    assert "tile name gives the southwest corner" in TILE_CHECK_STEP
+    assert "first sample is at the northwest corner" in TILE_CHECK_STEP
+    assert "affine origin lies half a pixel west and half a pixel north" in TILE_CHECK_STEP
+
+
+def test_block_minimum_metadata(meta):
+    step = next(step for step in meta["processing"] if step.startswith("TDA grid:"))
+    assert "retains the lowest sample" in step
+    assert "Coarsening can merge or lose features" in step
+
+
+def test_cached_tile_affine_origin():
+    import rasterio
+
+    tile_path = RAW / f"{cd.tile_name(36, 112)}.tif"
+    if not tile_path.exists():
+        pytest.skip("N36 W112 source tile is absent from the cache")
+    with rasterio.open(tile_path) as tile:
+        cd.check_tile(tile, 36, 112)
+        assert tile.xy(0, 0) == pytest.approx((-112, 37), abs=1e-10)
+        assert (tile.transform.c, tile.transform.f) == pytest.approx(
+            (-112 - 1 / 2400, 37 + 1 / 2400), abs=1e-10
+        )
 
 
 def test_derived_values(meta):

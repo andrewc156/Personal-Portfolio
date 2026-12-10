@@ -1,0 +1,16 @@
+check 0
+lint 0
+vitest 0
+pytest 0
+ruff 0
+build 0
+e2e 1
+lighthouse 0
+links 0
+browser 1
+measure 0
+browser-recheck 0
+check-final 0
+lint-final 0
+e2e-final 0
+lighthouse-preview 0

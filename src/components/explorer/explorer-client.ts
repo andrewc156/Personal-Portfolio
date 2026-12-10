@@ -28,7 +28,6 @@ import {
   EXPLORER_DEFAULTS,
   ExplorerController,
   type ExplorerSettings,
-  type ExplorerUi,
 } from '../../lib/viz/explorer/controller.ts';
 import type { Pacing, StripView, Units } from '../../lib/viz/explorer/model.ts';
 import { fmt, length, lengthBoth } from '../../lib/viz/explorer/text.ts';
@@ -168,17 +167,31 @@ async function load(root: HTMLElement): Promise<void> {
   };
   const ex = new ExplorerController(els, { meta, heights, result }, readSettings(root));
   root.dataset.setupMs = (performance.now() - t1).toFixed(1);
+  try {
+    wire(root, ex);
+    wireBasin(root, ex, meta);
+    wirePlaceLabels(root);
+    makeFocusable(els.stage);
+  } catch (error) {
+    ex.destroy();
+    throw error;
+  }
   root.__explorer = ex;
-  makeFocusable(els.stage);
   root.dataset.match = 'true';
   setStatus(
     root,
     `Computed in your browser in ${fmt(computeMs, 0)}\u00a0ms: the live barcode matches barcode.json (${match.identical} of ${match.file} bars identical).`,
     'ok',
   );
-  wire(root, ex);
-  wireBasin(root, ex, meta);
-  wirePlaceLabels(root);
+  for (const control of root.querySelectorAll<
+    HTMLInputElement | HTMLButtonElement | HTMLSelectElement
+  >('[data-ex-control]')) {
+    control.disabled = false;
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lake-cell]')) {
+    button.disabled = false;
+  }
+  els.map.removeAttribute('aria-hidden');
   root.dataset.ready = 'true';
 }
 
@@ -239,12 +252,13 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
     topnOut.value = t;
     topn.setAttribute('aria-valuetext', t);
   };
-  const syncLevel = (s: ExplorerUi, force: boolean) => {
-    if (force || document.activeElement !== levelInput) {
-      const v = String(Math.round(s.progress * 1000));
+  let dragPointer: number | null = null;
+  const syncLevel = () => {
+    if (dragPointer === null) {
+      const v = String(Math.round(ex.progress * 1000));
       if (levelInput.value !== v) levelInput.value = v;
     }
-    const t = lengthBoth(s.level, s.units);
+    const t = lengthBoth(ex.level, units());
     if (levelOut.value !== t) levelOut.value = t;
     levelInput.setAttribute('aria-valuetext', t);
   };
@@ -254,28 +268,31 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
       if (Number.isFinite(m)) el.textContent = length(m, units());
     }
   };
-  const sync = (s: ExplorerUi) => {
-    const label = s.playing ? 'Pause' : 'Play';
+  const sync = () => {
+    const label = ex.playing ? 'Pause' : 'Play';
     if (play.textContent !== label) play.textContent = label;
-    play.setAttribute('aria-pressed', String(s.playing));
-    syncLevel(s, false);
+    play.setAttribute('aria-pressed', String(ex.playing));
+    syncLevel();
   };
   ex.onUi = sync;
 
   play.addEventListener('click', () => ex.togglePlay());
-  levelInput.addEventListener('input', () => {
-    ex.scrubTo(Number(levelInput.value) / 1000);
-    syncLevel(
-      {
-        playing: false,
-        progress: ex.progress,
-        level: ex.level,
-        units: units(),
-        selected: ex.selected,
-      },
-      false,
-    );
+  levelInput.addEventListener('pointerdown', (event) => {
+    if (event.isPrimary && event.button === 0) dragPointer = event.pointerId;
   });
+  const release = (event: PointerEvent) => {
+    if (event.pointerId !== dragPointer) return;
+    dragPointer = null;
+    syncLevel();
+  };
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
+  levelInput.addEventListener('lostpointercapture', release);
+  window.addEventListener('blur', () => {
+    dragPointer = null;
+    syncLevel();
+  });
+  levelInput.addEventListener('input', () => ex.scrubTo(Number(levelInput.value) / 1000));
   speed.addEventListener('change', () => ex.update({ speed: Number(speed.value) || 1 }));
   pacing.addEventListener('change', () => ex.update({ pacing: pacing.value as Pacing }));
   minp.addEventListener('input', () => {
@@ -294,13 +311,6 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
       ex.update({ units: u });
       syncMinp();
       syncTable();
-      sync({
-        playing: ex.playing,
-        progress: ex.progress,
-        level: ex.level,
-        units: u,
-        selected: ex.selected,
-      });
     });
   }
   for (const b of viewBtns) {
@@ -310,7 +320,6 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
     });
   }
   for (const b of lakeBtns) {
-    b.disabled = false;
     b.addEventListener('click', (e) => {
       const cell = Number(b.dataset.lakeCell);
       if (!ex.selectCell(cell)) return;
@@ -318,29 +327,24 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
       // and whose shortcuts work from there, so the next Tab continues to the controls. A
       // keyboard activation (detail 0) always gets a visible ring.
       const stage = ex.els.stage;
-      if (e.detail === 0) stage.dataset.focusRing = '';
+      const keyboard = e.detail === 0;
+      if (keyboard) stage.dataset.focusRing = '';
       stage.focus({ preventScroll: true });
       const r = stage.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) {
+      if (keyboard || r.bottom <= 0 || r.top >= window.innerHeight) {
+        // A keyboard Show can arrive while the browser is still scrolling to the table button.
+        // Always finish that scroll at the focused stage before the next key.
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        root.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        stage.scrollIntoView({
+          behavior: keyboard || reduce ? 'instant' : 'smooth',
+          block: 'start',
+        });
       }
     });
   }
-  for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>(
-    '[data-ex-control]',
-  )) {
-    el.disabled = false;
-  }
   syncMinp();
   syncTopn();
-  sync({
-    playing: ex.playing,
-    progress: ex.progress,
-    level: ex.level,
-    units: units(),
-    selected: ex.selected,
-  });
+  sync();
 }
 
 /** A failed basin-mask check: the reason shown to the reader, plus details for the console. */
@@ -404,7 +408,7 @@ function wireBasin(root: HTMLElement, ex: ExplorerController, meta: ColoradoMeta
   let filled = false;
   const okText = (n: number) => {
     const pct = ((100 * n) / meta.cells).toFixed(1);
-    return `Shown: ${n.toLocaleString('en-US')} of ${meta.cells.toLocaleString('en-US')} cells (${pct}\u00a0%) are inside the basin. Hatched cells are outside; the line is the boundary.`;
+    return `Shown: ${n.toLocaleString('en-US')} of ${meta.cells.toLocaleString('en-US')} cells (${pct}\u00a0%) fall within ${ex.basinLabel}. Hatching marks the cells outside these regions. The line marks the mask boundary.`;
   };
   const setMsg = (text: string, kind: 'idle' | 'loading' | 'ok' | 'error') => {
     if (status.textContent !== text) status.textContent = text;

@@ -1,6 +1,20 @@
 # Handoff
 
-**Last updated:** 2026-12-09 23:26 EST, Codex (Control)
+**Last updated** 2026-12-10, Codex (Control)
+
+## Portfolio audit and minimization
+
+Andrew approved implementation and manual-review PRs, selected four primary links and asked for shorter Mission, About, and Open science copy. Each integration branch began at main `c378e8c`. The existing local issue-fix checkout has unrelated work and is separate.
+
+| Feature | State | Last verdict | Branch |
+| --- | --- | --- | --- |
+| Portfolio audit | Four specialists and one archive reader completed the read-only review | Baseline static gates passed | [Audit blueprint](checks/PortfolioAudit/blueprint.md) |
+| Colorado explorer precision, disclosures and tile wording | Verified for manual review | [PASS](checks/ColoradoClarity/attempt-1.md) | `feature/colorado-explorer-clarity` |
+| Rising water only and site minimization | Hero and site owners implementing, site and hero-math build reports available | Pending independent verification | `feature/portfolio-minimization` |
+
+Colorado changes are confined to the explorer, dataset documentation and targeted tests. The minimization branch owns hero and site presentation. The TDA engine, source elevation products and approved islands copy are protected. The clean-main [comparison baseline](checks/PortfolioBaseline/attempt-1.md) is complete. The Colorado checker released port 4321 after passing all 121 selected browser tests, 966 unit tests and 622 Python tests, and reproduced all 600 exported intervals. The checker also found dense-row and infinity-glyph hit targets. The viz owner corrected them and the checker reproduced the fix before the browser gates. Control will publish the checked Colorado branch for manual review, integrate that commit into the minimization branch and run the whole-site checker there. The outstanding physical-device matrix and safe-area decision stay with issues #12 and #8.
+
+## Previous handoff
 
 [Issue #35](https://github.com/andrewc156/Personal-Portfolio/issues/35) on `fix/issue-35-barcode-stability` from `b804999` passed [independent verification](checks/Issue35/attempt-1.md). The explorer and §6.6 now include the equality case. The checker reproduced the length-2 bar disappearing at ε = 1 and verified the production copy in Chromium. All 927 unit tests passed. PR #77 includes verified main commit `25f6bee` and awaits hosted checks.
 

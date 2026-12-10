@@ -5,7 +5,7 @@
  * number comes from barcode.json and meta.json; the client reformats lengths when the units change
  * (data-m holds the metre value).
  */
-import { barsFromFile } from '../../lib/viz/explorer/data';
+import { barsFromFile, DATA_BASE } from '../../lib/viz/explorer/data';
 import { edgeOf, gridGeo } from '../../lib/viz/explorer/geo';
 import { indexLakes } from '../../lib/viz/explorer/model';
 import { lakeRows, NBSP } from '../../lib/viz/explorer/text';
@@ -14,7 +14,7 @@ import type { BarcodeFile, BasinMaskFile, ColoradoMeta } from '../../lib/viz/exp
 interface Props {
   meta: ColoradoMeta;
   barcode: BarcodeFile;
-  /** basin-mask.json (stretch S3): adds the "Pit in basin" column, hidden until the mask is on. */
+  /** basin-mask.json (stretch S3): adds the "Pit in WBD mask" column, hidden until the mask is on. */
   basin: BasinMaskFile | null;
   id: string;
 }
@@ -24,99 +24,108 @@ const index = indexLakes(barsFromFile(barcode));
 const TOP = 20;
 const rows = lakeRows(index, geo, TOP, 'm');
 const barOf = index.barOf;
-const top10 = index.ranked.slice(0, 10);
-const edgeTop10 = top10.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== '').length;
+const topFinite = index.ranked.slice(0, 10);
+const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== '').length;
 ---
 
 <section class="section lakes" id={id} aria-labelledby={`${id}-title`}>
   <h2 id={`${id}-title`}>Longest-lived lakes</h2>
   <p>
-    The lowest lake and the {TOP} lakes with the longest bars (persistence = death level − birth
-    level), from <code>barcode.json</code>. Positions are cell centres. “Show” selects the lake, as
-    clicking its bar does.{' '}
-    {basin && (
-      <>
-        With the basin mask on, a “Pit in basin” column says whether each lake’s pit (its birth
-        cell) is inside the mask. The rows are the same either way.
-      </>
-    )}
+    For {edgeCount} of the {topFinite.length} longest finite bars, the lake forms on the edge of the
+    rectangle. Water cannot leave across an edge, so a valley that drains beyond the study area can
+    appear closed on this grid.
   </p>
-  <p>
-    {edgeTop10} of the 10 longest-lived lakes are born on the edge of the rectangle. Water cannot
-    leave the grid across its edges, so a valley that drains out across an edge becomes a closed
-    basin in the grid (see <a href="#about-data">About the data</a>).
-  </p>
-  <div
-    class="lakes__scroll"
-    role="region"
-    aria-label="Table of the longest-lived lakes"
-    tabindex="0"
-  >
-    <table class="lakes__table">
-      <thead>
-        <tr>
-          <th scope="col">Lake</th>
-          <th scope="col">Persistence</th>
-          <th scope="col">Born at</th>
-          <th scope="col">Spills at</th>
-          <th scope="col">Merges into</th>
-          <th scope="col">Birth cell</th>
-          {basin && (
-            <th scope="col" data-basin-col hidden>
-              Pit in basin
+  <details>
+    <summary>Ranked table of {rows.length} lakes</summary>
+    <p>
+      The lowest lake has an infinite bar. The remaining lakes are ranked by spill elevation minus
+      birth elevation in the <a href={DATA_BASE + meta.barcode.file}>reference barcode</a>.
+      Coordinates mark cell centres.{' '}
+      {basin &&
+        'With the mask on, “Pit in WBD mask” shows whether the birth cell is in either mapped region. '}
+      <span class="lakes__action">Choose “Show” to find a lake on the map.</span>
+    </p>
+    <div
+      class="lakes__scroll"
+      role="region"
+      aria-label="Table of the longest-lived lakes"
+      tabindex="0"
+    >
+      <table class="lakes__table">
+        <thead>
+          <tr>
+            <th scope="col">Lake</th>
+            <th scope="col">Persistence</th>
+            <th scope="col">Born at</th>
+            <th scope="col">Spills at</th>
+            <th scope="col">Merges into</th>
+            <th scope="col">Birth cell</th>
+            {basin && (
+              <th scope="col" data-basin-col hidden>
+                Pit in WBD mask
+              </th>
+            )}
+            <th scope="col" class="lakes__action">
+              <span class="visually-hidden">Select</span>
             </th>
-          )}
-          <th scope="col">
-            <span class="visually-hidden">Select</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => {
-          const bar = barOf.get(r.birthCell)!;
-          const name = r.rank === 0 ? 'Lowest lake' : `Lake${NBSP}${r.rank}`;
-          const finite = Number.isFinite(bar.death);
-          return (
-            <tr data-lake-row={r.birthCell}>
-              <th scope="row">{name}</th>
-              <td class="num">
-                {finite ? <span data-m={bar.death - bar.birth}>{r.persistence}</span> : 'infinite'}
-              </td>
-              <td class="num">
-                <span data-m={bar.birth}>{r.birth}</span>
-                <span class="lakes__where">{r.birthWhere}</span>
-              </td>
-              <td class="num">
-                {finite ? (
-                  <>
-                    <span data-m={bar.death}>{r.death}</span>
-                    <span class="lakes__where">{r.deathWhere}</span>
-                  </>
-                ) : (
-                  'never'
-                )}
-              </td>
-              <td>{finite ? r.into : '–'}</td>
-              <td>
-                <span class="mono">{r.birthCell}</span>
-                {r.edge && <span class="lakes__where">{r.edge}</span>}
-              </td>
-              {basin && <td class="lakes__basin" data-basin-cell={r.birthCell} hidden />}
-              <td>
-                <button type="button" class="btn lakes__btn" data-lake-cell={r.birthCell} disabled>
-                  Show
-                  <span class="visually-hidden">
-                    {' '}
-                    {name.replace(NBSP, ' ').toLowerCase()} on the map
-                  </span>
-                </button>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const bar = barOf.get(r.birthCell)!;
+            const name = r.rank === 0 ? 'Lowest lake' : `Lake${NBSP}${r.rank}`;
+            const finite = Number.isFinite(bar.death);
+            return (
+              <tr data-lake-row={r.birthCell}>
+                <th scope="row">{name}</th>
+                <td class="num">
+                  {finite ? (
+                    <span data-m={bar.death - bar.birth}>{r.persistence}</span>
+                  ) : (
+                    'infinite'
+                  )}
+                </td>
+                <td class="num">
+                  <span data-m={bar.birth}>{r.birth}</span>
+                  <span class="lakes__where">{r.birthWhere}</span>
+                </td>
+                <td class="num">
+                  {finite ? (
+                    <>
+                      <span data-m={bar.death}>{r.death}</span>
+                      <span class="lakes__where">{r.deathWhere}</span>
+                    </>
+                  ) : (
+                    'never'
+                  )}
+                </td>
+                <td>{finite ? r.into : '–'}</td>
+                <td>
+                  <span class="mono">{r.birthCell}</span>
+                  {r.edge && <span class="lakes__where">{r.edge}</span>}
+                </td>
+                {basin && <td class="lakes__basin" data-basin-cell={r.birthCell} hidden />}
+                <td class="lakes__action">
+                  <button
+                    type="button"
+                    class="btn lakes__btn"
+                    data-lake-cell={r.birthCell}
+                    disabled
+                  >
+                    Show
+                    <span class="visually-hidden">
+                      {' '}
+                      {name.replace(NBSP, ' ').toLowerCase()} on the map
+                    </span>
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </details>
 </section>
 
 <style>
@@ -181,6 +190,12 @@ const edgeTop10 = top10.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== '').
 
   .lakes__basin {
     white-space: nowrap;
+  }
+
+  @media (scripting: none) {
+    .lakes__action {
+      display: none;
+    }
   }
 
   .lakes__btn {

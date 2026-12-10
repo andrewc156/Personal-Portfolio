@@ -70,7 +70,7 @@ export interface InfoCard {
 
 /**
  * Info card for a selected bar (spec §6.4): "born at X m near (lat, lon), merged at Y m at
- * (lat, lon) into lake Z, persistence P m". The lowest lake's card says it never merges.
+ * (lat, lon) into lake Z, persistence P m". The lowest lake survives every merger.
  */
 export function infoCard(bar: Bar, index: LakeIndex, g: GridGeo, units: Units): InfoCard {
   const rank = index.rankOf.get(bar.birthCell);
@@ -79,7 +79,7 @@ export function infoCard(bar: Bar, index: LakeIndex, g: GridGeo, units: Units): 
   if (isEssential(bar)) {
     return {
       title,
-      text: `${born}. It never merges: its bar is infinite, because it eventually holds all the water.`,
+      text: `${born}. It survives every merger and eventually holds all the water. Its bar is infinite.`,
     };
   }
   const into = lakeRef(index.rankOf.get(bar.mergedInto), bar.mergedInto);
@@ -200,6 +200,6 @@ export function lakeRows(index: LakeIndex, g: GridGeo, n: number, units: Units):
 /** Accessible name of the strip canvas for the current view (§6.6 items 3–5). */
 export function stripLabel(view: StripView): string {
   return view === 'diagram'
-    ? 'Persistence diagram: one point per lake, birth level across and death level up. Height above the diagonal is persistence. The lowest lake never dies, so its point sits on the infinity line.'
-    : 'Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake’s bar never ends.';
+    ? 'Persistence diagram: each filled dot marks a lake’s birth level across and death level up. Its vertical distance above the diagonal is its persistence. The lowest lake’s dot stays on the infinity line. Hollow rings follow living lakes at the current water level.'
+    : 'Barcode: each pale interval runs from a lake’s birth to its death. The solid portion shows how far the water has risen through that interval. The lowest lake’s bar extends to infinity.';
 }

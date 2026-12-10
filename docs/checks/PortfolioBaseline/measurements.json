@@ -1,0 +1,859 @@
+{
+  "revision": "c378e8ca3b832ca26ede9a1fface00997c18b9f8",
+  "node": "v26.13.0",
+  "playwright": "1.65.1",
+  "chromium": "159.0.8154.6",
+  "dpr": 1,
+  "reducedMotion": "no-preference",
+  "geometryFields": [
+    "x",
+    "y",
+    "width",
+    "height"
+  ],
+  "cases": [
+    {
+      "route": "/",
+      "viewport": [
+        375,
+        812
+      ],
+      "themes": {
+        "light": {
+          "documentHeights": [
+            4126,
+            4126
+          ],
+          "documentWidth": 375
+        },
+        "dark": {
+          "documentHeights": [
+            4126,
+            4126
+          ],
+          "documentWidth": 375
+        }
+      },
+      "boxes": {
+        "site-header": [
+          0,
+          0,
+          375,
+          100
+        ],
+        "#main": [
+          0,
+          100,
+          375,
+          3955
+        ],
+        "hero": [
+          0,
+          100,
+          375,
+          928
+        ],
+        "#hero-title": [
+          16,
+          124,
+          343,
+          39
+        ],
+        "hero__figure": [
+          16,
+          402,
+          343,
+          593
+        ],
+        "Map of a random landscape. Water rises over it; lakes appear in valleys and merge as the water spills over passes.": [
+          17,
+          459,
+          341,
+          192
+        ],
+        "#mission": [
+          0,
+          1027,
+          375,
+          434
+        ],
+        "#work": [
+          0,
+          1462,
+          375,
+          696
+        ],
+        "#research": [
+          0,
+          2158,
+          375,
+          1147
+        ],
+        "#open-science": [
+          0,
+          3305,
+          375,
+          265
+        ],
+        "#contact": [
+          0,
+          3570,
+          375,
+          485
+        ],
+        "site-footer": [
+          0,
+          4054,
+          375,
+          71
+        ]
+      },
+      "disclosures": []
+    },
+    {
+      "route": "/",
+      "viewport": [
+        768,
+        1024
+      ],
+      "themes": {
+        "light": {
+          "documentHeights": [
+            3002,
+            3002
+          ],
+          "documentWidth": 768
+        },
+        "dark": {
+          "documentHeights": [
+            3002,
+            3002
+          ],
+          "documentWidth": 768
+        }
+      },
+      "boxes": {
+        "site-header": [
+          0,
+          0,
+          768,
+          100
+        ],
+        "#main": [
+          0,
+          100,
+          768,
+          2831
+        ],
+        "hero": [
+          0,
+          100,
+          768,
+          1001
+        ],
+        "#hero-title": [
+          31,
+          124,
+          707,
+          49
+        ],
+        "hero__figure": [
+          31,
+          377,
+          707,
+          691
+        ],
+        "Map of a random landscape. Water rises over it; lakes appear in valleys and merge as the water spills over passes.": [
+          32,
+          434,
+          705,
+          396
+        ],
+        "#mission": [
+          0,
+          1100,
+          768,
+          354
+        ],
+        "#work": [
+          0,
+          1455,
+          768,
+          478
+        ],
+        "#research": [
+          0,
+          1932,
+          768,
+          510
+        ],
+        "#open-science": [
+          0,
+          2442,
+          768,
+          174
+        ],
+        "#contact": [
+          0,
+          2617,
+          768,
+          314
+        ],
+        "site-footer": [
+          0,
+          2930,
+          768,
+          71
+        ]
+      },
+      "disclosures": []
+    },
+    {
+      "route": "/",
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": {
+        "light": {
+          "documentHeights": [
+            2805,
+            2805
+          ],
+          "documentWidth": 1280
+        },
+        "dark": {
+          "documentHeights": [
+            2805,
+            2805
+          ],
+          "documentWidth": 1280
+        }
+      },
+      "boxes": {
+        "site-header": [
+          0,
+          0,
+          1280,
+          61
+        ],
+        "#main": [
+          0,
+          61,
+          1280,
+          2673
+        ],
+        "hero": [
+          0,
+          61,
+          1280,
+          693
+        ],
+        "#hero-title": [
+          104,
+          272,
+          473,
+          55
+        ],
+        "hero__figure": [
+          609,
+          109,
+          567,
+          613
+        ],
+        "Map of a random landscape. Water rises over it; lakes appear in valleys and merge as the water spills over passes.": [
+          610,
+          166,
+          565,
+          318
+        ],
+        "#mission": [
+          0,
+          754,
+          1280,
+          376
+        ],
+        "#work": [
+          0,
+          1129,
+          1280,
+          502
+        ],
+        "#research": [
+          0,
+          1631,
+          1280,
+          566
+        ],
+        "#open-science": [
+          0,
+          2197,
+          1280,
+          226
+        ],
+        "#contact": [
+          0,
+          2422,
+          1280,
+          312
+        ],
+        "site-footer": [
+          0,
+          2734,
+          1280,
+          71
+        ]
+      },
+      "disclosures": []
+    },
+    {
+      "route": "/rising-water/",
+      "viewport": [
+        375,
+        812
+      ],
+      "themes": {
+        "light": {
+          "documentHeights": [
+            13918,
+            13918
+          ],
+          "documentWidth": 375
+        },
+        "dark": {
+          "documentHeights": [
+            13918,
+            13918
+          ],
+          "documentWidth": 375
+        }
+      },
+      "boxes": {
+        "site-header": [
+          0,
+          0,
+          375,
+          100
+        ],
+        "#main": [
+          0,
+          100,
+          375,
+          13747
+        ],
+        "rw__head": [
+          16,
+          132,
+          343,
+          339
+        ],
+        "h1": [
+          16,
+          160,
+          343,
+          53
+        ],
+        "Explorer": [
+          16,
+          494,
+          343,
+          1894
+        ],
+        "Rising water map": [
+          16,
+          494,
+          343,
+          544
+        ],
+        "Water at or below the current level, drawn over the shaded relief. Lakes appear in valleys and merge as the water spills over passes. Use the readouts, the info card and the Longest-lived lakes table for the numbers.": [
+          17,
+          495,
+          341,
+          542
+        ],
+        "Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake’s bar never ends.": [
+          17,
+          1451,
+          341,
+          238
+        ],
+        "ex-card": [
+          16,
+          1702,
+          343,
+          136
+        ],
+        "Explorer controls": [
+          16,
+          1854,
+          343,
+          534
+        ],
+        "#ex-level": [
+          16,
+          1973,
+          343,
+          16
+        ],
+        "#lakes": [
+          16,
+          2388,
+          343,
+          2062
+        ],
+        "#how-to-read": [
+          16,
+          4450,
+          343,
+          1432
+        ],
+        "#about-data": [
+          16,
+          5898,
+          343,
+          7427
+        ],
+        "details": [
+          16,
+          13298,
+          343,
+          27
+        ],
+        "#code": [
+          16,
+          13325,
+          343,
+          433
+        ],
+        "site-footer": [
+          0,
+          13846,
+          375,
+          71
+        ]
+      },
+      "disclosures": [
+        {
+          "title": "All 39 places and coordinates",
+          "open": false
+        }
+      ]
+    },
+    {
+      "route": "/rising-water/",
+      "viewport": [
+        768,
+        1024
+      ],
+      "themes": {
+        "light": {
+          "documentHeights": [
+            10167,
+            10167
+          ],
+          "documentWidth": 768
+        },
+        "dark": {
+          "documentHeights": [
+            10167,
+            10167
+          ],
+          "documentWidth": 768
+        }
+      },
+      "boxes": {
+        "site-header": [
+          0,
+          0,
+          768,
+          100
+        ],
+        "#main": [
+          0,
+          100,
+          768,
+          9996
+        ],
+        "rw__head": [
+          31,
+          132,
+          707,
+          207
+        ],
+        "h1": [
+          31,
+          160,
+          707,
+          30
+        ],
+        "Explorer": [
+          31,
+          363,
+          707,
+          2345
+        ],
+        "Rising water map": [
+          31,
+          363,
+          707,
+          1122
+        ],
+        "Water at or below the current level, drawn over the shaded relief. Lakes appear in valleys and merge as the water spills over passes. Use the readouts, the info card and the Longest-lived lakes table for the numbers.": [
+          32,
+          364,
+          705,
+          1120
+        ],
+        "Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake’s bar never ends.": [
+          32,
+          1838,
+          705,
+          270
+        ],
+        "ex-card": [
+          31,
+          2121,
+          707,
+          136
+        ],
+        "Explorer controls": [
+          31,
+          2273,
+          707,
+          435
+        ],
+        "#ex-level": [
+          31,
+          2348,
+          707,
+          16
+        ],
+        "#lakes": [
+          31,
+          2708,
+          707,
+          1902
+        ],
+        "#how-to-read": [
+          31,
+          4610,
+          707,
+          784
+        ],
+        "#about-data": [
+          31,
+          5410,
+          707,
+          4351
+        ],
+        "details": [
+          31,
+          9734,
+          707,
+          27
+        ],
+        "#code": [
+          31,
+          9761,
+          707,
+          246
+        ],
+        "site-footer": [
+          0,
+          10095,
+          768,
+          71
+        ]
+      },
+      "disclosures": [
+        {
+          "title": "All 39 places and coordinates",
+          "open": false
+        }
+      ]
+    },
+    {
+      "route": "/rising-water/",
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": {
+        "light": {
+          "documentHeights": [
+            8489,
+            8489
+          ],
+          "documentWidth": 1280
+        },
+        "dark": {
+          "documentHeights": [
+            8489,
+            8489
+          ],
+          "documentWidth": 1280
+        }
+      },
+      "boxes": {
+        "site-header": [
+          0,
+          0,
+          1280,
+          61
+        ],
+        "#main": [
+          0,
+          61,
+          1280,
+          8357
+        ],
+        "rw__head": [
+          104,
+          93,
+          1072,
+          210
+        ],
+        "h1": [
+          104,
+          122,
+          1072,
+          34
+        ],
+        "Explorer": [
+          104,
+          327,
+          1072,
+          1105
+        ],
+        "Rising water map": [
+          104,
+          327,
+          572,
+          908
+        ],
+        "Water at or below the current level, drawn over the shaded relief. Lakes appear in valleys and merge as the water spills over passes. Use the readouts, the info card and the Longest-lived lakes table for the numbers.": [
+          105,
+          328,
+          570,
+          906
+        ],
+        "Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake’s bar never ends.": [
+          709,
+          544,
+          466,
+          270
+        ],
+        "ex-card": [
+          708,
+          827,
+          468,
+          136
+        ],
+        "Explorer controls": [
+          708,
+          979,
+          468,
+          453
+        ],
+        "#ex-level": [
+          708,
+          1054,
+          468,
+          16
+        ],
+        "#lakes": [
+          104,
+          1432,
+          1072,
+          1491
+        ],
+        "#how-to-read": [
+          104,
+          2923,
+          1072,
+          787
+        ],
+        "#about-data": [
+          104,
+          3726,
+          1072,
+          4354
+        ],
+        "details": [
+          104,
+          8053,
+          1072,
+          27
+        ],
+        "#code": [
+          104,
+          8080,
+          1072,
+          250
+        ],
+        "site-footer": [
+          0,
+          8418,
+          1280,
+          71
+        ]
+      },
+      "disclosures": [
+        {
+          "title": "All 39 places and coordinates",
+          "open": false
+        }
+      ]
+    }
+  ],
+  "payloads": {
+    "/": {
+      "scripts": {
+        "inline": [
+          {
+            "raw": 3076,
+            "gzip9": 1053
+          },
+          {
+            "raw": 414,
+            "gzip9": 280
+          }
+        ],
+        "external": [
+          {
+            "path": "/_astro/BaseLayout.astro_astro_type_script_index_0_lang.CaU5rULo.js",
+            "raw": 4919,
+            "gzip9": 1926
+          },
+          {
+            "path": "/_astro/Hero.astro_astro_type_script_index_0_lang.By88UBWz.js",
+            "raw": 45729,
+            "gzip9": 16682
+          },
+          {
+            "path": "/_astro/color.BAcvsT9T.js",
+            "raw": 4425,
+            "gzip9": 1995
+          },
+          {
+            "path": "/_astro/settings.DVbugSGf.js",
+            "raw": 3997,
+            "gzip9": 1687
+          }
+        ],
+        "initialTotal": {
+          "raw": 62560,
+          "gzip9": 23623
+        },
+        "deferred": [
+          {
+            "path": "/_astro/modes.Bpvm5b5g.js",
+            "raw": 29324,
+            "gzip9": 10862
+          }
+        ],
+        "deferredTotal": {
+          "raw": 29324,
+          "gzip9": 10862
+        }
+      },
+      "styles": {
+        "inline": [
+          {
+            "raw": 76,
+            "gzip9": 94
+          },
+          {
+            "raw": 4483,
+            "gzip9": 1147
+          }
+        ],
+        "external": [
+          {
+            "path": "/_astro/BaseLayout.DZkj4PrE.css",
+            "raw": 19596,
+            "gzip9": 4710
+          },
+          {
+            "path": "/_astro/index.DMurLq58.css",
+            "raw": 10201,
+            "gzip9": 2261
+          }
+        ],
+        "initialTotal": {
+          "raw": 34356,
+          "gzip9": 8212
+        }
+      }
+    },
+    "/rising-water/": {
+      "scripts": {
+        "inline": [
+          {
+            "raw": 3076,
+            "gzip9": 1053
+          },
+          {
+            "raw": 414,
+            "gzip9": 280
+          }
+        ],
+        "external": [
+          {
+            "path": "/_astro/BaseLayout.astro_astro_type_script_index_0_lang.CaU5rULo.js",
+            "raw": 4919,
+            "gzip9": 1926
+          },
+          {
+            "path": "/_astro/Explorer.astro_astro_type_script_index_0_lang.CaN2yuBc.js",
+            "raw": 54964,
+            "gzip9": 18777
+          },
+          {
+            "path": "/_astro/color.BAcvsT9T.js",
+            "raw": 4425,
+            "gzip9": 1995
+          },
+          {
+            "path": "/_astro/settings.DVbugSGf.js",
+            "raw": 3997,
+            "gzip9": 1687
+          }
+        ],
+        "initialTotal": {
+          "raw": 71795,
+          "gzip9": 25718
+        },
+        "deferred": [],
+        "deferredTotal": {
+          "raw": 0,
+          "gzip9": 0
+        }
+      },
+      "styles": {
+        "inline": [
+          {
+            "raw": 948,
+            "gzip9": 320
+          }
+        ],
+        "external": [
+          {
+            "path": "/_astro/BaseLayout.DZkj4PrE.css",
+            "raw": 19596,
+            "gzip9": 4710
+          },
+          {
+            "path": "/_astro/index.DgtkICit.css",
+            "raw": 11192,
+            "gzip9": 2113
+          }
+        ],
+        "initialTotal": {
+          "raw": 31736,
+          "gzip9": 7143
+        }
+      }
+    }
+  }
+}
