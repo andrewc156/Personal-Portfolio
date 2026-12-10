@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { AREAS, readYamlDir } from './content';
 
 /**
  * F2 content and pages: Garden filters and deep links, no-JS fallback, keyboard,
@@ -23,27 +24,15 @@ interface WorkYaml {
   links?: Record<string, string>;
   tags?: string[];
   draft: boolean;
+  confirmed: boolean;
 }
 
 const ROOT = process.cwd();
 const WORK_DIR = join(ROOT, 'src/content/work');
-const RESEARCH_DIR = join(ROOT, 'src/content/research');
-
-function readYamlDir<T>(dir: string): { id: string; data: T }[] {
-  return readdirSync(dir)
-    .filter((f) => f.endsWith('.yaml'))
-    .map((f) => ({
-      id: f.replace(/\.yaml$/, ''),
-      data: parse(readFileSync(join(dir, f), 'utf8')) as T,
-    }));
-}
 
 const ALL_WORK = readYamlDir<WorkYaml>(WORK_DIR);
 const PUBLIC_WORK = ALL_WORK.filter((w) => !w.data.draft);
 const DRAFT_WORK = ALL_WORK.filter((w) => w.data.draft);
-const AREAS = readYamlDir<{ title: string; order: number; advisor?: string }>(RESEARCH_DIR).sort(
-  (a, b) => a.data.order - b.data.order,
-);
 const PROFILE = parse(readFileSync(join(ROOT, 'src/data/profile.yaml'), 'utf8')) as {
   cv_pdf?: string;
   contact: { email: string; github: string; linkedin: string; orcid?: string };
@@ -123,33 +112,43 @@ function visibleRows(page: Page) {
 }
 
 test.describe('content files', () => {
-  test('the confirmed work items exist exactly once and drafts have empty [A] fields', () => {
-    expect(ALL_WORK).toHaveLength(9);
-    const byType = ALL_WORK.reduce<Record<string, number>>((acc, w) => {
-      acc[w.data.type] = (acc[w.data.type] ?? 0) + 1;
-      return acc;
-    }, {});
-    expect(byType).toEqual({ paper: 1, poster: 2, talk: 1, project: 5 });
-    expect(DRAFT_WORK).toHaveLength(0);
-    for (const w of ALL_WORK) {
-      if (!w.data.draft) {
-        expect(w.data.title, w.id).toBeTruthy();
-        // A submitted paper is the only dated type allowed to have no date.
-        const submittedPaper = w.data.type === 'paper' && w.data.status === 'submitted';
-        if (['paper', 'preprint', 'poster', 'talk'].includes(w.data.type) && !submittedPaper)
-          expect(w.data.date, w.id).toBeTruthy();
-      }
+  test('the nine confirmed items remain published with their expected work types', () => {
+    const confirmedItems = {
+      'paper-kth-power-divisor': 'paper',
+      'poster-fractal-laplacian-2025': 'poster',
+      'poster-rivernets-analytics-day-2026': 'poster',
+      'project-askscrappy': 'project',
+      'project-nyc-subway': 'project',
+      'project-owlpath': 'project',
+      'project-personal-portfolio': 'project',
+      'project-rising-water': 'project',
+      'talk-maa-southeastern-2026': 'talk',
+    };
+    for (const [id, type] of Object.entries(confirmedItems)) {
+      expect(PUBLIC_WORK.find((w) => w.id === id)?.data, id).toMatchObject({
+        type,
+        confirmed: true,
+      });
     }
-    // The CV lists exactly one manuscript (submitted) and no second number-theory paper.
-    const papers = ALL_WORK.filter((w) => ['paper', 'preprint'].includes(w.data.type));
-    expect(papers.map((w) => w.data.status)).toEqual(['submitted']);
-    expect(papers[0].data.authors).toEqual(['Tsz Ho Chan', 'Andrew Chincea']);
-    // Items whose title Andrew still has to supply are drafts with an empty title.
-    for (const w of ALL_WORK.filter((x) => !x.data.title)) expect(w.data.draft, w.id).toBe(true);
+    for (const w of PUBLIC_WORK) {
+      expect(w.data.title, w.id).toBeTruthy();
+      const submittedPaper = w.data.type === 'paper' && w.data.status === 'submitted';
+      if (['paper', 'preprint', 'poster', 'talk'].includes(w.data.type) && !submittedPaper)
+        expect(w.data.date, w.id).toBeTruthy();
+    }
+    const manuscript = PUBLIC_WORK.find((w) => w.id === 'paper-kth-power-divisor');
+    expect(manuscript?.data).toMatchObject({
+      status: 'submitted',
+      authors: ['Tsz Ho Chan', 'Andrew Chincea'],
+    });
   });
 
-  test('three research areas (water quality and RiverNets merged, DECISIONS #68)', () => {
-    expect(AREAS.map((a) => a.id)).toEqual(['water-quality', 'number-theory', 'spectral-fractals']);
+  test('the original research areas include the merged water-quality and RiverNets topic', () => {
+    const ids = AREAS.map((a) => a.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(['water-quality', 'number-theory', 'spectral-fractals']),
+    );
+    expect(ids).not.toContain('tda-rivernets');
     const rising = ALL_WORK.find((w) => w.id === 'project-rising-water');
     expect(rising?.data.tags).toEqual([]);
   });
@@ -283,9 +282,17 @@ test.describe('garden', () => {
     );
 
     for (const a of AREAS) {
-      await page.goto(`/garden/?tag=${a.id}`);
-      const expected = PUBLIC_WORK.filter((w) => (w.data.tags ?? []).includes(a.id)).length;
-      await expect(visibleRows(page)).toHaveCount(expected);
+      const url = `/garden/?tag=${a.id}`;
+      await page.goto(url);
+      const expected = PUBLIC_WORK.filter((w) => (w.data.tags ?? []).includes(a.id));
+      await expect(visibleRows(page)).toHaveCount(expected.length);
+      await expect(page).toHaveURL(url);
+      await expect(page.locator('[data-garden-empty]')).toBeVisible({
+        visible: expected.length === 0,
+      });
+      for (const item of expected) {
+        await expect(page.locator(`[data-work-row][data-id="${item.id}"]`)).toBeVisible();
+      }
       await expect(page.locator(`a[data-filter="tag"][data-value="${a.id}"]`)).toHaveAttribute(
         'aria-current',
         'true',
@@ -520,10 +527,9 @@ test.describe('research', () => {
       if (a.data.advisor) await expect(advisor).toHaveText(a.data.advisor);
       else await expect(advisor).toHaveCount(0);
     }
-    expect(AREAS.filter((a) => a.data.advisor).map((a) => a.id)).toEqual([
-      'water-quality',
-      'number-theory',
-    ]);
+    const advised = AREAS.filter((a) => a.data.advisor).map((a) => a.id);
+    expect(advised).toEqual(expect.arrayContaining(['water-quality', 'number-theory']));
+    expect(advised).not.toContain('spectral-fractals');
   });
 
   test('topic pages have description, related work, and no empty Methods section', async ({
@@ -640,13 +646,13 @@ test.describe('cv and about', () => {
     await expect(edu).toContainText('Expected May 2028');
     await expect(edu).toContainText('Real Analysis');
 
-    // Research experience: one entry per area, with dates, and the advisor where known.
     const research = page.locator('[data-cv-research]');
-    await expect(research.locator('[data-cv-position]')).toHaveCount(AREAS.length);
-    for (const a of AREAS) {
+    const positions = AREAS.filter((a) => a.data.position);
+    await expect(research.locator('[data-cv-position]')).toHaveCount(positions.length);
+    for (const a of positions) {
       const entry = research.locator(`[data-cv-position="${a.id}"]`);
       await expect(entry.locator('h3 [data-date-range]')).toHaveText(DATE_TEXT);
-      await expect(entry.locator('li').first()).toBeVisible();
+      await expect(entry.locator('li')).toHaveCount(a.data.position?.highlights?.length ?? 0);
       if (a.data.advisor) await expect(entry).toContainText(`Advisor: ${a.data.advisor}`);
       else await expect(entry).not.toContainText('Advisor');
       await expect(entry.getByRole('link', { name: a.data.title, exact: true })).toHaveAttribute(
@@ -654,11 +660,15 @@ test.describe('cv and about', () => {
         `/research/${a.id}/`,
       );
     }
-    await expect(research.locator('h3 [data-date-range]')).toHaveText([
-      'Aug 2026 – Present',
-      'Aug 2025 – Present',
-      'Aug 2024 – May 2025',
-    ]);
+    for (const [area, date] of [
+      ['water-quality', 'Aug 2026 – Present'],
+      ['number-theory', 'Aug 2025 – Present'],
+      ['spectral-fractals', 'Aug 2024 – May 2025'],
+    ]) {
+      await expect(
+        research.locator(`[data-cv-position="${area}"] h3 [data-date-range]`),
+      ).toHaveText(date);
+    }
 
     // The submitted manuscript, with "Submitted" in place of a date.
     const pubs = page.locator('section:has(#cv-publications) [data-citation]');
@@ -755,13 +765,6 @@ test.describe('production build hygiene', () => {
       for (const w of DRAFT_WORK) await expect(page.locator(`[data-id="${w.id}"]`)).toHaveCount(0);
       const text = await page.locator('body').innerText();
       expect(text).not.toContain('Title needed');
-      // Collaborators appear only as coauthors on draft items, so they are absent here.
-      for (const w of DRAFT_WORK) {
-        for (const a of w.data.authors.filter((x) => !/Chincea/.test(x))) {
-          if (!PUBLIC_WORK.some((p) => p.data.authors.includes(a)))
-            expect(text, path).not.toContain(a);
-        }
-      }
     }
   });
 

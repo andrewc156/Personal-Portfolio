@@ -2,25 +2,21 @@
  * Content collections (spec §7). Work items and research areas are YAML files under
  * src/content/; site copy and repositories live in src/data/.
  */
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 import { defineCollection } from 'astro:content';
-import { file, glob } from 'astro/loaders';
+import { file, glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
-import {
-  DATED_TYPES,
-  RESEARCH_SLUGS,
-  WORK_STATUSES,
-  WORK_TYPES,
-} from './components/content/constants';
+import { DATED_TYPES, WORK_STATUSES, WORK_TYPES } from './components/content/constants';
+import { monthField, rangeIsOrdered } from './components/content/dates';
 
-const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
-
-/** YAML may turn an unquoted 2026-12-04 into a Date; normalise it back to YYYY-MM-DD. */
-const dateField = z.preprocess(
-  (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v),
-  z
-    .union([z.literal(''), z.string().regex(DATE_RE, 'date must be YYYY-MM or YYYY-MM-DD')])
-    .default(''),
-);
+const dateField = z
+  .union([z.literal(''), monthField, z.iso.date()], {
+    error: 'date must be a valid YYYY-MM or YYYY-MM-DD',
+  })
+  .default('');
 
 const optionalUrl = z.string().trim().min(1).optional();
 
@@ -52,7 +48,8 @@ export const workSchema = z
       })
       .strict()
       .default({}),
-    tags: z.array(z.enum(RESEARCH_SLUGS)).default([]),
+    // getWork validates these IDs once both collections have loaded.
+    tags: z.array(z.string().min(1)).default([]),
     featured: z.boolean().optional(),
     draft: z.boolean(),
     confirmed: z.boolean(),
@@ -63,7 +60,7 @@ export const workSchema = z
       ctx.addIssue({ code: 'custom', path: ['end'], message: 'use either end or ongoing' });
     if ((d.end || d.ongoing) && !d.date)
       ctx.addIssue({ code: 'custom', path: ['date'], message: 'a date range needs a start date' });
-    if (d.end && d.date && d.end.slice(0, 7) < d.date.slice(0, 7))
+    if (d.end && d.date && !rangeIsOrdered(d.date, d.end))
       ctx.addIssue({ code: 'custom', path: ['end'], message: 'end is before the start date' });
     if (d.draft) return;
     if (!d.title)
@@ -78,16 +75,31 @@ export const workSchema = z
       });
   });
 
+// Astro's YAML parser converts bare dates to Date objects and silently rolls an
+// impossible day into the next month. Recover the authored value before validation.
+const workGlob = glob({ pattern: '*.yaml', base: './src/content/work' });
+const workLoader: Loader = {
+  ...workGlob,
+  load(context) {
+    return workGlob.load({
+      ...context,
+      async parseData(entry) {
+        if (entry.filePath && (entry.data.date instanceof Date || entry.data.end instanceof Date)) {
+          const path = resolve(fileURLToPath(context.config.root), entry.filePath);
+          const source = await readFile(path, 'utf8');
+          const { date, end } = parseYaml(source, { schema: 'core', merge: true });
+          return context.parseData({ ...entry, data: { ...entry.data, date, end } });
+        }
+        return context.parseData(entry);
+      },
+    });
+  },
+};
+
 const work = defineCollection({
-  loader: glob({ pattern: '*.yaml', base: './src/content/work' }),
+  loader: workLoader,
   schema: workSchema,
 });
-
-/** Month-precision date for research positions (YYYY-MM). */
-const monthField = z.preprocess(
-  (v) => (v instanceof Date ? v.toISOString().slice(0, 7) : v),
-  z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'must be YYYY-MM'),
-);
 
 export const researchSchema = z
   .object({
@@ -116,6 +128,10 @@ export const researchSchema = z
       })
       .strict()
       .refine((p) => !(p.end && p.ongoing), 'use either end or ongoing')
+      .refine((p) => rangeIsOrdered(p.start, p.end), {
+        path: ['end'],
+        message: 'end is before the start date',
+      })
       .optional(),
   })
   .strict();

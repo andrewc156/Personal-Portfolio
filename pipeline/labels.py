@@ -8,7 +8,7 @@ HTTPS and cached in pipeline/data/raw/gnis/ (gitignored):
   https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_<ST>_Text.zip
 Only ``Text/DomesticNames_<ST>.txt`` and the FGDC metadata XML are read, straight from the zip.
 
-Output: public/data/colorado/labels.json. meta.json is not touched.
+Output: public/data/colorado/labels.json and its file record in meta.json.
 
 Nothing about a label's position is typed here: SELECTION lists GNIS feature ids plus the
 display name, category and priority chosen for the map. Name, class, state, county and the
@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pipeline import colorado_dem as cd
+from pipeline import provenance
 
 REPO = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO / "pipeline" / "data" / "raw"
@@ -427,6 +428,7 @@ def encode(doc: dict) -> bytes:
 
 
 def write(out_dir: Path = OUT_DIR, raw_dir: Path = RAW_DIR, log=log) -> dict:
+    revision = provenance.generator_commit()
     grid_meta = json.loads((out_dir / "meta.json").read_text(encoding="utf-8"))
     grid_sha = hashlib.sha256((out_dir / "grid.f32").read_bytes()).hexdigest()
     if grid_sha != grid_meta["files"]["grid.f32"]["sha256"]:
@@ -438,6 +440,8 @@ def write(out_dir: Path = OUT_DIR, raw_dir: Path = RAW_DIR, log=log) -> dict:
     if len(data) > MAX_LABELS_BYTES:
         raise RuntimeError(f"{LABELS_FILE} is {len(data)} B > {MAX_LABELS_BYTES} B")
     (out_dir / LABELS_FILE).write_bytes(data)
+    grid_meta["files"][LABELS_FILE] = provenance.file_record(data, revision)
+    provenance.write_manifest(out_dir, grid_meta)
     log(f"{LABELS_FILE}: {doc['count']} labels, {len(data):,} B")
     return doc
 

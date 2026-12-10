@@ -132,7 +132,7 @@ function init(): void {
 
   const params = new URLSearchParams(location.search);
   const param = params.get('seed');
-  const seed = param !== null && param.trim() !== '' ? normalizeSeed(param) : randomSeed();
+  let seed = param !== null && param.trim() !== '' ? normalizeSeed(param) : randomSeed();
   if (seedInput) seedInput.value = String(seed);
   const modeParam = params.get('mode');
   const startMode: HeroModeId = isHeroMode(modeParam) ? modeParam : DEFAULT_MODE;
@@ -166,7 +166,9 @@ function init(): void {
   let token = 0;
 
   const sync = (s: HeroUiState) => {
-    syncUrl(mode, s.seed);
+    // Keep the chosen terrain even while a mode import leaves us without a controller.
+    seed = s.seed;
+    syncUrl(mode, seed);
     for (const b of playButtons) {
       const label = s.playing ? 'Pause' : 'Play';
       if (b.textContent !== label) b.textContent = label;
@@ -225,34 +227,29 @@ function init(): void {
     }
   };
 
-  const startRising = (s: number, progress?: number): boolean => {
-    let hero: HeroController;
-    const reducedMotion = motionQuery.matches;
-    try {
-      hero = new HeroController(
-        { root, map, strip, stripBox, readout, summary, islandsCopy },
-        readForm(s),
-        { reducedMotion, autoplay: intent.shouldAutoplay(reducedMotion), progress },
-      );
-    } catch {
-      return false; // No 2-D canvas: the static fallback illustration stays visible.
-    }
-    root.__hero = hero;
-    root.__art = hero;
-    hero.onUi = sync;
-    hero.onUserPlayback = onUserPlayback;
-    current = hero;
-    return true;
+  const setControlsEnabled = (enabled: boolean) => {
+    for (const b of [...playButtons, ...newButtons]) b.disabled = !enabled;
+    if (seedInput) seedInput.disabled = !enabled;
+    root.tabIndex = enabled ? 0 : -1;
+  };
+
+  const activate = (controller: ArtController) => {
+    current = controller;
+    root.__art = controller;
+    controller.onUi = sync;
+    controller.onUserPlayback = onUserPlayback;
+    setControlsEnabled(true);
+    syncNow();
   };
 
   const setMode = async (id: HeroModeId): Promise<void> => {
     const my = ++token;
-    const s = current?.settings.seed ?? seed;
     if (current instanceof HeroController)
       heldRising = intent.userPaused ? current.progress : undefined;
     // Tear down first, so nothing from the old mode runs while the new one loads.
     current?.destroy();
     current = null;
+    setControlsEnabled(false);
     root.__hero = undefined;
     root.__heroMode = undefined;
     root.__art = undefined;
@@ -260,44 +257,44 @@ function init(): void {
     if (modeInput && modeInput.value !== id) modeInput.value = id;
     applyChrome(id);
     if (id === 'rising') {
-      startRising(s, intent.userPaused ? heldRising : undefined);
-      syncNow();
+      const reducedMotion = motionQuery.matches;
+      let hero: HeroController;
+      try {
+        hero = new HeroController(
+          { root, map, strip, stripBox, readout, summary, islandsCopy },
+          readForm(seed),
+          {
+            reducedMotion,
+            autoplay: intent.shouldAutoplay(reducedMotion),
+            progress: intent.userPaused ? heldRising : undefined,
+          },
+        );
+      } catch {
+        return; // No 2-D canvas: the static fallback illustration stays visible.
+      }
+      root.__hero = hero;
+      activate(hero);
       return;
     }
-    let mod: typeof import('../../lib/viz/hero/modes/index');
-    try {
-      mod = await import('../../lib/viz/hero/modes/index');
-    } catch {
-      if (my === token) void setMode('rising');
-      return;
-    }
-    if (my !== token) return; // another switch happened while loading
     let ctl: ModeController;
     try {
+      const mod = await import('../../lib/viz/hero/modes/index');
+      if (my !== token) return; // another switch happened while loading
       const reducedMotion = motionQuery.matches;
-      ctl = mod.createMode(id, { root, map, readout, summary }, readModeForm(id, s), {
+      ctl = mod.createMode(id, { root, map, readout, summary }, readModeForm(id, seed), {
         reducedMotion,
         autoplay: intent.shouldAutoplay(reducedMotion),
       });
     } catch {
+      if (my === token) void setMode('rising');
       return;
     }
-    ctl.onUi = sync;
-    ctl.onUserPlayback = onUserPlayback;
     root.__heroMode = ctl;
-    root.__art = ctl;
-    current = ctl;
-    syncNow();
+    activate(ctl);
   };
   root.__setHeroMode = setMode;
 
-  applyChrome('rising');
-  if (startMode === 'rising') {
-    if (!startRising(seed)) return;
-    syncNow();
-  } else {
-    void setMode(startMode);
-  }
+  void setMode(startMode);
 
   if (modeInput) {
     modeInput.disabled = false;
@@ -308,9 +305,6 @@ function init(): void {
 
   for (const b of playButtons) b.addEventListener('click', () => current?.togglePlay());
   for (const b of newButtons) b.addEventListener('click', () => current?.newTerrain());
-  // No-JS, these are disabled and the hero box is not a tab stop (QA-16): turn them on now.
-  for (const b of [...playButtons, ...newButtons]) b.disabled = false;
-  root.tabIndex = 0;
 
   // Reduced motion switched on mid-play: pause, keep Play available (QA-04). Turning it off
   // again does not resume by itself.
@@ -350,18 +344,17 @@ function init(): void {
     form.addEventListener('reset', () => {
       // Let the form restore its defaults first; keep the current seed.
       setTimeout(() => {
-        const s = current?.settings.seed ?? seed;
-        if (seedInput) seedInput.value = String(s);
+        if (seedInput) seedInput.value = String(seed);
         if (mode !== DEFAULT_MODE) {
           void setMode(DEFAULT_MODE);
           return;
         }
         if (!current) return;
         if (current instanceof HeroController) {
-          current.update(readForm(s));
+          current.update(readForm(seed));
           applyRisingStrip(current.settings);
         } else {
-          (current as ModeController).update(readModeForm(mode, s));
+          (current as ModeController).update(readModeForm(mode, seed));
         }
         syncNow();
       }, 0);

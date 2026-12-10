@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { AREAS } from './content';
 
 const HOME_TARGETS = [
   { selector: '#mission .mission-copy', mode: 'mission' },
@@ -90,8 +91,8 @@ test.describe('F30 scroll reveals', () => {
     await page.goto('/');
     const marked = page.locator('[data-scroll-reveal]');
     await expect(page.locator(`${HOME_CITATIONS}[data-scroll-reveal]`)).toHaveCount(5);
-    await expect(page.locator(`${HOME_CARDS}[data-scroll-reveal]`)).toHaveCount(3);
-    await expect(marked).toHaveCount(HOME_TARGETS.length + 5 + 3);
+    await expect(page.locator(`${HOME_CARDS}[data-scroll-reveal]`)).toHaveCount(AREAS.length);
+    await expect(marked).toHaveCount(HOME_TARGETS.length + 5 + AREAS.length);
     for (const { selector, mode } of HOME_TARGETS) {
       await expect(page.locator(selector)).toHaveAttribute('data-scroll-reveal', mode);
     }
@@ -112,8 +113,8 @@ test.describe('F30 scroll reveals', () => {
     ).toHaveCount(0);
 
     await page.goto('/research/');
-    await expect(page.locator(`${INDEX_CARDS}[data-scroll-reveal]`)).toHaveCount(3);
-    await expect(page.locator('[data-scroll-reveal]')).toHaveCount(3);
+    await expect(page.locator(`${INDEX_CARDS}[data-scroll-reveal]`)).toHaveCount(AREAS.length);
+    await expect(page.locator('[data-scroll-reveal]')).toHaveCount(AREAS.length);
 
     for (const path of ['/about/', '/cv/', '/garden/', '/rising-water/']) {
       await page.goto(path);
@@ -125,7 +126,7 @@ test.describe('F30 scroll reveals', () => {
     { width: 375, homeColumns: 1, indexColumns: 1 },
     { width: 640, homeColumns: 1, indexColumns: 2 },
     { width: 768, homeColumns: 3, indexColumns: 2 },
-    { width: 1280, homeColumns: 3, indexColumns: 3 },
+    { width: 1280, homeColumns: 3, indexColumns: 4 },
   ]) {
     test(`card stagger follows reading order and resets on each row at ${width}px`, async ({
       page,
@@ -141,7 +142,7 @@ test.describe('F30 scroll reveals', () => {
         await page.addStyleTag({ content: 'main { padding-block: 100vh !important; }' });
         await page.evaluate(() => document.fonts.ready);
         const cards = page.locator(selector);
-        await expect(cards).toHaveCount(3);
+        await expect(cards).toHaveCount(AREAS.length);
         const tops = await cards.evaluateAll((items) =>
           items.map((item) => (item as HTMLElement).offsetTop),
         );
@@ -334,13 +335,13 @@ test.describe('F30 scroll reveals', () => {
       await expectResting(citation);
 
       const columns = width === 390 ? 1 : 3;
-      for (let i = 0; i < 3; i += columns) {
+      for (let i = 0; i < AREAS.length; i += columns) {
         const leader = cards.nth(i);
         await placeAtDepth(leader, 0.95);
         await expect(leader).toBeVisible();
         await expect(leader).toHaveAttribute('data-scroll-reveal-pending', '');
         await placeAtDepth(leader, 0.9);
-        for (let col = 0; col < columns; col++) {
+        for (let col = 0; col < Math.min(columns, AREAS.length - i); col++) {
           const card = cards.nth(i + col);
           await expect(card).toHaveAttribute('data-test-timing', `0.42s/${col * 0.06}s`);
           await expectResting(card);

@@ -7,8 +7,8 @@ basin-mask.bin, basin-mask.json and labels.json.
 The barcode (step 5) is computed by pipeline.barcode from grid.f32 as read back from disk.
 The basin mask (stretch S3) is computed last by pipeline.basin_mask from the USGS WBD and adds
 its entries to meta.json. The place labels (stretch S4) come after it, from pipeline.labels and
-the USGS GNIS, and do not change meta.json. Raw tiles and the WBD and GNIS zips are cached in
-pipeline/data/raw/ (gitignored).
+the USGS GNIS, and add their file record to meta.json. Raw tiles and the WBD and GNIS zips are cached in
+pipeline/data/raw/ (gitignored). All stages write to a temporary directory before publication.
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ import argparse
 import datetime as dt
 import hashlib
 import io
-import json
-import subprocess
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -29,6 +29,7 @@ from pipeline import barcode as bc
 from pipeline import basin_mask as bm
 from pipeline import colorado_dem as cd
 from pipeline import labels as lb
+from pipeline import provenance
 
 REPO = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO / "pipeline" / "data" / "raw"
@@ -71,19 +72,6 @@ HILLSHADE_ZFACTOR = 2.0
 
 def log(msg: str) -> None:
     print(f"[colorado] {msg}", flush=True)
-
-
-def git_commit() -> str:
-    try:
-        return subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=REPO,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return "unknown"
 
 
 def encode_webp(gray: np.ndarray) -> tuple[bytes, int]:
@@ -136,29 +124,22 @@ def native_record(native: np.ndarray, win: cd.NativeWindow, flat_index: int) -> 
     }
 
 
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument(
-        "--raw-dir", type=Path, default=RAW_DIR, help="tile cache directory"
-    )
-    ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
-    args = ap.parse_args(argv)
-    t_start = time.perf_counter()
-
+def write_dem(out: Path, raw_dir: Path) -> None:
+    revision = provenance.generator_commit()
     win = cd.native_window()
     tiles = cd.tiles_for_window(win)
     log(f"bbox {cd.BBOX}; native window {win.width} x {win.height}; {len(tiles)} tiles")
 
     # 1. download (resumable; cached tiles are reused)
     t0 = time.perf_counter()
-    present, missing = cd.download_tiles(tiles, args.raw_dir, log)
+    present, missing = cd.download_tiles(tiles, raw_dir, log)
     t_download = time.perf_counter() - t0
     ocean_tiles = [(r["lat"], r["lonW"]) for r in missing]
     log(f"tiles present {len(present)}, missing {len(missing)} ({t_download:.1f} s)")
 
     # 2–3. mosaic + clip at native 3″, then 30x30 block minimum
     t0 = time.perf_counter()
-    native, grid, _ = cd.compute_grid(args.raw_dir, ocean_tiles)
+    native, grid, _ = cd.compute_grid(raw_dir, ocean_tiles)
     raw_min = native_record(native, win, ordered_argmin(native))
     raw_max = native_record(native, win, ordered_argmax(native))
     log(f"native min {raw_min}; max {raw_max}")
@@ -189,8 +170,6 @@ def main(argv=None) -> int:
     gmax = cell_record(grid, win, ordered_argmax(grid))
     fw, fs, fe, fn = win.footprint()
 
-    out = args.out_dir
-    out.mkdir(parents=True, exist_ok=True)
     (out / "grid.f32").write_bytes(grid_bytes)
     # 5. reference barcode, computed on grid.f32 as read back from disk
     barcode, barcode_bytes = bc.write_barcode(out, W, H)
@@ -202,6 +181,7 @@ def main(argv=None) -> int:
 
     # Support Python 3.10, which lacks the datetime.UTC alias.
     generated_at = dt.datetime.now(dt.timezone.utc)  # noqa: UP017
+    attribution = attribution_md().encode("utf-8")
     meta = {
         "label": "Colorado River Basin study area (RiverNets coverage)",
         "bbox": list(cd.BBOX),
@@ -335,49 +315,76 @@ def main(argv=None) -> int:
             "webpQuality": quality,
         },
         "files": {
-            "grid.f32": {
-                "bytes": len(grid_bytes),
-                "sha256": hashlib.sha256(grid_bytes).hexdigest(),
-            },
-            "hillshade.webp": {"bytes": len(webp)},
-            "barcode.json": {
-                "bytes": len(barcode_bytes),
-                "sha256": hashlib.sha256(barcode_bytes).hexdigest(),
-            },
+            "grid.f32": provenance.file_record(grid_bytes, revision),
+            "hillshade.webp": provenance.file_record(webp, revision),
+            "barcode.json": provenance.file_record(barcode_bytes, revision),
+            "ATTRIBUTION.md": provenance.file_record(attribution, revision),
         },
-        "barcode": {
-            "file": "barcode.json",
-            "engine": barcode["engine"],
-            "connectivity": barcode["connectivity"],
-            "tieBreak": barcode["tieBreak"],
-            "minPersistence": barcode["minPersistence"],
-            "units": barcode["units"],
-            "rounding": barcode["rounding"],
-            "count": barcode["count"],
-            "stats": barcode["stats"],
-            "essentialBirthCell": barcode["essential"]["birthCell"],
-            "gridSha256": barcode["grid"]["sha256"],
-            "columns": "b, d, bi, di, mi (see barcode.json description)",
-        },
+        "barcode": bc.manifest_summary(barcode),
         "generatedAt": generated_at.replace(microsecond=0).isoformat(),
-        "gitCommit": git_commit(),
+        "gitCommit": revision,
     }
 
     (out / "hillshade.webp").write_bytes(webp)
-    (out / "meta.json").write_text(
-        json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    (out / "ATTRIBUTION.md").write_text(attribution_md(), encoding="utf-8")
-    # S3 basin mask: USGS WBD HU-2 14 + 15 on this grid; adds basinMask/files to meta.json.
-    bm.write(out, args.raw_dir, log)
-    # S4 place labels: USGS GNIS points on this grid -> labels.json (meta.json untouched).
-    lb.write(out, args.raw_dir, log)
+    (out / "ATTRIBUTION.md").write_bytes(attribution)
+    provenance.write_manifest(out, meta)
     log(f"grid {W} x {H}: min {gmin}; max {gmax}")
     log(f"grid.f32 {len(grid_bytes)} B, hillshade.webp {len(webp)} B (q{quality})")
-    log(
-        f"timings: download/cache check {t_download:.1f} s, processing {t_process:.1f} s, "
-        f"total {time.perf_counter() - t_start:.1f} s"
+    log(f"timings: download/cache check {t_download:.1f} s, processing {t_process:.1f} s")
+
+
+def publish(staged: Path, out: Path) -> None:
+    """Replace only generated files, restoring the previous set if publication fails."""
+    # An exclusive sibling directory serializes commits and holds the previous bytes.
+    backup = out.with_name(f".{out.name}.publishing")
+    try:
+        backup.mkdir()
+    except FileExistsError as exc:
+        raise RuntimeError(f"Publication already in progress or interrupted: {backup}") from exc
+
+    replaced = []
+    try:
+        if out.exists():
+            # The manifest describes the other files, so install it last.
+            for artifact in sorted(staged.iterdir(), key=lambda path: path.name == "meta.json"):
+                target = out / artifact.name
+                if target.exists() or target.is_symlink():
+                    shutil.copy2(target, backup / target.name, follow_symlinks=False)
+                artifact.replace(target)
+                replaced.append(target)
+        else:
+            staged.replace(out)
+    except BaseException:
+        # If recovery itself fails, retain the backups for manual recovery.
+        for target in reversed(replaced):
+            original = backup / target.name
+            if original.exists() or original.is_symlink():
+                original.replace(target)
+            else:
+                target.unlink()
+        shutil.rmtree(backup)
+        raise
+    shutil.rmtree(backup)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--raw-dir", type=Path, default=RAW_DIR, help="tile cache directory"
     )
+    ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    args = ap.parse_args(argv)
+    t_start = time.perf_counter()
+    out = args.out_dir.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=f".{out.name}.build-") as work:
+        staged = Path(work) / "dataset"
+        staged.mkdir()
+        write_dem(staged, args.raw_dir)
+        bm.write(staged, args.raw_dir, log)
+        lb.write(staged, args.raw_dir, log)
+        publish(staged, out)
+    log(f"published dataset to {out} in {time.perf_counter() - t_start:.1f} s")
     return 0
 
 

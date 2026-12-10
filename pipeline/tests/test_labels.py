@@ -111,11 +111,6 @@ def test_grid_reference(doc, meta):
     assert g["pixelDeg"] == meta["native"]["pixelDeg"]
 
 
-def test_meta_json_not_changed_by_labels(meta):
-    assert "labels" not in meta
-    assert lb.LABELS_FILE not in meta["files"]
-
-
 def test_attribution(doc):
     a = doc["attribution"]
     assert a["credit"].endswith("courtesy of the U.S. Geological Survey")
@@ -222,8 +217,16 @@ def test_ids_names_coordinates_match_gnis(doc):
 
 
 @needs_cache
-def test_reproducible_from_cache(tmp_path, raw):
+def test_reproducible_from_cache(tmp_path, raw, monkeypatch):
+    revision = "a" * 40
+    monkeypatch.setattr(lb.provenance, "generator_commit", lambda: revision)
     for name in ("meta.json", "grid.f32"):
         (tmp_path / name).write_bytes((OUT / name).read_bytes())
     lb.write(tmp_path, REPO / "pipeline" / "data" / "raw", log=lambda _m: None)
     assert (tmp_path / lb.LABELS_FILE).read_bytes() == raw
+    rebuilt = json.loads((tmp_path / "meta.json").read_bytes())
+    original = json.loads((OUT / "meta.json").read_bytes())
+    original["files"][lb.LABELS_FILE] = {
+        "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "generatorCommit": revision
+    }
+    assert rebuilt == original

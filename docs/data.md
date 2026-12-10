@@ -26,6 +26,79 @@ from USGS GNIS in "Place labels (stretch S4)". Every number below is read from `
 The exact attribution text is in `public/data/colorado/ATTRIBUTION.md`, copied from the licence
 page's "User Obligations" section (the notice for adapted or modified WorldDEM-90 data).
 
+### Reproduce a published product
+
+In `meta.json`, look up the product by filename under `files`. Its `generatorCommit` is a full
+Git revision that can reproduce the file, and its `sha256` and `bytes` identify the expected output.
+The seven products in this release share revision `4484d1849a41a36f6e7648a0fed82cd185e692c1`.
+It contains the DEM, reference barcode, basin mask and place-label generators. This is a verified
+rebuild revision. The stages originally shipped at different times.
+
+The top-level `generatedAt` and `gitCommit` preserve the historical DEM run stamp. In this
+release, `53e54dc` was HEAD when the driver recorded the stamp and the barcode code was still
+uncommitted. The barcode first shipped in `f5dddaf`, the WBD mask in `4c32017`, and the GNIS
+labels in `7aa2244`. Use the **file's** revision when choosing a checkout. A standalone stage
+can update its own products while the DEM run stamp stays the same.
+
+From the publication checkout, select a product and build into scratch space. Set `cache` to an
+absolute path containing the documented inputs below. The driver can also populate an empty cache.
+This release was verified with Python 3.13.9, NumPy 2.5.5, Rasterio 1.5.2 (GDAL 3.12.2) and
+Pillow 13.0.0 (libwebp 1.6.0).
+
+```sh
+manifest="$PWD/public/data/colorado/meta.json"
+product=barcode.json
+revision=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["files"][sys.argv[2]]["generatorCommit"])' "$manifest" "$product")
+scratch=$(mktemp -d)
+cache="$PWD/pipeline/data/raw"
+git worktree add --detach "$scratch/source" "$revision"
+(
+  cd "$scratch/source" || exit 1
+  python3.13 -m venv pipeline/.venv &&
+  pipeline/.venv/bin/pip install -r pipeline/requirements.txt numpy==2.5.5 rasterio==1.5.2 pillow==13.0.0 &&
+  pipeline/.venv/bin/python -m pipeline.build_colorado --raw-dir "$cache" --out-dir "$scratch/products"
+)
+```
+
+- **Grid, hillshade and attribution** use the Copernicus tile selection, clipping and licence text
+  below. **Barcode** uses the resulting `grid.f32` with the dimensions in the manifest.
+- **Basin mask and its JSON** use the two WBD archives in `basin-mask.json` → `source.regions`.
+  **Labels** use the five GNIS archives in `labels.json` → `source.files`. Both stages also read
+  the DEM metadata. Match each archive to its published SHA-256. The upstream URLs can change
+  contents, so retain the matching archives.
+- Both JSON products include the original download's access date and HTTP Last-Modified value.
+  To replay them byte for byte, use the original cache sidecars. To reconstruct those sidecars in
+  a scratch cache, verify each archive's byte count and SHA-256 against its published source record,
+  then write that record as JSON beside the archive at `wbd/<archive>.zip.json` or
+  `gnis/<archive>.zip.json`. The cached reader uses `bytes`, `sha256`, `accessDate` and
+  `httpLastModified`; the published record also supplies `url`. Rerun with that cache. A fresh
+  download on another day records its own access date.
+
+Check the resulting bytes against the **published** manifest. This command verifies every product
+for the shared revision in this release. For a manifest with different generator commits, compare
+each file against a build from its own revision.
+
+```sh
+python3 - "$manifest" "$scratch/products" <<'PYTHON'
+import hashlib, json, sys
+from pathlib import Path
+
+manifest = json.loads(Path(sys.argv[1]).read_text())
+for name, expected in manifest["files"].items():
+    data = (Path(sys.argv[2]) / name).read_bytes()
+    if len(data) != expected["bytes"] or hashlib.sha256(data).hexdigest() != expected["sha256"]:
+        raise SystemExit(f"{name}: differs from the published product")
+    print(f"{name}: verified")
+PYTHON
+```
+
+`meta.json` itself describes the publication. A replay at the historical revision writes its own
+run time and commit and uses the manifest schema from that revision. Current publication commands
+check Git before writing products. Staged changes, unstaged edits or untracked files under
+`pipeline/` stop the build. Ignored input caches and the virtual environment are allowed.
+Commit the generator and push that revision before publishing its products so other maintainers
+can fetch it.
+
 ### Tile naming and corner convention (verified)
 
 Before the bulk download one tile, `Copernicus_DSM_COG_30_N36_00_W112_00_DEM`, was fetched
@@ -377,7 +450,7 @@ the explorer's "About the data" shows the WBD credit is up to F12b.
    union. A basin cell belongs to 15 if more of its pixels are in 15 than in 14, and to 14 otherwise
    (14 on a tie). The two polygons overlap in 0 pixels.
 4. Write two bit planes (below), `basin-mask.json`, and the `basinMask` entry plus
-   `files["basin-mask.bin"]` and `files["basin-mask.json"]` (bytes, SHA-256) in `meta.json`. The step
+   `files["basin-mask.bin"]` and `files["basin-mask.json"]` (bytes, SHA-256 and generator commit) in `meta.json`. The step
    edits only those keys of `meta.json`. Run alone, it keeps the DEM build's `generatedAt` and
    `gitCommit`.
 
@@ -497,7 +570,7 @@ cell-majority rule.
 primary feature location, copied unrounded from the GNIS file. No coordinate was typed, estimated or
 taken from a secondary source. Code: `pipeline/labels.py` (run last by `npm run data`, or alone with
 `pipeline/.venv/bin/python -m pipeline.labels`). Tests: `pipeline/tests/test_labels.py`.
-`meta.json` is not changed by this step.
+The labels stage records the size, SHA-256 and generator commit in `meta.json` → `files["labels.json"]`.
 
 ### Source and version
 
