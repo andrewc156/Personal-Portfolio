@@ -10,11 +10,11 @@ Andrew approved four primary links, shorter Mission, About and Open science sect
 | --- | --- | --- | --- |
 | Full-site audit | Complete | [Blueprint and measured savings](checks/PortfolioAudit/blueprint.md) · [Baseline](checks/PortfolioBaseline/attempt-1.md) | Original main at `c378e8c` |
 | Colorado explorer | [PR #78](https://github.com/andrewc156/Personal-Portfolio/pull/78), both hosted checks passed | [PASS](checks/ColoradoClarity/attempt-1.md) | `feature/colorado-explorer-clarity` at `252dadb` |
-| Rising water only and site minimization | Verified for manual review on top of #78 | [PASS](checks/PortfolioMinimization/attempt-1.md) · [Measurements](checks/PortfolioMinimization/attempt-1/metrics.json) | `feature/portfolio-minimization` |
+| Rising water only and site minimization | [PR #79](https://github.com/andrewc156/Personal-Portfolio/pull/79), stacked on #78 | [PASS](checks/PortfolioMinimization/attempt-1.md) · [Measurements](checks/PortfolioMinimization/attempt-1/metrics.json) | `feature/portfolio-minimization`, verified implementation `e3a27f3` |
 
 Control and the builders completed the explorer, hero, data and editorial changes. The final checker passed the full verification command, both Worker runs and the visual review on all ten routes. The first run found a stale Garden assertion and a pre-birth lake marker. The corrected build passed the updated text and canvas regressions. All 600 published intervals and seven product hashes matched. The final homepage is 16–21% shorter and the explorer 60–70% shorter across the measured widths.
 
-Review the Colorado PR first, then the [minimization PR](https://github.com/andrewc156/Personal-Portfolio/pulls?q=is%3Apr+head%3Afeature%2Fportfolio-minimization). Both are for Andrew to merge manually. Physical-device coverage and the safe-area choice remain separate in issues #12 and #8.
+Review the Colorado PR first, then the [minimization PR](https://github.com/andrewc156/Personal-Portfolio/pull/79). Both are for Andrew to merge manually. Physical-device coverage and the safe-area choice remain separate in issues #12 and #8.
 
 ## Previous handoff
 
