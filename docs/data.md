@@ -105,17 +105,23 @@ Before the bulk download one tile, `Copernicus_DSM_COG_30_N36_00_W112_00_DEM`, w
 (HTTP 200, 4,778,000 bytes) and inspected with rasterio:
 
 - size 1200 × 1200, float32, WGS 84 geographic, tag `AREA_OR_POINT=Point`;
-- geotransform `(1/1200, 0, -112.000416667, 0, -1/1200, 37.000416667)`, bounds
+- Rasterio affine coefficients `(1/1200, 0, -112.000416667, 0, -1/1200, 37.000416667)`, bounds
   left −112.000417, bottom 36.000417, right −111.000417, top 37.000417.
 
-So pixel centres run lon −112.0 … −111.000833 and lat 37.0 … 36.000833: the name `N36 W112`
-is the tile's **south-west (lower-left) integer corner** (lat 36, lon 112° W). The west column sits on
-lon −112.0 and the north row on lat 37.0; the south row (lat 36.0) and east column (lon −111.0) belong
-to the neighbouring tiles. This matches the bucket's readme
-(https://copernicus-dem-30m.s3.amazonaws.com/readme.html: the original 1201-px tiles had their shared
-east column and south row removed; the easting is the centre of the left-most pixels). Every tile is
-re-checked during the build (size, WGS 84 lon/lat, 1/1200° spacing, origin at its named corner,
-PixelIsPoint); any mismatch stops the build. All 108 tiles are below 50° N and all are 1200 px wide.
+The tile name `N36 W112` gives the **southwest corner** of its one-degree square (112° W, 36° N).
+The first sample (row 0, column 0) lies at the **northwest corner** (112° W, 37° N). Rasterio's
+north-up affine origin is the outer corner of that first pixel, half a pixel west and half a pixel
+north of the sample. With 1/1200° spacing, the origin's longitude is −112° − 1/2400° and its
+latitude is 37° + 1/2400°.
+
+Sample centres run from −112° to −111.000833° longitude and from 37° to 36.000833° latitude.
+The neighbouring tiles contain the samples on the 36° N and 111° W lines. The original 1201-pixel
+tiles shared these edges, so the AWS conversion removed the east column and south row.
+[AWS Copernicus DEM readme](https://copernicus-dem-30m.s3.amazonaws.com/readme.html)
+
+The build checks each tile's dimensions, CRS, 1/1200° spacing, north-up affine origin and
+PixelIsPoint registration. A mismatch stops the build. All 108 study-area tiles lie below 50° N
+and measure 1200 pixels across.
 
 Note: the tiles carry a WGS 84 GEOGCS without an EPSG authority code, so the check compares the CRS
 definition (`proj=longlat, datum=WGS84`) rather than the EPSG number.
@@ -153,10 +159,10 @@ present in the tiles, not filled by the pipeline.
      residuals are recorded separately in `meta.native`.
    - Memory: the full native mosaic is held as one float32 array (≈ 485 MB); no row-band streaming
      was needed.
-3. **TDA grid:** minimum of each 30 × 30 block of native pixels (0.025° cells, ≈ 2.2 km E–W ×
-   2.8 km N–S), blocks anchored at the north-west corner. Partial edge blocks use only real pixels:
+3. **TDA grid:** each 0.025° cell (≈ 2.2 km E–W × 2.8 km N–S) retains the lowest sample in its
+   30 × 30 block of native pixels. Blocks start at the northwest corner. Partial edge blocks use only real pixels:
    the last column is 19 px wide and the last row 18 px tall. Result **326 × 414 = 134,964** float32
-   metres. Minimum, not mean, keeps narrow canyons connected. No ocean fill was needed.
+   metres. Coarsening can merge or lose features narrower than a grid cell. No ocean fill was needed.
 4. **Hillshade:** block mean of 10 × 10 native pixels (30″) → **977 × 1,241** (partial edge blocks
    averaged over real pixels). Horn gradient; E–W spacing per row is the WGS 84 length of 30″ of
    longitude at that row's latitude (∝ cos latitude), N–S spacing the WGS 84 meridian length;
@@ -689,7 +695,7 @@ link is the GNIS record page.
 | 2 | basin | Bonneville Salt Flats | Bonneville Salt Flats (Flat, UT) | [1425872](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/1425872) | 40.7996521, -113.8000029 | 56, 54 | inside lake #3; nearest GNIS point to its birth cell |
 | 2 | canyon | Glen Canyon | Glen Canyon (Valley, mouth, AZ) | [1428200](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/1428200) | 36.8651055, -111.5880874 | 144, 211 | below Glen Canyon Dam; GNIS point is its lower end |
 | 2 | canyon | Cataract Canyon | Cataract Canyon (Valley, mouth, UT) | [1426406](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/1426406) | 37.8659196, -110.2835403 | 196, 171 | Colorado River above Lake Powell |
-| 2 | canyon | Black Canyon of the Gunnison | Black Canyon of the Gunnison (Valley, mouth, CO) | [186506](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/186506) | 38.7832477, -107.8366169 | 294, 134 | deep canyon kept open by the block minimum |
+| 2 | canyon | Black Canyon of the Gunnison | Black Canyon of the Gunnison (Valley, mouth, CO) | [186506](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/186506) | 38.7832477, -107.8366169 | 294, 134 | canyon on the Gunnison River |
 | 2 | canyon | Bingham Canyon | Bingham Canyon (Valley, mouth, UT) | [1425581](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/1425581) | 40.560142, -112.0954295 | 124, 63 | the Bingham Canyon open pit (lake #6) is at its head |
 | 2 | peak | Navajo Mountain | Navajo Mountain (Summit, UT) | [8537](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/8537) | 37.0341566, -110.8695747 | 173, 204 | above Lake Powell |
 | 2 | peak | Mount Peale | Mount Peale (Summit, UT) | [1444257](https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/1444257) | 38.4383313, -109.2291617 | 238, 148 | La Sal Mountains |

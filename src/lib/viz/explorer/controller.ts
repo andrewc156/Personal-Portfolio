@@ -194,7 +194,7 @@ export class ExplorerController {
   /** Outline drawing state (bound once so frames don't allocate closures). */
   private segScaleX = 1;
   private segScaleY = 1;
-  private labelBoxes = new Float64Array(4 * (IDENTITY_K + 2));
+  private readonly labelBoxes = new Float64Array(4 * (IDENTITY_K + 4));
   private labelCount = 0;
   private readonly dash = [5, 4];
   /** Basin mask (F12b): display-only; null until the client has loaded and verified it. */
@@ -383,7 +383,7 @@ export class ExplorerController {
     return this.basinOn;
   }
 
-  /** 14 or 15 inside the basin, 0 outside, −1 if the mask isn't loaded. */
+  /** WBD region code inside the mask, 0 outside, −1 while the mask is unavailable. */
   basinAt(cell: number): number {
     if (!this.basin || cell < 0 || cell >= this.basin.region.length) return -1;
     return this.basin.region[cell];
@@ -927,15 +927,7 @@ export class ExplorerController {
       if (level >= bar.death) {
         merged = true;
         if (this.maskLake !== bar.birthCell || this.maskWet !== -1) {
-          basinMask(
-            bar.birthCell,
-            this.result.rank[bar.deathCell],
-            this.result.rank,
-            g.W,
-            g.H,
-            this.mask,
-            this.queue,
-          );
+          basinMask(bar.birthCell, bar.death, this.heights, g.W, g.H, this.mask, this.queue);
           this.maskLake = bar.birthCell;
           this.maskWet = -1;
         }
@@ -963,18 +955,28 @@ export class ExplorerController {
       ctx.stroke();
       ctx.setLineDash(NO_DASH);
     }
-    const cw = this.els.map.width;
-    const chh = this.els.map.height;
-    const clampX = (x: number, r: number) => Math.min(cw - r - 2 * d, Math.max(r + 2 * d, x));
-    const clampY = (y: number, r: number) => Math.min(chh - r - 2 * d, Math.max(r + 2 * d, y));
     const pitR = 5 * d;
     const passR = 6 * d;
-    const px = clampX(this.cellX(bar.birthCell), pitR);
-    const py = clampY(this.cellY(bar.birthCell), pitR);
+    const px = this.cellX(bar.birthCell);
+    const py = this.cellY(bar.birthCell);
     const finite = !isEssential(bar);
-    const qx = finite ? clampX(this.cellX(bar.deathCell), passR) : 0;
-    const qy = finite ? clampY(this.cellY(bar.deathCell), passR) : 0;
+    const qx = finite ? this.cellX(bar.deathCell) : 0;
+    const qy = finite ? this.cellY(bar.deathCell) : 0;
+    // Only labels move in from the map edge. Both symbols stay on their actual cell centres.
+    this.reserveBox(px - pitR, py - pitR, 2 * pitR, 2 * pitR);
+    if (finite) this.reserveBox(qx - passR, qy - passR, 2 * passR, 2 * passR);
+    const rank = this.index.rankOf.get(bar.birthCell);
+    const name = rank === 0 ? 'Lowest lake' : `Lake ${rank ?? ''}`;
+    ctx.font = `600 ${12 * d}px "IBM Plex Sans", system-ui, sans-serif`;
+    this.placeLabel(`${name} · pit`, px, py, pitR + 6 * d, 16 * d);
     if (finite) {
+      this.placeLabel(
+        level >= bar.death ? 'pass' : 'pass (spills here)',
+        qx,
+        qy,
+        passR + 6 * d,
+        16 * d,
+      );
       ctx.beginPath();
       ctx.moveTo(qx, qy - passR);
       ctx.lineTo(qx + passR, qy);
@@ -986,6 +988,10 @@ export class ExplorerController {
       ctx.lineWidth = 2 * d;
       ctx.strokeStyle = this.colors.text;
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(qx, qy, 2 * d, 0, Math.PI * 2);
+      ctx.fillStyle = this.colors.text;
+      ctx.fill();
     }
     // Pit drawn last so it is never hidden by an adjacent pass.
     ctx.beginPath();
@@ -999,18 +1005,6 @@ export class ExplorerController {
     ctx.arc(px, py, 2 * d, 0, Math.PI * 2);
     ctx.fillStyle = this.colors.text;
     ctx.fill();
-    const rank = this.index.rankOf.get(bar.birthCell);
-    const name = rank === 0 ? 'Lowest lake' : `Lake ${rank ?? ''}`;
-    ctx.font = `600 ${12 * d}px "IBM Plex Sans", system-ui, sans-serif`;
-    this.placeLabel(`${name} · pit`, px, py, pitR + 4 * d, 16 * d);
-    if (finite)
-      this.placeLabel(
-        level >= bar.death ? 'pass' : 'pass (spills here)',
-        qx,
-        qy,
-        passR + 4 * d,
-        16 * d,
-      );
   }
 
   /**
@@ -1070,21 +1064,29 @@ export class ExplorerController {
     const w = ctx.measureText(text).width + 4 * d;
     let bx = 0;
     let by = 0;
-    for (let c = 0; c < 4; c++) {
-      bx = c === 0 ? x + r : c === 1 ? x - r - w : x - w / 2;
-      by = c === 2 ? y - r - lh : c === 3 ? y + r : y - lh / 2;
+    for (let c = 0; c < 12; c++) {
+      const side = c % 4;
+      const gap = r + Math.floor(c / 4) * lh;
+      bx = side === 0 ? x + gap : side === 1 ? x - gap - w : x - w / 2;
+      by = side === 2 ? y - gap - lh : side === 3 ? y + gap : y - lh / 2;
       bx = Math.min(cw - w - 2 * d, Math.max(2 * d, bx));
       by = Math.min(chh - lh - 2 * d, Math.max(2 * d, by));
-      if (!this.overlaps(bx, by, w, lh)) break;
+      if (!this.overlaps(bx, by, w, lh) && !(x >= bx && x <= bx + w && y >= by && y <= by + lh)) {
+        break;
+      }
     }
-    const n = this.labelCount;
-    if (4 * (n + 1) <= this.labelBoxes.length) {
-      this.labelBoxes[4 * n] = bx;
-      this.labelBoxes[4 * n + 1] = by;
-      this.labelBoxes[4 * n + 2] = w;
-      this.labelBoxes[4 * n + 3] = lh;
-      this.labelCount++;
-    }
+    this.reserveBox(bx, by, w, lh);
+    const tipX = Math.max(bx, Math.min(x, bx + w));
+    const tipY = Math.max(by, Math.min(y, by + lh));
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(tipX, tipY);
+    ctx.strokeStyle = this.colors.bg;
+    ctx.lineWidth = 3 * d;
+    ctx.stroke();
+    ctx.strokeStyle = this.colors.text;
+    ctx.lineWidth = d;
+    ctx.stroke();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -1093,6 +1095,14 @@ export class ExplorerController {
     ctx.strokeText(text, bx + 2 * d, by + lh / 2);
     ctx.fillStyle = this.colors.text;
     ctx.fillText(text, bx + 2 * d, by + lh / 2);
+  }
+
+  private reserveBox(x: number, y: number, w: number, h: number): void {
+    const i = 4 * this.labelCount++;
+    this.labelBoxes[i] = x;
+    this.labelBoxes[i + 1] = y;
+    this.labelBoxes[i + 2] = w;
+    this.labelBoxes[i + 3] = h;
   }
 
   private overlaps(x: number, y: number, w: number, h: number): boolean {
@@ -1329,8 +1339,7 @@ export class ExplorerController {
     if (this.settings.view === 'diagram') {
       return diagramHit(x, y, 10 * this.dpr, this.stripState);
     }
-    if (x < this.L.left - 4 * this.dpr || x > this.L.right + 14 * this.dpr) return -1;
-    return barcodeHit(y, this.rows.length, this.L);
+    return barcodeHit(x, y, this.stripState);
   }
 
   private mapHover(e: PointerEvent): void {

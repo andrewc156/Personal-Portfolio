@@ -85,10 +85,11 @@ describe('info card (values from the data)', () => {
     );
   });
 
-  it('the lowest lake never merges', () => {
+  it('the lowest lake survives every merger', () => {
     const card = infoCard(index.essential!, index, g, 'ft');
     expect(plain(card.title)).toBe(`The lowest lake · birth cell ${meta.min.cell}`);
-    expect(card.text).toContain('never merges');
+    expect(card.text).toContain('survives every merger');
+    expect(card.text).toContain('Its bar is infinite');
     expect(card.text).not.toContain('merged at');
     expect(plain(card.text)).toContain('31.9454° N, 114.7646° W');
   });
@@ -139,6 +140,9 @@ describe('table rows, hover, summary, labels', () => {
   it('strip label follows the view', () => {
     expect(stripLabel('barcode')).toMatch(/^Barcode:/);
     expect(stripLabel('diagram')).toMatch(/^Persistence diagram:/);
+    expect(stripLabel('diagram')).toContain(
+      'Hollow rings follow living lakes at the current water level',
+    );
   });
 });
 

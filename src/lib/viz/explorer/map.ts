@@ -56,20 +56,21 @@ export function lakeMask(flood: Flood, lake: number, mask: Uint8Array): number {
 
 /**
  * The lake just before it spilled: the 4-connected set containing `birthCell` among cells that are
- * ≺-earlier than the death cell (`deathRank` = its rank). Fills `mask`, uses `queue` as scratch,
+ * strictly below the spill elevation. The entire equal-height plateau enters at the spill level.
+ * Fills `mask`, uses `queue` as scratch,
  * returns the number of cells.
  */
 export function basinMask(
   birthCell: number,
-  deathRank: number,
-  rank: Uint32Array,
+  death: number,
+  heights: Float32Array,
   W: number,
   H: number,
   mask: Uint8Array,
   queue: Int32Array,
 ): number {
   mask.fill(0);
-  if (rank[birthCell] >= deathRank) return 0;
+  if (heights[birthCell] >= death) return 0;
   let head = 0;
   let tail = 0;
   queue[tail++] = birthCell;
@@ -86,7 +87,7 @@ export function basinMask(
   return tail;
 
   function visit(j: number, t: number): number {
-    if (mask[j] === 0 && rank[j] < deathRank) {
+    if (mask[j] === 0 && heights[j] < death) {
       mask[j] = 1;
       queue[t++] = j;
     }

@@ -54,11 +54,9 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
       <p class="eyebrow">Rising water</p>
       <h1>{meta.label}</h1>
       <p class="rw__lede">
-        Water rises over the study area. Lakes form in the valleys. When two meet, the older one
-        carries on. Each bar runs from the water level where its lake forms to the level where it
-        merges. The lowest lake’s bar never ends. The water on the map and the barcode are computed
-        in your browser from the same {`${meta.width} × ${meta.height}`} elevation grid; the shaded
-        relief under the water is precomputed.
+        Lakes form in the valleys. When two meet, the older one survives. The lowest lake’s bar
+        never ends. Your browser computes the water on the map and the barcode from the same
+        {` ${meta.width} × ${meta.height}`} elevation grid.
       </p>
     </header>
 
@@ -68,48 +66,49 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
 
     <section class="section" id="how-to-read" aria-labelledby="how-to-read-title">
       <h2 id="how-to-read-title">How to read the barcode</h2>
-      <ul class="rw__facts">
-        <li>
-          At water level <var>t</var> the flooded region is the sublevel set{' '}
-          <span class="mono">&#123;x : h(x) ≤ t&#125;</span>. Its connected pieces are lakes.
-        </li>
-        <li>
-          A lake is born when the water reaches a valley floor (a local minimum). It dies when it
-          spills over a pass (a saddle) into an older lake. The older lake continues and keeps its
-          colour. This is the elder rule.
-        </li>
-        <li>
-          The barcode has one bar per lake, running from its birth level to its death level. This is
-          0-dimensional persistent homology of the sublevel-set filtration. In the diagram view each
-          bar is a point, birth level across and death level up.
-        </li>
-        <li>
-          A bar’s length (its persistence) is how deep its basin sits below its spill point. Long
-          bars are distinct basins. Short bars are small dips that fill and spill almost
-          immediately.
-        </li>
-        <li>
-          The lowest lake never dies. Its bar is infinite, because it eventually holds all the
-          water.
-        </li>
-        <li>
-          Stability: if every height changes by at most ε, the barcode changes by at most ε in
-          bottleneck distance. Only bars of length at most 2ε can appear or disappear.
-        </li>
-        <li>
-          GIS “fill sinks” raises every depression to its spill point, which removes every finite
-          bar. Dropping only the bars below a persistence threshold (the Min persistence control) is
-          a gentler simplification.
-        </li>
-        <li>
-          The order of the elevations determines which lakes merge. For each finite bar, the valley
-          floor and the spill point give its start and end elevations. Their difference is its
-          persistence in metres. On the same terrain, switching between metre and percentile pacing
-          changes when you see each merge. The same lakes merge at the same elevations, so the
-          barcode stays the same.
-        </li>
-        <li>Hydrologists call the filling and overflowing of depressions “fill and spill”.</li>
-      </ul>
+      <p>
+        Each lake has one bar. A finite bar begins at a valley floor and ends where water first
+        spills into an older lake. Its length measures the depth below the spill point. Long bars
+        mark distinct basins. Short bars mark dips that fill and spill almost immediately.
+      </p>
+      <details>
+        <summary>Barcode, diagram and persistence explained</summary>
+        <ul class="rw__facts">
+          <li>
+            At water level <var>t</var>, the flooded region is the sublevel set{' '}
+            <span class="mono">&#123;x : h(x) ≤ t&#125;</span>. Its connected pieces are the lakes.
+            Tracking them gives the 0-dimensional persistent homology of the sublevel-set
+            filtration.
+          </li>
+          <li>
+            A lake is born at a local minimum. When it spills across a pass (a saddle), the older
+            lake keeps its colour. This is the elder rule. The lowest lake survives every merger and
+            eventually holds all the water. Hydrologists call the filling and overflowing of
+            depressions “fill and spill”.
+          </li>
+          <li>
+            In the diagram, each filled dot gives a lake’s birth elevation across and its death
+            elevation up. For a finite lake, its height above the diagonal measures persistence. The
+            lowest lake’s dot stays on the infinity line. A hollow ring shows a living lake’s birth
+            elevation and the current water level.
+          </li>
+          <li>
+            The order of the elevations determines which lakes merge. The valley floor and spill
+            point give each finite bar’s endpoints. Their difference is its persistence in metres.
+            Pacing by percentile or by metres changes the timing. The same lakes merge at the same
+            elevations, so the barcode stays the same.
+          </li>
+          <li>
+            By stability, if every height changes by at most ε, the barcode changes by at most ε in
+            bottleneck distance. Only bars of length at most 2ε can appear or disappear.
+          </li>
+          <li>
+            GIS “fill sinks” raises each depression to its spill point and removes every finite bar.
+            Dropping just the bars below a persistence threshold is a gentler simplification. The
+            Min persistence control filters the displayed bars.
+          </li>
+        </ul>
+      </details>
     </section>
 
     <AboutData
@@ -124,20 +123,16 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
     <section class="section" id="code" aria-labelledby="code-title">
       <h2 id="code-title">Code</h2>
       <ul class="rw__code">
-        <li>
-          Data pipeline: <code>pipeline/</code> (<code>build_colorado.py</code>,{' '}
-          <code>colorado_dem.py</code>, <code>barcode.py</code>), with an independent Python
-          reference engine in <code>pipeline/tda_ref.py</code>.{' '}
-          {pipelineUrl && <a href={pipelineUrl}>Repository</a>}
-        </li>
-        <li>
-          Persistence engine: <code>src/lib/tda/</code> (TypeScript, <code>computeH0</code> and{' '}
-          <code>Flood</code>), which this page runs in your browser.{' '}
-          {engineUrl && <a href={engineUrl}>Persistence engine source</a>}
-        </li>
-        <li>
-          Explorer: <code>src/lib/viz/explorer/</code> and <code>src/components/explorer/</code>.
-        </li>
+        {pipelineUrl && (
+          <li>
+            <a href={pipelineUrl}>Data pipeline and Python reference</a>
+          </li>
+        )}
+        {engineUrl && (
+          <li>
+            <a href={engineUrl}>Persistence engine source</a>
+          </li>
+        )}
       </ul>
     </section>
   </div>
@@ -161,14 +156,30 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
     color: var(--color-text-muted);
   }
 
-  .rw__facts li + li,
-  .rw__code li + li {
+  .rw__facts li + li {
     margin-top: var(--space-2);
   }
 
   .rw :global(.section) {
-    padding-block: var(--space-7) 0;
+    padding-block: var(--space-6) 0;
     border-top: 0;
+  }
+
+  .rw :global(summary) {
+    width: fit-content;
+    max-width: 100%;
+    padding-block: var(--space-2);
+    color: var(--color-accent);
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+  }
+
+  .rw__code {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding: 0;
+    list-style: none;
   }
 
   var {

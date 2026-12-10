@@ -65,6 +65,13 @@ SURFACE_NOTE = (
     "Earth, including buildings, infrastructure and vegetation, not the bare ground."
 )
 
+TILE_CHECK_STEP = (
+    "Check each 1200 x 1200 tile for WGS 84 lon/lat (EPSG:4326 equivalent), 3″ spacing, "
+    "PixelIsPoint registration and nodata. The tile name gives the southwest corner of its "
+    "one-degree square. The first sample is at the northwest corner. The north-up GeoTIFF "
+    "affine origin lies half a pixel west and half a pixel north of that sample."
+)
+
 HILLSHADE_AZIMUTH = 315.0
 HILLSHADE_ALTITUDE = 45.0
 HILLSHADE_ZFACTOR = 2.0
@@ -256,17 +263,15 @@ def write_dem(out: Path, raw_dir: Path) -> None:
                 "Download the 108 GLO-90 tiles N31–N42 x W108–W116 from the AWS Open Data bucket "
                 "(cached in pipeline/data/raw/; a tile may be absent only if it is all ocean)."
             ),
-            (
-                "Check every tile: 1200 x 1200 px, WGS 84 lon/lat (EPSG:4326 equivalent), 3″ spacing, PixelIsPoint, origin at its SW-named "
-                "integer corner, no nodata."
-            ),
+            TILE_CHECK_STEP,
             (
                 f"Mosaic and clip to the bbox at native 3″: {win.width} x {win.height} px. Bbox edges snapped "
                 "to the nearest pixel-centre line; west/north edge pixels kept, east/south dropped."
             ),
             (
-                f"TDA grid: minimum of each 30 x 30 block of native pixels (0.025°), partial edge blocks "
-                f"allowed -> {W} x {H} float32 m. Minimum, not mean, keeps narrow canyons connected."
+                "TDA grid: each 0.025° cell retains the lowest sample in its 30 x 30 block of native "
+                f"pixels. Edge blocks can be smaller. The {W} x {H} grid stores float32 metres. "
+                "Coarsening can merge or lose features narrower than a grid cell."
             ),
             (
                 f"Hillshade: block mean of 10 x 10 native pixels (30″) -> {gray.shape[1]} x {gray.shape[0]}; "

@@ -66,12 +66,17 @@ export interface StripState {
 
 const PAD = { left: 10, right: 16, top: 8, bottom: 22 } as const;
 const MAX_PITCH = 10;
+/** Width for the diagram key when it sits beside the axes (CSS px). */
+const DIAGRAM_KEY_WIDTH = 180;
 const GHOST_ALPHA = 0.22;
+const INFINITY_INSET = 3;
+const FONT_SIZE = 11;
+const CHAR_WIDTH = 0.6 * FONT_SIZE;
 const NO_DASH: number[] = [];
 const DASH: number[] = [4, 3];
 
 export function stripFont(dpr: number): string {
-  return `${11 * dpr}px "IBM Plex Mono", ui-monospace, monospace`;
+  return `${FONT_SIZE * dpr}px "IBM Plex Mono", ui-monospace, monospace`;
 }
 
 export function stripLayout(cssW: number, cssH: number, dpr: number): StripLayout {
@@ -96,6 +101,11 @@ export function levelToX(level: number, minH: number, maxH: number, L: StripLayo
 
 export function rowPitch(nRows: number, L: StripLayout): number {
   return Math.min((L.bottom - L.top) / Math.max(1, nRows), MAX_PITCH * L.dpr);
+}
+
+/** The paint stays at least one CSS pixel thick even when several rows share that pixel. */
+function barThickness(pitch: number, dpr: number): number {
+  return Math.max(dpr, pitch * 0.66);
 }
 
 export function rowAtY(y: number, nRows: number, L: StripLayout): number {
@@ -135,7 +145,7 @@ export function drawBarcode(ctx: StripCtx, s: StripState): void {
   ctx.globalAlpha = 1;
   drawAxis(ctx, s);
   const pitch = rowPitch(rows.length, L);
-  const thick = Math.max(L.dpr, pitch * 0.66);
+  const thick = barThickness(pitch, L.dpr);
   for (let k = 0; k < rows.length; k++) {
     const b = rows[k];
     const y = L.top + k * pitch + (pitch - thick) / 2;
@@ -143,30 +153,25 @@ export function drawBarcode(ctx: StripCtx, s: StripState): void {
     const xEnd = Number.isFinite(b.death) ? levelToX(b.death, minH, maxH, L) : L.right;
     ctx.fillStyle = fills[k];
     ctx.globalAlpha = GHOST_ALPHA;
-    ctx.fillRect(x0, y, Math.max(L.dpr, xEnd - x0), thick);
+    ctx.fillRect(x0, y, xEnd - x0, thick);
     ctx.globalAlpha = 1;
     if (level >= b.birth) {
       const top = Math.min(b.death, level);
       const x1 =
         !Number.isFinite(b.death) && level >= maxH ? L.right : levelToX(top, minH, maxH, L);
-      ctx.fillRect(x0, y, Math.max(L.dpr, x1 - x0), thick);
+      ctx.fillRect(x0, y, x1 - x0, thick);
     }
     if (k === s.selected) {
       ctx.strokeStyle = colors.highlight;
       ctx.lineWidth = 1.5 * L.dpr;
-      ctx.strokeRect(
-        x0 - 1.5 * L.dpr,
-        y - 1.5 * L.dpr,
-        Math.max(L.dpr, xEnd - x0) + 3 * L.dpr,
-        thick + 3 * L.dpr,
-      );
+      ctx.strokeRect(x0 - 1.5 * L.dpr, y - 1.5 * L.dpr, xEnd - x0 + 3 * L.dpr, thick + 3 * L.dpr);
     }
     if (!Number.isFinite(b.death)) {
       ctx.fillStyle = colors.text;
       ctx.font = s.font;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('∞', L.right + 3 * L.dpr, y + thick / 2);
+      ctx.fillText('∞', L.right + INFINITY_INSET * L.dpr, y + thick / 2);
     }
   }
   const xl = levelToX(level, minH, maxH, L);
@@ -193,11 +198,12 @@ function drawAxis(ctx: StripCtx, s: StripState): void {
   ctx.textBaseline = 'top';
   const xl = levelToX(s.level, minH, maxH, L);
   // Monospace labels: width ≈ 0.6 em per character, so no text measuring per frame.
-  const charW = 0.6 * 11 * L.dpr;
+  const charW = CHAR_WIDTH * L.dpr;
   const lw = s.levelText.length * charW;
   const la = xl > L.right - lw / 2 ? 'right' : xl < L.left + lw / 2 ? 'left' : 'center';
   const l0 = la === 'left' ? xl : la === 'right' ? xl - lw : xl - lw / 2;
   const pad = 8 * L.dpr;
+  let previousRight = -Infinity;
   for (let t = 0; t < s.ticks.length; t++) {
     const x = levelToX(s.ticks[t], minH, maxH, L);
     ctx.beginPath();
@@ -207,7 +213,8 @@ function drawAxis(ctx: StripCtx, s: StripState): void {
     const tw = s.tickText[t].length * charW;
     const ta = x > L.right - tw / 2 ? 'right' : x < L.left + tw / 2 ? 'left' : 'center';
     const t0 = ta === 'left' ? x : ta === 'right' ? x - tw : x - tw / 2;
-    if (t0 < l0 + lw + pad && l0 < t0 + tw + pad) continue; // keep clear of the level label
+    if (t0 < previousRight + pad || (t0 < l0 + lw + pad && l0 < t0 + tw + pad)) continue;
+    previousRight = t0 + tw;
     ctx.textAlign = ta;
     ctx.fillText(s.tickText[t], x, L.bottom + 5 * L.dpr);
   }
@@ -216,20 +223,66 @@ function drawAxis(ctx: StripCtx, s: StripState): void {
   ctx.fillText(s.levelText, xl, L.bottom + 5 * L.dpr);
 }
 
-/** Row under (x, y) in the barcode; any row can be picked, born or not. */
-export function barcodeHit(y: number, nRows: number, L: StripLayout): number {
-  return rowAtY(y, nRows, L);
+/**
+ * Hit the complete painted interval or the essential bar’s infinity glyph. At high row counts
+ * the ink can extend into a neighbouring lane. Prefer ink under the pointer, then the nearest
+ * edge within the tolerance. In overlapping ink choose the nearer centre, then the later row.
+ */
+export function barcodeHit(x: number, y: number, s: StripState): number {
+  const { L, rows, minH, maxH } = s;
+  const pitch = rowPitch(rows.length, L);
+  const halfInk = barThickness(pitch, L.dpr) / 2;
+  const halfLane = Math.max(halfInk, pitch / 2);
+  const tolerance = 4 * L.dpr;
+  let best = -1;
+  let bestDistance = Infinity;
+  let bestCenter = Infinity;
+  for (let k = 0; k < rows.length; k++) {
+    const bar = rows[k];
+    const dy = Math.abs(y - (L.top + (k + 0.5) * pitch));
+    let distance = Infinity;
+    if (dy <= halfLane) {
+      const start = levelToX(bar.birth, minH, maxH, L);
+      const end = levelToX(bar.death, minH, maxH, L);
+      if (x >= start - tolerance && x <= end + tolerance) {
+        const dx = Math.max(0, start - x, x - end);
+        distance = dx * dx + Math.max(0, dy - halfInk) ** 2;
+      }
+    }
+    if (!Number.isFinite(bar.death) && dy <= (FONT_SIZE * L.dpr) / 2) {
+      const left = L.right + INFINITY_INSET * L.dpr;
+      const right = left + CHAR_WIDTH * L.dpr;
+      if (x >= left - tolerance && x <= right + tolerance) {
+        const dx = Math.max(0, left - x, x - right);
+        distance = Math.min(distance, dx * dx);
+      }
+    }
+    if (distance === Infinity) continue;
+    if (distance < bestDistance || (distance === bestDistance && dy <= bestCenter)) {
+      best = k;
+      bestDistance = distance;
+      bestCenter = dy;
+    }
+  }
+  return best;
 }
 
 // ---- persistence diagram ---------------------------------------------------------------------
 
 /** Square plot box [x0, y0, size] in device px, plus the ∞-line offset. */
 export function diagramBox(L: StripLayout, out: Float64Array): Float64Array {
-  const size = Math.max(1, Math.min(L.bottom - L.top, L.right - L.left - 50 * L.dpr));
-  out[0] = L.left + 40 * L.dpr;
-  out[1] = L.top;
+  const d = L.dpr;
+  // Reserve space for the key, both axes and a separate infinity line at every width.
+  const sideKey = L.w >= 460 * d;
+  const left = L.left + 58 * d;
+  const right = sideKey ? L.right - DIAGRAM_KEY_WIDTH * d : L.right;
+  const y = L.top + (sideKey ? 18 : 53) * d;
+  const infinityGap = 13 * d;
+  const size = Math.max(infinityGap + 1, Math.min(L.bottom - 18 * d - y, right - left));
+  out[0] = left + Math.max(0, (right - left - size) / 2);
+  out[1] = y;
   out[2] = size;
-  out[3] = 8 * L.dpr;
+  out[3] = infinityGap;
   return out;
 }
 
@@ -245,22 +298,21 @@ export function diagramPoint(
   out: Float64Array,
 ): Float64Array {
   diagramBox(L, box);
-  const [bx, by, size, inf] = box;
+  const axis = box[2] - box[3];
   const span = maxH - minH || 1;
-  out[0] = bx + ((bar.birth - minH) / span) * (size - inf);
+  out[0] = box[0] + ((bar.birth - minH) / span) * axis;
   out[1] = Number.isFinite(y)
-    ? by + inf + (1 - (Math.min(maxH, y) - minH) / span) * (size - inf)
-    : by;
+    ? box[1] + box[3] + (1 - (Math.min(maxH, y) - minH) / span) * axis
+    : box[1];
   return out;
 }
 
 const pt = new Float64Array(2);
 
-/** Project the hollow ring, if present. The lowest lake reaches ∞ at the final level. */
+/** A hollow ring tracks the finite water level, including for the essential lake. */
 function liveDiagramPoint(bar: Bar, s: StripState, out: Float64Array): boolean {
   if (!isAlive(bar, s.level)) return false;
-  const elevation = Number.isFinite(bar.death) || s.level < s.maxH ? s.level : Infinity;
-  diagramPoint(bar, elevation, s.minH, s.maxH, s.L, out);
+  diagramPoint(bar, s.level, s.minH, s.maxH, s.L, out);
   return true;
 }
 
@@ -297,59 +349,89 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
   ctx.setLineDash(NO_DASH);
   ctx.fillStyle = colors.text;
   ctx.font = s.font;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('∞', bx - 5 * L.dpr, by);
-  ctx.fillText('death', bx - 5 * L.dpr, by + size / 2);
+  const d = L.dpr;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('birth →', bx, by + size + 5 * L.dpr);
-  const r = 2.8 * L.dpr;
+  const sideKey = L.w >= 460 * d;
+  const keyX = sideKey ? bx + size + 4 * d : L.left;
+  ctx.fillText('● Final (birth, death)', keyX, L.top);
+  ctx.fillText('○ Live (birth, water level)', keyX, L.top + 15 * d);
+  ctx.fillText('Death ↑', bx - 58 * d, by - 16 * d);
+  const levelX = sideKey ? keyX : bx;
+  const levelY = sideKey ? L.top + 35 * d : by - 16 * d;
+  ctx.setLineDash(DASH);
+  ctx.strokeStyle = colors.level;
+  ctx.beginPath();
+  ctx.moveTo(levelX, levelY + 5 * d);
+  ctx.lineTo(levelX + 14 * d, levelY + 5 * d);
+  ctx.stroke();
+  ctx.setLineDash(NO_DASH);
+  ctx.fillStyle = colors.level;
+  ctx.fillText(s.levelText, levelX + 18 * d, levelY);
+  ctx.fillStyle = colors.text;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('∞', bx - 6 * d, by);
+
+  let previousRight = -Infinity;
+  let previousY = Infinity;
+  for (let k = 0; k < s.ticks.length; k++) {
+    const offset = ((s.ticks[k] - minH) / span) * (size - inf);
+    const x = bx + offset;
+    const y = by + size - offset;
+    const text = s.tickText[k];
+    ctx.beginPath();
+    ctx.moveTo(bx - 3 * d, y);
+    ctx.lineTo(bx, y);
+    ctx.moveTo(x, by + size);
+    ctx.lineTo(x, by + size + 3 * d);
+    ctx.strokeStyle = colors.axis;
+    ctx.stroke();
+    if (previousY - y >= 14 * d) {
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx - 6 * d, y);
+      previousY = y;
+    }
+    const width = text.length * CHAR_WIDTH * d;
+    const left = Math.min(L.w - width - 2 * d, x - width / 2);
+    if (left >= previousRight + 5 * d) {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, left, by + size + 5 * d);
+      previousRight = left + width;
+    }
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText('Birth →', bx + (size - inf) / 2, by + size + 20 * d);
+
+  const dot = 2.8 * d;
   for (let k = 0; k < rows.length; k++) {
     const b = rows[k];
     diagramPoint(b, b.death, minH, maxH, L, pt);
     const fx = pt[0];
     const fy = pt[1];
     ctx.fillStyle = fills[k];
-    ctx.globalAlpha = GHOST_ALPHA;
     ctx.beginPath();
-    ctx.arc(fx, fy, r, 0, Math.PI * 2);
+    ctx.arc(fx, fy, dot, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 1;
     if (liveDiagramPoint(b, s, pt)) {
       ctx.strokeStyle = fills[k];
-      ctx.lineWidth = 1.5 * L.dpr;
+      ctx.lineWidth = 1.5 * d;
       ctx.beginPath();
-      ctx.arc(pt[0], pt[1], r, 0, Math.PI * 2);
+      ctx.arc(pt[0], pt[1], 4.5 * d, 0, Math.PI * 2);
       ctx.stroke();
-    } else if (level >= b.death) {
-      ctx.beginPath();
-      ctx.arc(fx, fy, r, 0, Math.PI * 2);
-      ctx.fill();
     }
     if (k === s.selected) {
       ctx.strokeStyle = colors.highlight;
-      ctx.lineWidth = 1.5 * L.dpr;
-      ctx.beginPath();
-      ctx.arc(fx, fy, r * 2.4, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.lineWidth = 1.5 * d;
+      ctx.strokeRect(fx - 6 * d, fy - 6 * d, 12 * d, 12 * d);
     }
-  }
-  const tx = bx + size + 12 * L.dpr;
-  if (tx < L.right - 90 * L.dpr) {
-    ctx.fillStyle = colors.text;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText('One point per lake.', tx, by + 4 * L.dpr);
-    ctx.fillText('Height above the', tx, by + 22 * L.dpr);
-    ctx.fillText('diagonal is', tx, by + 38 * L.dpr);
-    ctx.fillText('persistence.', tx, by + 54 * L.dpr);
-    ctx.fillStyle = colors.level;
-    ctx.fillText(`Level ${s.levelText}`, tx, by + 78 * L.dpr);
   }
 }
 
-/** Pick the nearest ghost, finished point or live ring within the device-pixel radius.
+/** Pick the nearest final dot or live ring within the device-pixel radius.
  * Equal distances favor the row painted last.
  */
 export function diagramHit(x: number, y: number, radius: number, s: StripState): number {

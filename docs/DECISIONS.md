@@ -188,3 +188,9 @@ The hero caption becomes "Water rises over a random landscape. Lakes form in the
 - Each route runs three times. Every assertion uses LHCI's `median` aggregation; LHCI's default `optimistic` would grade the best run. A route fails when two of its three runs miss a budget.
 - All budgets are errors. Performance ≥ 0.80 on `/rising-water/` and ≥ 0.90 everywhere else. Every page: accessibility, best practices and SEO ≥ 0.95, CLS ≤ 0.05, script transfer ≤ 120 KB, zero third-party requests. `/rising-water/` also has a 3 MB transfer cap. KB and MB are binary: 122,880 and 3,145,728 bytes. LHCI can only assert ≤, so CLS is enforced as ≤ 0.05 against the spec's < 0.05, the same as the earlier config.
 - Budgets live in `scripts/lighthouse-budgets.cjs`. `tests/unit/delivery/lighthouse-budgets.test.ts` runs them through LHCI's own assertion engine.
+
+96. Colorado explorer precision and reading order (2026-12-10).
+- Andrew authorized the audit fixes and a shorter site while keeping the academic tools, data provenance and public routes.
+- Plot final persistence coordinates with a distinct mark for a live water level. A remembered pre-spill footprint uses the last scalar sublevel before the spill elevation. Preserve the same filtration, measured cells, units and infinite component.
+- Fold the full ranked table and supporting technical detail with native HTML. Keep the study rectangle, limits of the surface model, construction of the two rasters, source downloads and required Copernicus notice available without JavaScript.
+- Describe the southwest tile naming convention and the northwest affine origin separately. Preserve the seven data product hashes and their recorded generator revisions.

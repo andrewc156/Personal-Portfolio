@@ -1,0 +1,101 @@
+[
+  {
+    "file": "375-light.png",
+    "width": 375,
+    "colorScheme": "light",
+    "pick": 1,
+    "view": "diagram",
+    "height": 4218,
+    "computeMs": 18.6,
+    "aspect": 0.6288974698864619
+  },
+  {
+    "file": "375-dark.png",
+    "width": 375,
+    "colorScheme": "dark",
+    "pick": 3,
+    "view": "barcode",
+    "height": 4218,
+    "computeMs": 18.5,
+    "aspect": 0.6288974698864619
+  },
+  {
+    "file": "768-light.png",
+    "width": 768,
+    "colorScheme": "light",
+    "pick": 1,
+    "view": "barcode",
+    "height": 4035,
+    "computeMs": 18.5,
+    "aspect": 0.6288806448913559
+  },
+  {
+    "file": "768-dark.png",
+    "width": 768,
+    "colorScheme": "dark",
+    "pick": 3,
+    "view": "diagram",
+    "height": 4035,
+    "computeMs": 18.6,
+    "aspect": 0.6288806448913559
+  },
+  {
+    "file": "1280-light.png",
+    "width": 1280,
+    "colorScheme": "light",
+    "pick": 1,
+    "view": "diagram",
+    "height": 2772,
+    "computeMs": 17.7,
+    "aspect": 0.6288896167703898
+  },
+  {
+    "file": "1280-dark.png",
+    "width": 1280,
+    "colorScheme": "dark",
+    "pick": 3,
+    "view": "barcode",
+    "height": 2772,
+    "computeMs": 17.9,
+    "aspect": 0.6288896167703898,
+    "accuracy": {
+      "diagram": [
+        {
+          "level": 1600,
+          "units": "m",
+          "pacing": "linear",
+          "filled": 600,
+          "rings": 14,
+          "maxErrorPx": 2.842170943040401e-14
+        },
+        {
+          "level": 3697.83447265625,
+          "units": "ft",
+          "pacing": "percentile",
+          "filled": 600,
+          "rings": 1,
+          "maxErrorPx": 2.842170943040401e-14
+        }
+      ],
+      "distinctPlateauLakes": 11,
+      "preAndPostSpillMasks": 22
+    },
+    "render": {
+      "samples": 54,
+      "medianMs": 0.9000000357627869,
+      "p95Ms": 1.300000011920929
+    }
+  },
+  {
+    "noJS": "chromium",
+    "rows": 21,
+    "deepLinks": 5,
+    "licenceVerbatim": true
+  },
+  {
+    "noJS": "webkit",
+    "rows": 21,
+    "deepLinks": 5,
+    "licenceVerbatim": true
+  }
+]

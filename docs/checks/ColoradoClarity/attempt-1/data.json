@@ -1,0 +1,128 @@
+{
+  "tiles": 108,
+  "reconstructedCells": 134964,
+  "verifiedFiles": 7,
+  "rawMaxLatLon": [
+    38.070833,
+    -107.461667
+  ],
+  "summit": [
+    "Uncompahgre Peak",
+    38.0714529,
+    -107.4625289
+  ],
+  "summitDistanceM": 102.2,
+  "topTenEdgeBirths": 6,
+  "geography": {
+    "3": [
+      "Bonneville Salt Flats",
+      "Great Salt Lake",
+      "Great Salt Lake Desert"
+    ],
+    "47": [
+      "Great Divide Basin"
+    ]
+  },
+  "finiteFootprints": 599,
+  "changedFootprints": [
+    {
+      "rank": 151,
+      "bi": 66339,
+      "di": 67958,
+      "strict": 83,
+      "lex": 87,
+      "earliestTie": 67632,
+      "sha256": "1fe9421acf4ef8a83f0ad3a1ffa4bd0c9356974468d0d63eab033ac9da4776d1"
+    },
+    {
+      "rank": 236,
+      "bi": 61469,
+      "di": 64394,
+      "strict": 1,
+      "lex": 127,
+      "earliestTie": 55611,
+      "sha256": "a1e75a41899a89fc8af1ab11c4895d4c4e6a675c0c6b895028f78a708b660c55"
+    },
+    {
+      "rank": 241,
+      "bi": 81193,
+      "di": 83150,
+      "strict": 3,
+      "lex": 12,
+      "earliestTie": 81846,
+      "sha256": "e06f614e13847877c3ed7f61393cb9f9b47b8a89d69a4c2024e64ac341a01feb"
+    },
+    {
+      "rank": 243,
+      "bi": 65028,
+      "di": 66013,
+      "strict": 2,
+      "lex": 40,
+      "earliestTie": 64704,
+      "sha256": "2d36ce029294531333d1372ed4ecc3d566e8874ef0220d46938e2427c72b1eb2"
+    },
+    {
+      "rank": 364,
+      "bi": 15546,
+      "di": 16526,
+      "strict": 84,
+      "lex": 93,
+      "earliestTie": 15869,
+      "sha256": "a9a4fc6d63802d7cc3aff33f4469997002fdd245ebfdfcf63eb483eb2673cc05"
+    },
+    {
+      "rank": 365,
+      "bi": 60168,
+      "di": 61143,
+      "strict": 1,
+      "lex": 88,
+      "earliestTie": 55611,
+      "sha256": "171304089f36469f20efcc5fd9420ca57a8a190f6ea14ca5afe2d57e559eb8ec"
+    },
+    {
+      "rank": 389,
+      "bi": 66977,
+      "di": 66979,
+      "strict": 2,
+      "lex": 6,
+      "earliestTie": 66649,
+      "sha256": "524a523274b558ee714cb03542bf4bca23eb30cc5c141018de40c43076199028"
+    },
+    {
+      "rank": 391,
+      "bi": 66335,
+      "di": 65683,
+      "strict": 9,
+      "lex": 14,
+      "earliestTie": 65033,
+      "sha256": "ef8f3514a2be9f5c4434ad046dfd46e608b377f7fcf6476b3be296133272df93"
+    },
+    {
+      "rank": 446,
+      "bi": 133347,
+      "di": 132366,
+      "strict": 35,
+      "lex": 36,
+      "earliestTie": 132365,
+      "sha256": "a1afb1baa1ab2aead38a6a03477bcac15f106dc79afe2e85199531114e5a8420"
+    },
+    {
+      "rank": 563,
+      "bi": 35926,
+      "di": 36253,
+      "strict": 1,
+      "lex": 2,
+      "earliestTie": 36252,
+      "sha256": "6c013ad259e35a1f393769765fe4b3777b30835c0642fea66015bb1740329fa7"
+    },
+    {
+      "rank": 598,
+      "bi": 10656,
+      "di": 15220,
+      "strict": 1,
+      "lex": 66,
+      "earliestTie": 9359,
+      "sha256": "bc9d71f1c64cd82e78dc4560357baa6b00aad45dcf8a1ccf0237c4ef9906802c"
+    }
+  ]
+}
