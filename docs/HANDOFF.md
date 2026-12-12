@@ -1,16 +1,22 @@
 # Handoff
 
-**Last updated** 2026-12-11, Codex (Control)
+**Last updated** 2026-12-11 23:34 EST by Codex (Control)
 
-## Colorado controls and grid (#83, #84, #85, #92)
+## December issue fixes
 
-Updated 2026-12-11 23:17 EST by Codex (Control) on `fix/colorado-delivery-and-controls`, based on `6dfbc59`.
+Andrew requested merging each PR after GitHub CI passes. The original issue #34 checkout still holds its earlier local changes. Control and the site and visualization builders used a separate checkout based on `6dfbc59`.
 
 | Feature | State | Last verdict | Commit |
 | --- | --- | --- | --- |
-| Colorado controls and grid (#83, #84, #85, #92) | done | PASS_WITH_NOTES | `fix/colorado-delivery-and-controls` |
+| Colorado controls and grid (#83, #84, #85, #92) | [PR #93](https://github.com/andrewc156/Personal-Portfolio/pull/93) merged | [PASS_WITH_NOTES](checks/ColoradoAccess/attempt-1.md) | `1f87f58` |
+| Garden, citations and CV (#82, #86, #87, #89, #91) | [PR #94](https://github.com/andrewc156/Personal-Portfolio/pull/94) in CI | [PASS](checks/PortfolioContent/attempt-2.md) | `79dd5f3` |
+| Homepage and navigation (#80, #81, #88, #90) | Checked | [PASS](checks/NavigationAccess/attempt-1.md) | `fix/navigation-and-text-reflow` |
 
-viz-builder, site-builder and Control. [Independent checks](checks/ColoradoAccess/attempt-1.md) passed with a note about the shared footer in #81. The checked branch includes the controls, ranked lakes, Worker, smoke check and regressions. Next, open the PR, verify GitHub CI and merge the tested head. Andrew kept #8 and #12 open for physical testing.
+After the Colorado merge, the live site passed 190 smoke assertions. All 600 reference bars matched locally. A dark border found on the first CV print check was corrected. The margins passed on all 12 Letter and A4 pages. The research page and CV now share the two verified leave-one-station-out comparisons.
+
+The integrated branch includes the two earlier fixes at `7534fa6`. All 302 preview cases and 12 Worker tests passed. No controls were obscured in either keyboard direction. Next, open the navigation PR, merge #94 after its checks and merge the integration once GitHub CI passes.
+
+Andrew asked to keep #8 and #12 open for physical testing. The viewport policy is unchanged. Phone emulation and accessibility-tree inspection do not establish real iPhone behavior or screen-reader speech.
 
 ## Portfolio audit and minimization
 
@@ -25,16 +31,6 @@ Andrew approved four primary links, shorter Mission, About and Open science sect
 Control and the builders completed the explorer, hero, data and editorial changes. The final checker passed the full verification command, both Worker runs and the visual review on all ten routes. The first run found a stale Garden assertion and a pre-birth lake marker. The corrected build passed the updated text and canvas regressions. All 600 published intervals and seven product hashes matched. The final homepage is 16–21% shorter and the explorer 60–70% shorter across the measured widths.
 
 Review the Colorado PR first, then the [minimization PR](https://github.com/andrewc156/Personal-Portfolio/pull/79). Both are for Andrew to merge manually. Physical-device coverage and the safe-area choice remain separate in issues #12 and #8.
-
-## Research, Garden and CV (#82, #86, #87, #89, #91)
-
-Updated 2026-12-11 23:26 EST by Codex (Control) on `fix/academic-work-and-garden`, based on `6dfbc59`.
-
-| Feature | State | Last verdict | Commit |
-| --- | --- | --- | --- |
-| Research, Garden and CV (#82, #86, #87, #89, #91) | done | PASS | `fix/academic-work-and-garden` |
-
-site-builder and Control. The [first check](checks/PortfolioContent/attempt-1.md) identified a dark print border. The [recheck](checks/PortfolioContent/attempt-2.md) verified white margins on all 12 pages, the CV comparisons, Garden history and citation destinations. Next, open the PR, verify GitHub CI and merge the tested branch. Andrew kept #8 and #12 open for physical testing.
 
 ## Previous handoff
 

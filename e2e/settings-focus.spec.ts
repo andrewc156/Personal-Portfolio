@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
@@ -52,5 +52,74 @@ for (const opener of ['Art settings', 'Animation settings']) {
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(button).toBeFocused();
+  });
+}
+
+async function expectUncovered(target: Locator) {
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport({ ratio: 0.98 });
+  // Neither focus nor viewport intersection detects an opaque drawer in front.
+  await expect
+    .poll(() =>
+      target.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }),
+    )
+    .toBe(true);
+}
+
+for (const width of [768, 880, 1280]) {
+  test(`Settings keeps keyboard focus in view at ${width}px, including after reload`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const gear = page.locator('[data-settings-toggle]');
+    const panel = page.locator('#settings-panel');
+    const reset = panel.getByRole('button', { name: 'Reset' });
+    const sheet = width < 1184;
+    // macOS WebKit uses Option+Tab to reach links outside the modal sheet.
+    const tab =
+      !sheet && browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(gear).toBeEnabled();
+      if (!reload || sheet) {
+        // A remembered drawer never opens a modal over a fresh page.
+        await expect(panel).toBeHidden();
+        await gear.press('Enter');
+      }
+      await expect(panel).toBeVisible();
+      await reset.focus();
+      if (sheet) {
+        await expect(panel).toHaveAttribute('aria-modal', 'true');
+        await page.keyboard.press(tab);
+        await expectUncovered(panel.locator('[data-settings-close]'));
+        await page.keyboard.press('Shift+Tab');
+        await expectUncovered(reset);
+      } else {
+        const map = (await page.locator('[data-hero-map]').boundingBox())!;
+        expect(map.x + map.width).toBeLessThanOrEqual((await panel.boundingBox())!.x);
+        const hero = page.locator('.hero__bar');
+        await hero.locator('[data-hero-new]').focus();
+        await page.keyboard.press(tab);
+        await expectUncovered(hero.getByRole('button', { name: 'Animation settings' }));
+        await page.keyboard.press(`Shift+${tab}`);
+        await expectUncovered(hero.locator('[data-hero-new]'));
+
+        const contact = page.locator('#contact');
+        await contact.locator('a[href^="mailto:"]').focus();
+        for (const name of ['GitHub', 'LinkedIn']) {
+          await page.keyboard.press(tab);
+          await expectUncovered(contact.getByRole('link', { name }));
+        }
+        await page.keyboard.press(`Shift+${tab}`);
+        await expectUncovered(contact.getByRole('link', { name: 'GitHub' }));
+      }
+    }
+    await page.keyboard.press('Escape');
+    await expectUncovered(gear);
   });
 }

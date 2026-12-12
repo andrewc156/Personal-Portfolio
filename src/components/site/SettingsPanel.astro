@@ -43,6 +43,7 @@ const { title = 'Art settings' } = Astro.props;
 
 <style>
   .settings {
+    container-type: inline-size;
     position: fixed;
     z-index: 50;
     /* Starts below the header (pinned through the drawer exit, see Header.astro) so the
@@ -113,14 +114,27 @@ const { title = 'Art settings' } = Astro.props;
     flex: 1 1 auto;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: var(--space-2);
     padding: var(--space-4) var(--space-5) var(--space-6);
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
   }
 
-  /* Mobile: bottom sheet */
-  @media (max-width: 40rem) {
+  /* The desktop hero needs 52rem beside the 22rem drawer. Reserve that space
+     until the exit ends, and keep focused content clear of the pinned header. */
+  @media (width >= 74rem) {
+    :global(:root:is([data-settings-open], [data-settings-exiting])) {
+      scroll-padding-top: calc(var(--shell-header-h, var(--header-h)) + var(--space-2));
+    }
+
+    :global(:root:is([data-settings-open], [data-settings-exiting]) :is(main, .site-footer)) {
+      margin-inline-end: var(--panel-w);
+    }
+  }
+
+  /* Phone and tablet: modal bottom sheet. Keep in sync with SHEET_QUERY. */
+  @media (width < 74rem) {
     .settings {
       inset: auto 0 0 0;
       width: 100%;
@@ -140,6 +154,29 @@ const { title = 'Art settings' } = Astro.props;
 
     .settings[hidden] {
       transform: translateY(calc(100% + 2rem));
+    }
+  }
+
+  /* At enlarged text sizes use the full row for each field. */
+  @container (width < 18rem) {
+    .settings__body {
+      padding-inline: var(--space-2);
+    }
+
+    .settings__body :global(:is(.select-row, .number-row, .slider-row__top)) {
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-2);
+    }
+
+    .settings__body :global(:is(select, input[type='number'])) {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .settings__body :global(select) {
+      appearance: auto;
+      background-image: none;
+      padding-inline: var(--space-1);
     }
   }
 

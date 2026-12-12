@@ -339,10 +339,10 @@ test.describe('header and navigation', () => {
     await expect(page).toHaveURL('/garden/');
     await expect(garden).toHaveAttribute('aria-current', 'page');
     const research = nav.getByRole('link', { name: 'Research', exact: true });
-    await expect(research).toHaveAttribute('href', '/#research');
+    await expect(research).toHaveAttribute('href', '/research/');
     await research.click();
-    await expect(page).toHaveURL('/#research');
-    await expect(page.locator('#research')).toBeInViewport();
+    await expect(page).toHaveURL('/research/');
+    await expect(research).toHaveAttribute('aria-current', 'page');
   });
 
   test('section anchors keep their order and accept direct links, including retired nav shortcuts', async ({
@@ -398,6 +398,47 @@ test.describe('header and navigation', () => {
       await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
     }
   });
+
+  for (const width of [320, 375]) {
+    test(`the header and page reflow at default and doubled text at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 812 });
+      for (const path of ['/', '/garden/', '/rising-water/']) {
+        await page.goto(path);
+        if (path === '/rising-water/') {
+          await expect(page.locator('[data-explorer]')).toHaveAttribute('data-ready', 'true');
+        }
+        await expect(page.locator('.wordmark')).toHaveText('Andrew Chincea');
+        for (const scale of [100, 200]) {
+          const result = await page.evaluate(async (scale) => {
+            const root = document.documentElement;
+            root.style.setProperty('font-size', `${scale}%`, 'important');
+            await document.fonts.ready;
+            // The link box can fit its grid cell even when its text paints over a button.
+            const text = document.createRange();
+            text.selectNodeContents(document.querySelector('.wordmark')!);
+            const tools = document.querySelector('.site-header__tools')!.getBoundingClientRect();
+            const overlap = [...text.getClientRects()].some(
+              (r) =>
+                r.right > tools.left &&
+                r.left < tools.right &&
+                r.bottom > tools.top &&
+                r.top < tools.bottom,
+            );
+            return { overflow: root.scrollWidth - root.clientWidth, overlap };
+          }, scale);
+          expect(result, `${path} at ${scale}%`).toEqual({ overflow: 0, overlap: false });
+        }
+        if (path === '/') {
+          await page.locator('[data-settings-toggle]').click();
+          const sheet = page.locator('.settings__body');
+          await expect(sheet).toBeVisible();
+          expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        }
+      }
+    });
+  }
 
   test('skip link is the first tab stop and moves focus to main', async ({ page }) => {
     await page.goto('/');
@@ -526,7 +567,7 @@ test.describe('settings panel', () => {
     }
   });
 
-  for (const width of [768, 1280]) {
+  for (const width of [1184, 1280]) {
     test(`header tools stay usable while the drawer is open at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/');

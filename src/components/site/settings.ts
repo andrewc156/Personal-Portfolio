@@ -11,7 +11,7 @@ let opener: HTMLButtonElement | undefined;
 let panelExit: Animation | undefined;
 
 /** Same breakpoint as the bottom-sheet layout in SettingsPanel.astro. */
-const SHEET_QUERY = '(max-width: 40rem)';
+const SHEET_QUERY = '(width < 74rem)';
 /** Marks background elements this module made inert, so only those are restored. */
 const INERT_MARK = 'data-settings-inert';
 

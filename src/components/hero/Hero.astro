@@ -13,6 +13,9 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   <div class="container hero__inner">
     <div class="hero__text">
       <h1 id="hero-title">{displayName}</h1>
+      <p class="hero__affiliation">
+        I’m an undergraduate in mathematics and data science at {profile.affiliation}.
+      </p>
       {profile.hero_question.text && <p class="hero__question">{profile.hero_question.text}</p>}
       {profile.keywords.length > 0 && (
         <ul class="hero__keywords" aria-label="Keywords">
@@ -157,6 +160,14 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
     }
   }
 
+  .hero__text h1 {
+    margin-bottom: var(--space-2);
+  }
+
+  .hero__affiliation {
+    text-wrap: balance;
+  }
+
   .hero__question {
     font-size: 1.25rem;
     line-height: 1.45;
@@ -169,7 +180,7 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
     flex-wrap: wrap;
     gap: var(--space-2);
     padding: 0;
-    margin: var(--space-5) 0 0;
+    margin: var(--space-4) 0 0;
     list-style: none;
   }
 
@@ -310,6 +321,6 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   }
 
   .hero__caption a {
-    white-space: nowrap;
+    display: inline-block;
   }
 </style>
