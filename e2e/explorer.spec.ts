@@ -416,7 +416,7 @@ test.describe('explorer: interaction', () => {
     await expect(page.locator('[data-ex-card-text]')).toContainText(`${NBSP}ft`);
     const lake = rankedFromFile(3);
     const ft = Math.round((lake.d - lake.b) / 0.3048).toLocaleString('en-US');
-    await expect(page.locator(`[data-lake-row="${lake.bi}"] td`).first()).toHaveText(
+    await expect(page.locator(`[data-lake-row="${lake.bi}"] td.num`).first()).toHaveText(
       `${ft}${NBSP}ft`,
     );
     await page.getByRole('button', { name: 'm', exact: true }).click();
@@ -463,6 +463,41 @@ test.describe('explorer: interaction', () => {
     expect((await state(page)).state).toBe('playing');
     await page.keyboard.press('Space');
     expect((await state(page)).state).toBe('paused');
+  });
+
+  test('the visible playback value stays out of the live accessibility tree', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Native accessibility tree inspection uses CDP.');
+    const output = page.locator('[data-ex-level-out]');
+    const slider = page.getByRole('slider', { name: 'Water level' });
+    const play = page.locator('[data-ex-play]');
+    await slider.fill('200');
+    const initial = await output.innerText();
+    await play.click();
+    await expect(output).toBeVisible();
+    await expect(output).not.toHaveText(initial);
+
+    const session = await page.context().newCDPSession(page);
+    const { root } = await session.send('DOM.getDocument');
+    const { nodeId } = await session.send('DOM.querySelector', {
+      nodeId: root.nodeId,
+      selector: '[data-ex-level-out]',
+    });
+    const { nodes } = await session.send('Accessibility.getPartialAXTree', {
+      nodeId,
+      fetchRelatives: false,
+    });
+    expect(nodes[0].ignored).toBe(true);
+    await session.detach();
+
+    await play.click();
+    await expect(page.locator('[data-ex-summary]')).toContainText('Paused. Water level');
+    await slider.press('ArrowRight');
+    await expect(slider).toBeFocused();
+    await expect(output).toHaveText(/m \(.*ft\)/);
+    await expect(slider).toHaveAttribute('aria-valuetext', await output.innerText());
   });
 
   test('the hidden summary updates on pause and scrub', async ({ page }) => {
@@ -586,6 +621,47 @@ test.describe('explorer: motion and pausing', () => {
     expect(r.anims).toBe(0); // no CSS or WAAPI animation on any readout
     expect(r.custom).toBe(0); // no custom element (e.g. <number-flow>) inside them
   });
+});
+
+test.describe('explorer: phone playback', () => {
+  test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 812 },
+  ]) {
+    test(`the map stays in view while dragging the level at ${viewport.width}×${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(URL);
+      await ready(page);
+      await page.evaluate(() => document.fonts.ready);
+      const map = page.locator('[data-ex-map]');
+      const slider = page.getByRole('slider', { name: 'Water level' });
+      await page.locator('[data-ex-stage]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      for (const item of [
+        map,
+        page.locator('[data-ex-play]'),
+        page.locator('[data-ex-level-out]'),
+        slider,
+      ]) {
+        await expect(item).toBeInViewport({ ratio: 0.99 });
+      }
+
+      const y = await page.evaluate(() => window.scrollY);
+      const box = (await slider.boundingBox())!;
+      const mid = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * 0.25, mid);
+      await page.mouse.down();
+      const start = (await state(page)).level;
+      await page.mouse.move(box.x + box.width * 0.75, mid, { steps: 5 });
+      await page.mouse.up();
+      expect((await state(page)).level).toBeGreaterThan(start);
+      expect(await page.evaluate(() => window.scrollY)).toBe(y);
+      await expect(map).toBeInViewport({ ratio: 0.99 });
+    });
+  }
 });
 
 test.describe('explorer: layout and accessibility', () => {
@@ -1488,6 +1564,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     );
     await expect(page.getByText('Loading the elevation grid')).toBeHidden();
     await expect(page.locator('[data-ex-controls]')).toBeHidden();
+    await expect(page.locator('#ex-minp')).toBeHidden();
     await expect(page.locator('[data-ex-hover]')).toBeHidden();
     await expect(page.locator('.ex-readouts')).toBeHidden();
     // No dead focus stop or advertised shortcuts on the map.

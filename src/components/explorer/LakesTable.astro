@@ -55,6 +55,9 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
         <thead>
           <tr>
             <th scope="col">Lake</th>
+            <th scope="col" class="lakes__action">
+              <span class="visually-hidden">Select</span>
+            </th>
             <th scope="col">Persistence</th>
             <th scope="col">Born at</th>
             <th scope="col">Spills at</th>
@@ -65,9 +68,6 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
                 Pit in WBD mask
               </th>
             )}
-            <th scope="col" class="lakes__action">
-              <span class="visually-hidden">Select</span>
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -78,6 +78,20 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
             return (
               <tr data-lake-row={r.birthCell}>
                 <th scope="row">{name}</th>
+                <td class="lakes__action">
+                  <button
+                    type="button"
+                    class="btn lakes__btn"
+                    data-lake-cell={r.birthCell}
+                    disabled
+                  >
+                    Show
+                    <span class="visually-hidden">
+                      {' '}
+                      {name.replace(NBSP, ' ').toLowerCase()} on the map
+                    </span>
+                  </button>
+                </td>
                 <td class="num">
                   {finite ? (
                     <span data-m={bar.death - bar.birth}>{r.persistence}</span>
@@ -105,20 +119,6 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
                   {r.edge && <span class="lakes__where">{r.edge}</span>}
                 </td>
                 {basin && <td class="lakes__basin" data-basin-cell={r.birthCell} hidden />}
-                <td class="lakes__action">
-                  <button
-                    type="button"
-                    class="btn lakes__btn"
-                    data-lake-cell={r.birthCell}
-                    disabled
-                  >
-                    Show
-                    <span class="visually-hidden">
-                      {' '}
-                      {name.replace(NBSP, ' ').toLowerCase()} on the map
-                    </span>
-                  </button>
-                </td>
               </tr>
             );
           })}

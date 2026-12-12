@@ -1,6 +1,16 @@
 # Handoff
 
-**Last updated** 2026-12-10, Codex (Control)
+**Last updated** 2026-12-11, Codex (Control)
+
+## Colorado controls and grid (#83, #84, #85, #92)
+
+Updated 2026-12-11 23:17 EST by Codex (Control) on `fix/colorado-delivery-and-controls`, based on `6dfbc59`.
+
+| Feature | State | Last verdict | Commit |
+| --- | --- | --- | --- |
+| Colorado controls and grid (#83, #84, #85, #92) | done | PASS_WITH_NOTES | `fix/colorado-delivery-and-controls` |
+
+viz-builder, site-builder and Control. [Independent checks](checks/ColoradoAccess/attempt-1.md) passed with a note about the shared footer in #81. The checked branch includes the controls, ranked lakes, Worker, smoke check and regressions. Next, open the PR, verify GitHub CI and merge the tested head. Andrew kept #8 and #12 open for physical testing.
 
 ## Portfolio audit and minimization
 
