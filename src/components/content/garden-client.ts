@@ -75,6 +75,10 @@ export function initGarden(root: HTMLElement): void {
     }
   }
 
+  function activeChip(key: Key): HTMLAnchorElement | null {
+    return root.querySelector(`a[data-filter="${key}"][aria-current="true"]`);
+  }
+
   let state = readGardenState(location.search, valid);
   // Keep the address bar consistent with what is shown: drop ignored filter values.
   const normal = normalizedGardenSearch(location.search, valid);
@@ -110,14 +114,18 @@ export function initGarden(root: HTMLElement): void {
     }
     // Keep focus on the chip; if the change hid it, use that group's active chip.
     const stay = chip && chip.getClientRects().length > 0 ? chip : null;
-    (
-      stay ?? root.querySelector<HTMLAnchorElement>(`a[data-filter="${key}"][aria-current="true"]`)
-    )?.focus();
+    (stay ?? activeChip(key))?.focus();
   });
 
   window.addEventListener('popstate', () => {
+    // A hidden row or reset link can lose focus as soon as we apply the filters.
+    const focused = document.activeElement;
+    const previous = state;
     state = readGardenState(location.search, valid);
     apply(state);
+    if (focused && root.contains(focused) && focused.closest('[hidden]')) {
+      activeChip(previous.type !== state.type ? 'type' : 'tag')?.focus();
+    }
   });
 }
 

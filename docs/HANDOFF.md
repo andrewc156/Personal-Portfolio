@@ -16,6 +16,16 @@ Control and the builders completed the explorer, hero, data and editorial change
 
 Review the Colorado PR first, then the [minimization PR](https://github.com/andrewc156/Personal-Portfolio/pull/79). Both are for Andrew to merge manually. Physical-device coverage and the safe-area choice remain separate in issues #12 and #8.
 
+## Research, Garden and CV (#82, #86, #87, #89, #91)
+
+Updated 2026-12-11 23:26 EST by Codex (Control) on `fix/academic-work-and-garden`, based on `6dfbc59`.
+
+| Feature | State | Last verdict | Commit |
+| --- | --- | --- | --- |
+| Research, Garden and CV (#82, #86, #87, #89, #91) | done | PASS | `fix/academic-work-and-garden` |
+
+site-builder and Control. The [first check](checks/PortfolioContent/attempt-1.md) identified a dark print border. The [recheck](checks/PortfolioContent/attempt-2.md) verified white margins on all 12 pages, the CV comparisons, Garden history and citation destinations. Next, open the PR, verify GitHub CI and merge the tested branch. Andrew kept #8 and #12 open for physical testing.
+
 ## Previous handoff
 
 [Issue #35](https://github.com/andrewc156/Personal-Portfolio/issues/35) on `fix/issue-35-barcode-stability` from `b804999` passed [independent verification](checks/Issue35/attempt-1.md). The explorer and §6.6 now include the equality case. The checker reproduced the length-2 bar disappearing at ε = 1 and verified the production copy in Chromium. All 927 unit tests passed. PR #77 includes verified main commit `25f6bee` and awaits hosted checks.

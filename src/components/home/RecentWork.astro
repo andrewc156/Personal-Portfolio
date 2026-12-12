@@ -1,7 +1,8 @@
 ---
 /** Home: Recent work (spec §4.3 item 3). Latest four items in citation style. */
 import Citation from '../content/Citation.astro';
-import { getWork } from '../content/work';
+import { getResearch, getWork, primaryDestination, type WorkEntry } from '../content/work';
+import { profile } from '../site/profile';
 import '../content/content.css';
 import { withBase } from '../../lib/url';
 
@@ -10,6 +11,18 @@ interface Props {
 }
 const { id } = Astro.props;
 const items = (await getWork()).slice(0, 4);
+const areas = await getResearch();
+
+function recentAction(item: WorkEntry) {
+  if (item.id === 'project-personal-portfolio' && profile.site.source_url) {
+    return { href: profile.site.source_url, label: 'View source' };
+  }
+  const destination = primaryDestination(item);
+  if (destination?.kind === 'research') {
+    const area = areas.find((a) => a.id === item.data.tags[0]);
+    if (area) return { href: destination.href, label: `Research area · ${area.data.title}` };
+  }
+}
 ---
 
 <section id={id} class="section home-section home-section--split" aria-labelledby={`${id}-title`}>
@@ -22,7 +35,7 @@ const items = (await getWork()).slice(0, 4);
         <ul class="citation-list" data-recent-work>
           {items.map((item) => (
             <li>
-              <Citation item={item} showType />
+              <Citation item={item} showType action={recentAction(item)} />
             </li>
           ))}
         </ul>

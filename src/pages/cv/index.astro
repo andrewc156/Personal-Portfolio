@@ -311,4 +311,90 @@ const pdf = cvPdfHref(profile.cv_pdf);
   .cv__groups dd {
     margin: 0;
   }
+
+  @media print {
+    @page {
+      margin: 15mm;
+    }
+
+    /* The root paints the page margins when background graphics are enabled. */
+    :global(:root:has(article.cv)) {
+      color-scheme: light;
+      --color-bg: white;
+      background: var(--color-bg);
+    }
+
+    :global(body:has(.cv)) {
+      display: block;
+      min-height: 0;
+      --color-text: black;
+      --color-text-muted: #333;
+      --color-accent: black;
+      --color-accent-hover: black;
+      --color-border: #aaa;
+      --fs-body: 11pt;
+      --fs-small: 10pt;
+      --fs-xsmall: 9pt;
+      --fs-h3: 13pt;
+      --lh-body: 1.35;
+      --measure: none;
+    }
+
+    :global(body:has(.cv) > :is(.skip-link, .site-header, .site-footer)),
+    .cv__head h1 {
+      display: none;
+    }
+
+    .cv {
+      padding: 0;
+    }
+
+    .cv__name {
+      margin: 0;
+      font-size: 18pt;
+      font-weight: var(--fw-semibold);
+      color: var(--color-text);
+    }
+
+    .cv__contact,
+    .cv__groups,
+    .cv__bullets {
+      margin-block: var(--space-2) 0;
+    }
+
+    .cv__section,
+    .cv__entry + .cv__entry {
+      margin-top: var(--space-3);
+    }
+
+    .cv__section {
+      padding-top: var(--space-2);
+    }
+
+    .cv__section h2 {
+      margin-bottom: var(--space-2);
+    }
+
+    .cv__section h2,
+    .cv__line,
+    .cv__meta {
+      break-after: avoid;
+    }
+
+    .cv__more {
+      break-before: avoid;
+    }
+
+    .citation-list {
+      margin: 0;
+      gap: var(--space-2);
+    }
+
+    .cv__head,
+    .cv__groups div,
+    .citation-list > li,
+    .cv__bullets > li {
+      break-inside: avoid;
+    }
+  }
 </style>
