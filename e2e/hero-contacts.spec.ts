@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
-const { contact } = parse(readFileSync('src/data/profile.yaml', 'utf8')) as {
+const { affiliation, contact } = parse(readFileSync('src/data/profile.yaml', 'utf8')) as {
+  affiliation: string;
   contact: { email: string; linkedin: string; github: string };
 };
 
@@ -13,6 +14,28 @@ const links = [
 ];
 
 test.use({ reducedMotion: 'reduce' });
+
+for (const viewport of [
+  { width: 375, height: 812 },
+  { width: 1280, height: 800 },
+]) {
+  test(`the first screen introduces Andrew’s role and university at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const intro = page.getByRole('region', { name: 'Andrew Chincea', exact: true });
+    const role = intro.getByText(
+      `I’m an undergraduate in mathematics and data science at ${affiliation}.`,
+    );
+    await expect(role).toBeInViewport({ ratio: 1 });
+    await expect(intro.getByRole('list', { name: 'Keywords' }).getByRole('listitem')).toHaveCount(
+      4,
+    );
+    await expect(intro.locator('[data-hero-map]')).toBeInViewport();
+  });
+}
 
 test('homepage intro contact icons have accessible names and profile destinations', async ({
   page,

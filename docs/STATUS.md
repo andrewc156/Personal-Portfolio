@@ -2,6 +2,8 @@
 
 | Feature | Owner | State | Attempt | Last report | Notes |
 |---|---|---|---|---|---|
+| Homepage and navigation (#80, #81, #88, #90) | site-builder, viz-builder | done | 1 | [Check](checks/NavigationAccess/attempt-1.md) | PASS. Keyboard focus, navigation and doubled text verified in Chromium and WebKit. |
+| Research, Garden and CV (#82, #86, #87, #89, #91) | site-builder | done | 2 | [Check](checks/PortfolioContent/attempt-2.md) | PASS. Verified the corrected print margins, research results, Garden and citations. |
 | Colorado controls and grid (#83, #84, #85, #92) | viz-builder, site-builder | done | 1 | [Check](checks/ColoradoAccess/attempt-1.md) | PASS_WITH_NOTES. All 600 bars matched. Shared footer overflow belongs to #81. |
 | Portfolio minimization | viz-builder, site-builder | done | 1 | [Whole-site verification](checks/PortfolioMinimization/attempt-1.md) | Four primary links, one home generator and all routes preserved. |
 | Colorado explorer accuracy and shorter reading view | viz-builder, data-engineer | done | 1 | [Independent verification](checks/ColoradoClarity/attempt-1.md) | 600 published intervals matched. Keyboard, no-JS and all six visual cases verified. |

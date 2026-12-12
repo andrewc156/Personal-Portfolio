@@ -200,3 +200,12 @@ The hero caption becomes "Water rises over a random landscape. Lakes form in the
 - Rising water is the sole home animation. Retire S1 and the Animation selector, which supersedes F10 and F14. Keep the lake barcode, persistence diagram, islands barcode, seed, playback, thresholds, pacing, palette and all four settings groups. Both the header and the playback row open the same sheet.
 - Retire F30 entrances and the Recent work pin. Preserve the WebKit reload/history correction, manual input feedback, the drawer interaction and reduced-motion behavior.
 - Show four recent citations on home, use one research list and keep the complete Garden, CV and topic pages. Formulae, data products, citations and the approved F11b islands explanation stay intact.
+
+98. Settings and navigation on smaller screens (#80, #81, #88 and #90).
+- The open desktop drawer needs 22rem alongside the 52rem hero. Below 74rem, Settings uses the existing modal sheet. A remembered drawer may reopen alongside the page, but a sheet starts closed after a reload. The viewport policy from decision 91 stays in place pending physical testing.
+- Keep the four header links. On home, Research jumps to the section so the terrain and query string survive. From other pages it opens the research index, which is also the destination of the topic breadcrumb. The introduction identifies the undergraduate role and university. Mission links RiverNets to the water-quality study.
+
+99. Academic records and the Colorado explorer (#82–#87, #89, #91 and #92).
+- In nested leave-one-station-out validation the best alternatives for specific conductance and pH were the spline GAM and Elastic Net respectively. Both R² values round to 0.02. The CV and research page reuse one result so each comparison keeps its model and evaluation context.
+- Keep the CV printable directly from the web page. The print background includes the page margins. The portfolio citation opens the source from Recent work and the published site from the Garden and CV.
+- The Worker assigns the binary type only after a successful grid lookup. Compression trials are measurements only. The grid, URL, manifest, loading behavior and published intervals stay unchanged.

@@ -15,11 +15,12 @@ export interface NavItem {
   href: string;
 }
 
-/** Header links follow the homepage section order, then link to standalone pages. */
+/** A fragment on home keeps the current terrain. Other routes share the research index. */
 export function navItems(pathname: string): readonly NavItem[] {
-  const sectionPage = stripBase(pathname) === '/' ? '' : withBase('/');
+  const research =
+    stripBase(pathname) === '/' ? `#${SECTION_IDS.research}` : withBase('/research/');
   return [
-    { label: 'Research', href: `${sectionPage}#${SECTION_IDS.research}` },
+    { label: 'Research', href: research },
     { label: 'Garden', href: withBase('/garden/') },
     { label: 'Rising water', href: withBase('/rising-water/') },
     { label: 'CV', href: withBase('/cv/') },

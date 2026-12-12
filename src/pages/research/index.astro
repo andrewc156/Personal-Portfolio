@@ -3,9 +3,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ResearchList from '../../components/content/ResearchList.astro';
 import { displayName } from '../../components/site/profile';
+import { getResearch } from '../../components/content/work';
+import { plainText } from '../../components/content/format';
+
+const topics = (await getResearch()).map(({ data }) => plainText(data.title).toLowerCase());
+const description = `${displayName} studies ${new Intl.ListFormat('en').format(topics)}.`;
 ---
 
-<BaseLayout title="Research" description={`${displayName}'s research areas.`}>
+<BaseLayout title="Research" description={description}>
   <div class="container research-index">
     <h1>Research</h1>
     <ResearchList headingLevel={2} />

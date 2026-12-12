@@ -1,16 +1,22 @@
 # Handoff
 
-**Last updated** 2026-12-11, Codex (Control)
+**Last updated** 2026-12-11 23:34 EST by Codex (Control)
 
-## Colorado controls and grid (#83, #84, #85, #92)
+## December issue fixes
 
-Updated 2026-12-11 23:17 EST by Codex (Control) on `fix/colorado-delivery-and-controls`, based on `6dfbc59`.
+Andrew requested merging each PR after GitHub CI passes. The original issue #34 checkout still holds its earlier local changes. Control and the site and visualization builders used a separate checkout based on `6dfbc59`.
 
 | Feature | State | Last verdict | Commit |
 | --- | --- | --- | --- |
-| Colorado controls and grid (#83, #84, #85, #92) | done | PASS_WITH_NOTES | `fix/colorado-delivery-and-controls` |
+| Colorado controls and grid (#83, #84, #85, #92) | [PR #93](https://github.com/andrewc156/Personal-Portfolio/pull/93) merged | [PASS_WITH_NOTES](checks/ColoradoAccess/attempt-1.md) | `1f87f58` |
+| Garden, citations and CV (#82, #86, #87, #89, #91) | [PR #94](https://github.com/andrewc156/Personal-Portfolio/pull/94) in CI | [PASS](checks/PortfolioContent/attempt-2.md) | `79dd5f3` |
+| Homepage and navigation (#80, #81, #88, #90) | Checked | [PASS](checks/NavigationAccess/attempt-1.md) | `fix/navigation-and-text-reflow` |
 
-viz-builder, site-builder and Control. [Independent checks](checks/ColoradoAccess/attempt-1.md) passed with a note about the shared footer in #81. The checked branch includes the controls, ranked lakes, Worker, smoke check and regressions. Next, open the PR, verify GitHub CI and merge the tested head. Andrew kept #8 and #12 open for physical testing.
+After the Colorado merge, the live site passed 190 smoke assertions. All 600 reference bars matched locally. A dark border found on the first CV print check was corrected. The margins passed on all 12 Letter and A4 pages. The research page and CV now share the two verified leave-one-station-out comparisons.
+
+The integrated branch includes the two earlier fixes at `7534fa6`. All 302 preview cases and 12 Worker tests passed. No controls were obscured in either keyboard direction. Next, open the navigation PR, merge #94 after its checks and merge the integration once GitHub CI passes.
+
+Andrew asked to keep #8 and #12 open for physical testing. The viewport policy is unchanged. Phone emulation and accessibility-tree inspection do not establish real iPhone behavior or screen-reader speech.
 
 ## Portfolio audit and minimization
 

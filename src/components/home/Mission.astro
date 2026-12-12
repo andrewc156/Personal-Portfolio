@@ -1,6 +1,6 @@
 ---
 /** Home: Mission (spec §4.3 item 2). Profile copy from src/data/copy.yaml. */
-import { getCopy } from '../content/work';
+import { getCopy, researchHref } from '../content/work';
 
 interface Props {
   id: string;
@@ -16,7 +16,15 @@ const mission = await getCopy('mission');
     </h2>
     {mission.text && (
       <p class="mission home-section__body" data-confirmed={String(mission.confirmed)}>
-        {mission.text}
+        {mission.text.split(/(\bRiverNets\b)/).map((part, i) =>
+          i === 1 ? (
+            <a href={researchHref('water-quality')} aria-label="RiverNets water-quality research">
+              {part}
+            </a>
+          ) : (
+            part
+          ),
+        )}
       </p>
     )}
   </div>

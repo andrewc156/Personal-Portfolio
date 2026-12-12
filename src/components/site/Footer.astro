@@ -8,23 +8,22 @@ const { source_url: sourceUrl, show_claude_code_credit: showCredit } = profile.s
 
 <footer class="site-footer">
   <div class="container">
-    {/* Each group is unbreakable and carries the separator after it, so the line
-        only wraps between groups and a wrapped line never starts with "·". */}
+    {/* Wrap between groups first. Keep each separator with its preceding text. */}
     <p>
       <span class="grp">
         © {year} {displayName}
-        <span aria-hidden="true"> ·</span>
+        <span aria-hidden="true">&nbsp;·</span>
       </span>{' '}
       <span class="grp">
         <a href={withBase('/about/')}>About</a>
-        {(sourceUrl || showCredit) && <span aria-hidden="true"> ·</span>}
+        {(sourceUrl || showCredit) && <span aria-hidden="true">&nbsp;·</span>}
       </span>
       {sourceUrl && (
         <>
           {' '}
           <span class="grp">
             <a href={sourceUrl}>Source</a>
-            {showCredit && <span aria-hidden="true"> ·</span>}
+            {showCredit && <span aria-hidden="true">&nbsp;·</span>}
           </span>
         </>
       )}
@@ -52,6 +51,6 @@ const { source_url: sourceUrl, show_claude_code_credit: showCredit } = profile.s
   }
 
   .grp {
-    white-space: nowrap;
+    display: inline-block;
   }
 </style>
