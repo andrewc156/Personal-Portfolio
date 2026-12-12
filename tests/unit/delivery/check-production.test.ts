@@ -23,7 +23,7 @@ function site(advertised: string) {
     `<meta property="og:image" content="${advertised}/og/social-card.png">` +
     `<meta name="twitter:image" content="${advertised}/og/social-card.png">` +
     `<script type="module" src="/_astro/app.abc.js"></script></head><body></body></html>`;
-  const files: Record<string, string> = {
+  const files: Record<string, string | Uint8Array<ArrayBuffer>> = {
     '/': html('/'),
     '/cv/': html('/cv/'),
     '/robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${advertised}/sitemap-index.xml\n`,
@@ -32,7 +32,13 @@ function site(advertised: string) {
     '/_astro/app.abc.js': '1',
     '/favicon.svg': '<svg/>',
     '/og/social-card.png': 'png',
-    '/data/colorado/meta.json': '{}',
+    '/data/colorado/meta.json': readFileSync(
+      new URL('../../../public/data/colorado/meta.json', import.meta.url),
+      'utf8',
+    ),
+    '/data/colorado/grid.f32': readFileSync(
+      new URL('../../../public/data/colorado/grid.f32', import.meta.url),
+    ),
   };
   const env: Env = {
     ASSETS: {
@@ -64,6 +70,24 @@ describe('check-production', () => {
     const { failures, passed } = await runChecks({ origin: ORIGIN, fetchImpl: site(ORIGIN) });
     expect(failures).toEqual([]);
     expect(passed).toBeGreaterThan(40);
+  });
+
+  it('reports missing grid types and bytes that disagree with the manifest', async () => {
+    const good = site(ORIGIN);
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      const res = await good(url, init);
+      if (!url.endsWith('/grid.f32')) return res;
+      res.headers.delete('content-type');
+      return init?.method === 'HEAD' ? res : new Response(new Uint8Array(), res);
+    };
+    const { failures } = await runChecks({ origin: ORIGIN, fetchImpl });
+    expect(failures).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('HEAD /data/colorado/grid.f32: Content-Type'),
+        expect.stringContaining('GET /data/colorado/grid.f32: Content-Type'),
+        expect.stringContaining('grid.f32: SHA-256'),
+      ]),
+    );
   });
 
   it('reports localhost metadata and sitemap URLs (QA-01)', async () => {

@@ -9,6 +9,7 @@
 //    URL and whose og:image and twitter:image are on <origin>; no localhost anywhere;
 //  - response headers: CSP (with exactly the Cloudflare Web Analytics allowance),
 //    nosniff, frame and referrer policy, and the per-path Cache-Control rules;
+//  - Colorado grid media type on GET and HEAD, plus decoded byte count and SHA-256;
 //  - HEAD works and a matching If-None-Match gets a 304;
 //  - an unknown path returns 404 with the branded page and the same security headers;
 //  - http://<apex>, https://www.<apex> and http://www.<apex> answer 301 to
@@ -22,6 +23,7 @@
 //   node scripts/check-production.mjs --base http://localhost:8788 \
 //     --origin https://andrewchincea.com --skip-aliases
 // Exits 1 if any check fails.
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export const DEFAULT_ORIGIN = 'https://andrewchincea.com';
@@ -218,6 +220,33 @@ export async function runChecks({
   await cacheOf('/favicon.svg', CACHE.day);
   await cacheOf('/og/social-card.png', CACHE.day);
   await cacheOf('/data/colorado/meta.json', CACHE.day);
+
+  const gridPath = '/data/colorado/grid.f32';
+  const gridHead = await cacheOf(gridPath, CACHE.day);
+  const grid = await get(gridPath);
+  check(grid.status === 200, `GET ${gridPath}: status ${grid.status}`);
+  for (const [method, res] of [
+    ['HEAD', gridHead],
+    ['GET', grid],
+  ]) {
+    const type = res.headers.get('content-type');
+    check(type === 'application/octet-stream', `${method} ${gridPath}: Content-Type ${type}`);
+  }
+  const meta = await get('/data/colorado/meta.json');
+  check(meta.status === 200, `GET /data/colorado/meta.json: status ${meta.status}`);
+  const manifest = await meta.json().catch(() => null);
+  const expected = manifest?.files?.['grid.f32'];
+  const bytes = new Uint8Array(await grid.arrayBuffer());
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  check(
+    bytes.length === expected?.bytes,
+    `${gridPath}: ${bytes.length} bytes, expected ${expected?.bytes}`,
+  );
+  check(
+    digest === expected?.sha256,
+    `${gridPath}: SHA-256 ${digest}, expected ${expected?.sha256}`,
+  );
+
   const home = await get('/', { method: 'HEAD' });
   securityHeaders(home, 'HEAD /');
   const etag = home.headers.get('etag');

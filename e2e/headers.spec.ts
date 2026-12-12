@@ -131,6 +131,24 @@ test.describe('response headers', () => {
     }
   });
 
+  test('the Colorado grid has one binary type on GET and HEAD and revalidates', async ({
+    request,
+  }) => {
+    const url = BASE + '/data/colorado/grid.f32';
+    const grid = await request.get(url);
+    const head = await request.head(url);
+    for (const res of [grid, head]) {
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toBe('application/octet-stream');
+    }
+    const etag = grid.headers()['etag'];
+    expect(etag).toBeTruthy();
+    expect(head.headers()['etag']).toBe(etag);
+    const again = await request.get(url, { headers: { 'If-None-Match': etag } });
+    expect(again.status()).toBe(304);
+    expect(again.headers()['cache-control']).toBe('public, max-age=86400, must-revalidate');
+  });
+
   test('unknown route: custom 404 page with status 404 and the same headers', async ({
     request,
   }) => {
