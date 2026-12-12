@@ -49,7 +49,7 @@ const swatchRules = IDENTITY.light
   )
   .join('');
 const inlineCss =
-  `.explorer .ex-map{aspect-ratio:${aspect.toFixed(5)}}` +
+  `.explorer{--ex-aspect:${aspect.toFixed(5)}}` +
   `.explorer .ex-map__shade{height:${shadeHeight.toFixed(4)}%;transform:scaleX(${shadeScaleX.toFixed(6)})}` +
   swatchRules +
   `.explorer .ex-swatch[data-sw="neutral"]{--sw-l:${NEUTRAL_WATER.light};--sw-d:${NEUTRAL_WATER.dark}}`;
@@ -210,7 +210,7 @@ const inlineCss =
       <div class="ex-slider">
         <div class="ex-slider__top">
           <label for="ex-level">Water level</label>
-          <output for="ex-level" data-ex-level-out>
+          <output for="ex-level" data-ex-level-out aria-hidden="true">
             –
           </output>
         </div>
@@ -225,7 +225,9 @@ const inlineCss =
           disabled
         />
       </div>
+    </form>
 
+    <div class="ex-options" role="group" aria-label="Display options">
       <div class="ex-slider">
         <div class="ex-slider__top">
           <label for="ex-minp">Min persistence</label>
@@ -357,7 +359,7 @@ const inlineCss =
           <p class="ex-overlay__status" data-ex-place-status role="status" />
         </div>
       )}
-    </form>
+    </div>
   </div>
 
   <p id="ex-keys" class="visually-hidden">
@@ -395,6 +397,41 @@ const inlineCss =
     min-width: 0;
   }
 
+  @media (width < 56rem) {
+    /* Keep the map followed by Play in both the visual and keyboard order.
+       The readouts and legend between them in the markup have no tab stops. */
+    .explorer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .explorer__map-col,
+    .explorer__side {
+      display: contents;
+    }
+
+    .ex-controls {
+      grid-row: 2;
+    }
+
+    #ex-level {
+      display: block;
+      min-height: 2.75rem;
+    }
+
+    /* Leave room for two rows of playback controls and the range on short phones.
+       Only constrain the width so the map keeps its measured aspect. */
+    .ex-stage {
+      width: min(100%, max(15rem, (100svh - 12rem) * var(--ex-aspect)));
+      justify-self: center;
+    }
+
+    .explorer .ex-status,
+    .ex-noscript {
+      margin-top: var(--space-5);
+    }
+  }
+
   .ex-stage {
     /* Square corners: a rounded clip would hide the corner cells (cell 0 is a lake's pit). */
     border: 1px solid var(--color-border);
@@ -409,6 +446,7 @@ const inlineCss =
   }
 
   .ex-map {
+    aspect-ratio: var(--ex-aspect);
     position: relative;
     width: 100%;
     overflow: hidden;
@@ -608,8 +646,10 @@ const inlineCss =
     font-variant-numeric: tabular-nums;
   }
 
-  .ex-controls {
+  .ex-controls,
+  .ex-options {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     margin-top: var(--space-4);
     font-size: var(--fs-small);
@@ -628,15 +668,30 @@ const inlineCss =
 
   .ex-inline {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
 
+  /* Let the longer Pacing select use the full line at large text sizes. */
+  .ex-controls {
+    container-type: inline-size;
+  }
+
+  @container (width < 10rem) {
+    .ex-inline select {
+      appearance: auto;
+      background-image: none;
+      padding-inline: var(--space-1);
+    }
+  }
+
   .ex-slider__top {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: var(--space-3);
+    gap: var(--space-1) var(--space-3);
   }
 
   .ex-slider output {
@@ -655,6 +710,7 @@ const inlineCss =
 
   .ex-seg {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
   }
@@ -713,7 +769,8 @@ const inlineCss =
     .ex-readouts,
     .ex-strip,
     .ex-card,
-    .ex-controls {
+    .ex-controls,
+    .ex-options {
       display: none;
     }
 

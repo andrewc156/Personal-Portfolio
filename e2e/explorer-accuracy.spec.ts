@@ -61,6 +61,31 @@ test('a held range thumb keeps its position until release, including release out
   await expect(slider).toHaveValue('250');
 });
 
+test.describe('lake ranking on phones', () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [320, 375]) {
+    test(`the lake and Show action fit together at ${width}px before horizontal scrolling`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 812 });
+      await page.locator('#lakes summary').tap();
+      const region = page.getByRole('region', { name: 'Table of the longest-lived lakes' });
+      const heading = region.getByRole('rowheader', { name: 'Lake 5', exact: true });
+      const show = region.getByRole('button', { name: 'Show lake 5 on the map' });
+      // Scroll vertically to the lake name. Tapping Show first could scroll it into view.
+      await heading.scrollIntoViewIfNeeded();
+      expect(await region.evaluate((el) => el.scrollLeft)).toBe(0);
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(show).toBeInViewport({ ratio: 1 });
+
+      await show.tap();
+      await expect(page.locator('[data-ex-stage]')).toBeFocused();
+      await expect(page.locator('#ex-card-title')).toHaveText(/^Lake\s5 · birth cell\s\d+$/);
+    });
+  }
+});
+
 test('keyboard Show immediately lands on the selected map during ordinary page motion', async ({
   page,
 }) => {

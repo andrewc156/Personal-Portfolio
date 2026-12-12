@@ -172,6 +172,25 @@ describe('worker fetch', () => {
     expectSecurityHeaders(res);
   });
 
+  it.each(['GET', 'HEAD'])('sets the grid media type once on %s', async (method) => {
+    const req = new Request('https://andrewchincea.com/data/colorado/grid.f32?v=1', { method });
+    const bytes = new Uint8Array([0, 1, 128, 255]);
+    const asset = new Response(method === 'HEAD' ? null : bytes);
+    if (method === 'HEAD') asset.headers.set('Content-Type', 'application/octet-stream');
+    const res = await handler.fetch(req, { ASSETS: { fetch: async () => asset } });
+    expect(res.headers.get('content-type')).toBe('application/octet-stream');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=86400, must-revalidate');
+    if (method === 'HEAD') expect(res.body).toBeNull();
+    else expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('keeps the branded HTML type when the grid is missing', async () => {
+    const { res } = await call('https://andrewchincea.com/data/colorado/grid.f32');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('content-type')).toBe('text/html');
+    expect(await res.text()).toBe(NOT_FOUND_BODY);
+  });
+
   it('unknown paths keep the 404 status and the branded body, with headers', async () => {
     for (const path of ['/no-such-page/', '/no-such-page', '/research/nope/']) {
       const { res } = await call(`https://andrewchincea.com${path}`);

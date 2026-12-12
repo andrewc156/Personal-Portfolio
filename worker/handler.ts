@@ -79,6 +79,11 @@ export function createHandler(rules: HeaderRule[]) {
               : await env.ASSETS.fetch(new Request(request, { headers: probe.headers }));
         }
       }
+      // The binding has no default MIME type for .f32. A path-only _headers rule
+      // could also relabel the branded error page if the grid is missing.
+      if (response.ok && url.pathname === '/data/colorado/grid.f32') {
+        headers.set.set('content-type', 'application/octet-stream');
+      }
       return withHeaders(response, headers);
     },
   };
