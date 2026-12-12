@@ -49,7 +49,8 @@ const linksRisingWater = area.id === 'water-quality';
     <section class="topic__section" aria-labelledby="topic-about">
       <h2 id="topic-about">About</h2>
       <p>
-        <MathText text={d.summary} />
+        <MathText text={d.summary} />{' '}
+        {d.results.length > 0 && <a href="#topic-results">See results</a>}
       </p>
       {d.description && (
         <p>

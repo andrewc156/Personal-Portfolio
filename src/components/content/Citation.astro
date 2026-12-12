@@ -19,9 +19,11 @@ interface Props {
   item: WorkEntry;
   /** Show the type tag before the citation (used where types are mixed). */
   showType?: boolean;
+  /** A contextual action in place of a linked title, e.g. the portfolio's source. */
+  action?: { href: string; label: string };
 }
 
-const { item, showType = false } = Astro.props;
+const { item, showType = false, action } = Astro.props;
 const d = item.data;
 const andrew = [displayName, profile.full_name].filter(Boolean);
 const status = d.status ? STATUS_LABELS[d.status] : '';
@@ -56,7 +58,7 @@ const titleText = d.title || (d.draft ? 'Title needed' : '');
     {titleText && (
       <>
         {' '}
-        {d.links.site ? (
+        {d.links.site && !action ? (
           <a class="citation__title" href={withBase(d.links.site)}>
             <MathText text={titleText} />
           </a>
@@ -81,6 +83,12 @@ const titleText = d.title || (d.draft ? 'Title needed' : '');
       <>
         {' '}
         <em class="citation__venue">{d.venue}</em>.
+      </>
+    )}
+    {action && (
+      <>
+        {' '}
+        <a href={action.href}>{action.label}</a>
       </>
     )}
     {d.draft && <DraftBadge />}

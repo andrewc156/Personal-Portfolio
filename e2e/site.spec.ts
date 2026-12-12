@@ -36,6 +36,7 @@ const PUBLIC_WORK = ALL_WORK.filter((w) => !w.data.draft);
 const DRAFT_WORK = ALL_WORK.filter((w) => w.data.draft);
 const PROFILE = parse(readFileSync(join(ROOT, 'src/data/profile.yaml'), 'utf8')) as {
   cv_pdf?: string;
+  site: { source_url: string };
   contact: { email: string; github: string; linkedin: string; orcid?: string };
 };
 
@@ -220,6 +221,49 @@ test.describe('garden', () => {
     }
   });
 
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const javaScriptEnabled of [true, false]) {
+      test.describe(`Garden on touch, ${colorScheme}, JS ${javaScriptEnabled}`, () => {
+        test.use({
+          colorScheme,
+          javaScriptEnabled,
+          hasTouch: true,
+          viewport: { width: 375, height: 812 },
+        });
+
+        test('distinguishes direct links, research links and plain rows before tapping', async ({
+          page,
+        }) => {
+          await page.goto('/garden/?type=project');
+          expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+          for (const id of [
+            'owlpath',
+            'personal-portfolio',
+            'rising-water',
+            'nyc-subway',
+            'askscrappy',
+          ]) {
+            const row = page.locator(`[data-id="project-${id}"]`);
+            const linked = id !== 'nyc-subway' && id !== 'askscrappy';
+            await expect(row).toBeVisible();
+            await expect(row.getByRole('link')).toHaveCount(linked ? 1 : 0);
+            await expect(row.locator('.work-row__title')).toHaveCSS(
+              'text-decoration-line',
+              linked ? 'underline' : 'none',
+            );
+          }
+          const paper = page.locator('[data-id="paper-kth-power-divisor"]');
+          if (javaScriptEnabled) {
+            await expect(paper).toBeHidden();
+            await page.getByRole('link', { name: 'All types' }).tap();
+          }
+          await expect(paper.getByText('View research area')).toBeVisible();
+          await expect(paper.getByRole('link')).toHaveAttribute('href', '/research/number-theory/');
+        });
+      });
+    }
+  }
+
   test('the RiverNets poster identifies the research page it opens from the filtered Garden', async ({
     page,
   }) => {
@@ -340,6 +384,47 @@ test.describe('garden', () => {
     await expect(page).toHaveURL(gardenPath);
     await expect(areaChip).toHaveAttribute('aria-current', 'true');
     await expect(typeChip).not.toHaveAttribute('aria-current', 'true');
+  });
+
+  test('history moves focus to the changed area if the reset link or result disappears', async ({
+    page,
+  }) => {
+    await page.goto('/garden/?type=paper');
+    const area = page.locator('[data-filter="tag"][data-value="water-quality"]');
+    await area.press('Enter');
+    const reset = page.getByRole('link', { name: 'Show all work' });
+    await reset.focus();
+    await expect(reset).toBeFocused();
+
+    await page.goBack();
+    await expect(page).toHaveURL('/garden/?type=paper');
+    await expect(page.getByRole('link', { name: 'All areas' })).toBeFocused();
+    await expect(visibleRows(page)).toHaveCount(1);
+
+    await visibleRows(page).getByRole('link').focus();
+    await page.goForward();
+    await expect(page).toHaveURL('/garden/?type=paper&tag=water-quality');
+    await expect(area).toBeFocused();
+    await expect(visibleRows(page)).toHaveCount(0);
+  });
+
+  test('Back restores focus for a hidden project and Forward preserves a surviving paper', async ({
+    page,
+  }) => {
+    await page.goto('/garden/?type=paper');
+    await page.getByRole('link', { name: 'All types' }).press('Enter');
+    await page.locator('[data-id="project-owlpath"] a').focus();
+    await page.goBack();
+    await expect(page.getByRole('link', { name: 'Papers', exact: true })).toBeFocused();
+    await expect(page.locator('[data-garden-status]')).toHaveText(
+      `Showing 1 of ${PUBLIC_WORK.length} items`,
+    );
+
+    const paper = page.locator('[data-id="paper-kth-power-divisor"] a');
+    await paper.focus();
+    await page.goForward();
+    await expect(page).toHaveURL('/garden/');
+    await expect(paper).toBeFocused();
   });
 
   test('unknown filter values are ignored', async ({ page }) => {
@@ -608,6 +693,39 @@ test.describe('citations', () => {
         }
       }
     }
+  });
+
+  test('without JavaScript all four recent citations lead beyond the homepage', async ({
+    browser,
+  }) => {
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    await page.goto('/');
+    const citations = page.locator('#work [data-citation]');
+    await expect(citations).toHaveCount(4);
+    for (const [id, name, href] of [
+      [
+        'paper-kth-power-divisor',
+        'Research area · Analytic number theory',
+        '/research/number-theory/',
+      ],
+      [
+        'poster-rivernets-analytics-day-2026',
+        'Research area · Water-quality prediction on river networks',
+        '/research/water-quality/',
+      ],
+      ['project-owlpath', 'OwlPath', 'https://andrewc156.github.io/OwlPath/'],
+      ['project-personal-portfolio', 'View source', PROFILE.site.source_url],
+    ]) {
+      const link = page.locator(`#work [data-id="${id}"]`).getByRole('link');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAccessibleName(name);
+      await expect(link).toHaveAttribute('href', href);
+    }
+    for (const path of ['/research/number-theory/', '/research/water-quality/']) {
+      await page.goto(path);
+      await expect(page.locator(`[data-citation] a[href="${path}"]`)).toHaveCount(0);
+    }
+    await page.close();
   });
 
   test('home recent work shows the latest items and links to the Garden', async ({ page }) => {
