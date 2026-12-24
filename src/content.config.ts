@@ -33,6 +33,8 @@ export const workSchema = z
     /** Publication status, e.g. a submitted manuscript; shown in place of date and venue. */
     status: z.enum(WORK_STATUSES).optional(),
     description: z.string().trim().max(160),
+    /** Text alternative for a poster on its research page. */
+    posterSummary: z.array(z.string().trim().min(1)).min(1).optional(),
     venue: z.string().trim().optional(),
     authors: z.array(z.string().trim().min(1)).min(1),
     links: z

@@ -63,6 +63,7 @@ test.describe('page metadata', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', /^[a-z]{2}/);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+      expect(await one(page, 'link[rel="icon"][type="image/svg+xml"]')).toBe('/favicon.svg');
 
       const canonical = await one(page, 'link[rel="canonical"]');
       expect(canonical).toBe(expected);
@@ -99,6 +100,15 @@ test.describe('page metadata', () => {
   }
 });
 
+test('standalone documents such as the RiverNets PDF have a fallback icon', async ({ request }) => {
+  const response = await request.get('/favicon.ico', { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toMatch(/^image\/(?:x-icon|vnd\.microsoft\.icon)\b/i);
+  const icon = await response.body();
+  expect(icon.subarray(0, 4)).toEqual(Buffer.from([0, 0, 1, 0]));
+  expect(icon.readUInt16LE(4), 'ICO image count').toBeGreaterThan(0);
+});
+
 test.describe('not found', () => {
   test('an unknown route returns 404, without noindex or a canonical', async ({ page }) => {
     const res = await page.goto('/this-page-does-not-exist/');
@@ -106,6 +116,7 @@ test.describe('not found', () => {
     // The HTTP 404 status keeps it out of indexes; no robots meta (DECISIONS #53).
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    expect(await one(page, 'link[rel="icon"][type="image/svg+xml"]')).toBe('/favicon.svg');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('html')).toHaveAttribute('lang', /^[a-z]{2}/);
   });

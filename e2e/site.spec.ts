@@ -30,6 +30,7 @@ interface WorkYaml {
 
 const ROOT = process.cwd();
 const WORK_DIR = join(ROOT, 'src/content/work');
+const RIVERNETS_PDF = '/posters/rivernets-analytics-day-2026.pdf';
 
 const ALL_WORK = readYamlDir<WorkYaml>(WORK_DIR);
 const PUBLIC_WORK = ALL_WORK.filter((w) => !w.data.draft);
@@ -293,9 +294,7 @@ test.describe('garden', () => {
     }
   }
 
-  test('the RiverNets poster identifies the research page it opens from the filtered Garden', async ({
-    page,
-  }) => {
+  test('the filtered Garden opens the RiverNets poster PDF by keyboard', async ({ page }) => {
     await page.goto('/');
     const researchLink = page
       .locator('#research')
@@ -307,12 +306,24 @@ test.describe('garden', () => {
     await page.getByRole('link', { name: 'Browse work in this area' }).click();
     await expect(page).toHaveURL(/\/garden\/\?tag=water-quality$/);
 
-    const posterLink = visibleRows(page)
-      .filter({ has: page.getByText(/^RiverNets:/) })
-      .getByRole('link', { name: /RiverNets:.*View research area/ });
-    await expect(posterLink.getByText('View research area', { exact: true })).toBeVisible();
-    await posterLink.press('Enter');
-    await expect(page).toHaveURL(/\/research\/water-quality\/$/);
+    const poster = visibleRows(page).getByRole('link', { name: /RiverNets:.*View PDF/ });
+    await expect(poster.getByText('View PDF', { exact: true })).toBeVisible();
+    await expect(poster).toHaveAttribute('href', RIVERNETS_PDF);
+    // Browsers may open a PDF viewer or start a download. Both request the document.
+    const [navigation] = await Promise.all([
+      page.waitForRequest(RIVERNETS_PDF),
+      poster.press('Enter'),
+    ]);
+    expect(navigation.isNavigationRequest()).toBe(true);
+  });
+
+  test('a poster without a file still opens its research area by keyboard', async ({ page }) => {
+    await page.goto('/garden/?tag=spectral-fractals');
+    const poster = visibleRows(page).getByRole('link', {
+      name: /Fractal Laplacian.*View research area/,
+    });
+    await poster.press('Enter');
+    await expect(page).toHaveURL('/research/spectral-fractals/');
   });
 
   test('type chips filter and update ?type=', async ({ page }) => {
@@ -918,7 +929,7 @@ test.describe('cv and about', () => {
     await expect(page.locator('#teaching')).toHaveCount(0);
   });
 
-  test('CV shows the contact links and no PDF link', async ({ page }) => {
+  test('CV shows the contact links and no downloadable CV', async ({ page }) => {
     await page.goto('/cv/');
     await expectContactLinks(page.locator('[data-cv-contact]'));
     expect((PROFILE.cv_pdf ?? '').trim()).toBe('');
@@ -928,6 +939,48 @@ test.describe('cv and about', () => {
 
 test.describe('published navigation without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+
+  test('RiverNets has a direct poster link on Work, Research and CV and a text summary on Research', async ({
+    page,
+    request,
+  }) => {
+    const loads: string[] = [];
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname === RIVERNETS_PDF) loads.push(req.url());
+    });
+    await page.goto('/garden/');
+    await expect(page.getByRole('link', { name: /RiverNets:.*View PDF/ })).toHaveAttribute(
+      'href',
+      RIVERNETS_PDF,
+    );
+
+    for (const path of ['/cv/', '/research/water-quality/']) {
+      await page.goto(path);
+      const citation = page.locator('[data-citation]').filter({ hasText: 'RiverNets:' });
+      const poster = citation.getByRole('link', { name: 'Poster (PDF)', exact: true });
+      await expect(poster).toBeVisible();
+      await expect(poster).toHaveAttribute('href', RIVERNETS_PDF);
+      if (path === '/cv/') await expect(page.getByText('Read poster summary')).toHaveCount(0);
+    }
+    const toggle = page.getByText('Read poster summary', { exact: true });
+    const summary = page.getByText(/26 stations in the Colorado River Basin/);
+    await expect(summary).toBeHidden();
+    await toggle.press('Enter');
+    await expect(summary).toBeVisible();
+    await expect(
+      page.getByText(/improved predictions for specific conductance and pH/),
+    ).toBeVisible();
+    await toggle.press('Space');
+    await expect(summary).toBeHidden();
+    expect(loads).toEqual([]);
+
+    const response = await request.get(RIVERNETS_PDF, { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toMatch(/^application\/pdf\b/);
+    const bytes = await response.body();
+    expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(bytes.equals(readFileSync(join(ROOT, 'public', RIVERNETS_PDF)))).toBe(true);
+  });
 
   test('home links reach every published page and local fragments have targets', async ({
     page,

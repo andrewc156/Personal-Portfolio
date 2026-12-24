@@ -7,7 +7,17 @@ venue: KSU Fall Analytics Day, Kennesaw State University, Kennesaw, GA
 authors:
   - Andrew Chincea
   - Yunus Kaya
-links: {}
+links:
+  poster: /posters/rivernets-analytics-day-2026.pdf
+posterSummary:
+  - >-
+    Can we predict water quality at river sites without sensors? For this poster, we studied
+    four measures of water quality using hourly records from 26 stations in the Colorado
+    River Basin. We set aside one station at a time and used the others to predict its readings.
+  - >-
+    Knowing how the river connects the stations improved predictions for specific
+    conductance and pH. The gains faded when we set aside an entire subbasin.
+    For water temperature and dissolved oxygen, season and time of day mattered more.
 tags:
   - water-quality
 draft: false

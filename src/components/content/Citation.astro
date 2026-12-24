@@ -11,7 +11,7 @@ import DraftBadge from './DraftBadge.astro';
 import MathText from './MathText.astro';
 import { LINK_BUTTONS, STATUS_LABELS, TYPE_LABELS } from './constants';
 import { formatMonth, isAndrewName, plainText } from './format';
-import type { WorkEntry } from './work';
+import { isPdf, type WorkEntry } from './work';
 import { withBase } from '../../lib/url';
 import { displayName, profile } from '../site/profile';
 
@@ -28,7 +28,10 @@ const status = d.status ? STATUS_LABELS[d.status] : '';
 const when = status ? '' : formatMonth(d.date);
 const buttons = LINK_BUTTONS.flatMap(([key, label]) => {
   const href = d.links[key];
-  return href ? [{ href: withBase(href), label }] : [];
+  if (!href) return [];
+  return [
+    { href: withBase(href), label: key === 'poster' && isPdf(href) ? 'Poster (PDF)' : label },
+  ];
 });
 const titleText = d.title || (d.draft ? 'Title needed' : '');
 ---

@@ -40,6 +40,10 @@ export function gardenTagHref(slug: string): string {
   return withBase(`/garden/?tag=${encodeURIComponent(slug)}`);
 }
 
+export function isPdf(href: string): boolean {
+  return href.split(/[?#]/, 1)[0].toLowerCase().endsWith('.pdf');
+}
+
 /** A Garden row links to the item's own resource or its first research area. */
 export function primaryDestination(
   item: WorkEntry,

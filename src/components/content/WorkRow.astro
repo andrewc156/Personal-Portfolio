@@ -10,7 +10,7 @@ import DateRange from './DateRange.astro';
 import DraftBadge from './DraftBadge.astro';
 import MathText from './MathText.astro';
 import { STATUS_LABELS, TYPE_LABELS } from './constants';
-import { primaryDestination, type WorkEntry } from './work';
+import { isPdf, primaryDestination, type WorkEntry } from './work';
 
 interface Props {
   item: WorkEntry;
@@ -45,6 +45,9 @@ const Tag = destination ? 'a' : 'div';
       )}
       {destination?.kind === 'research' && (
         <span class="work-row__destination">View research area</span>
+      )}
+      {destination && isPdf(destination.href) && (
+        <span class="work-row__destination">View PDF</span>
       )}
     </span>
     {status ? (

@@ -120,6 +120,14 @@ const linksRisingWater = area.id === 'water-quality';
             {related.map((item) => (
               <li>
                 <Citation item={item} showType />
+                {item.data.posterSummary && (
+                  <details class="poster-summary">
+                    <summary>Read poster summary</summary>
+                    {item.data.posterSummary.map((paragraph) => (
+                      <p>{paragraph}</p>
+                    ))}
+                  </details>
+                )}
               </li>
             ))}
           </ul>
@@ -222,6 +230,16 @@ const linksRisingWater = area.id === 'water-quality';
 
   .topic__facts dd {
     margin: 0;
+  }
+
+  .poster-summary summary {
+    width: fit-content;
+    margin-block-start: var(--space-1);
+    padding-block: var(--space-3);
+    color: var(--color-accent);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
   }
 
   @container (width >= 34rem) {

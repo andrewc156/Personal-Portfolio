@@ -1,12 +1,27 @@
 # Handoff
 
-**Last updated** 2026-12-23 21:00 EST by Codex (Control)
+**Last updated** 2026-12-23 21:42 EST by Codex (Control)
+
+## F32 RiverNets poster
+
+| Feature | State | Last verdict | Commit |
+| --- | --- | --- | --- |
+| RiverNets poster | Checked | [PASS_WITH_NOTES](checks/F32/attempt-1.md) | — |
+| Standalone PDF icon | Checked | [PASS](checks/F32a/attempt-1.md) | — |
+
+**Current task** Andrew asked for access to the poster in his RiverNets GitHub repository. Control matched the [public source](https://github.com/andrewc156/rivernets/blob/a7948e15cfb347f2ceb5339ff085acfd3912c9a6/Analytics_day/poster.pdf) to the existing citation and verified the rendered PDF. The site-builder owns Work, citation links, a text summary on the water-quality research page and tests. See [decision 101](DECISIONS.md).
+
+**Uncommitted work** Control added `public/posters/rivernets-analytics-day-2026.pdf` unchanged and updated the status, decision and handoff notes. The [site-builder](builds/F32/attempt-1.md) linked all three pages and added keyboard and no-script coverage. The independent checker confirmed that the actual PDF appeared in Chromium from each link. All 328 browser tests passed on an unchanged rerun following a temporary directory cleanup error. The four printed CV versions kept a working link. No open questions for Andrew on F32.
+
+**Follow-up** The standalone viewer requested a missing `/favicon.ico`. Control supplied the existing SVG design as a four-size ICO asset. The [site-builder](builds/F32a/attempt-1.md) added regression coverage. A fresh checker confirmed all three automatic icon requests succeeded and the original 51 files were byte-identical. All 329 browser tests passed on the first run, plus 12 Worker tests.
+
+**Next actions** Commit the checked poster and icon together, push to main and verify the original PDF on the public site and GitHub CI. **WIP branch** `main` at `dd2cbc8`.
 
 ## F31 Portfolio redesign
 
 | Feature | State | Last verdict | Commit |
 | --- | --- | --- | --- |
-| GitHub-inspired portfolio | Checked | [PASS on attempt 2](checks/F31/attempt-2.md) | [F31 history](https://github.com/andrewc156/Personal-Portfolio/commits/main/docs/checks/F31/attempt-2.md) |
+| GitHub-inspired portfolio | [Live](https://andrewchincea.com/) | [PASS on attempt 2](checks/F31/attempt-2.md) | [`dd2cbc8`](https://github.com/andrewc156/Personal-Portfolio/commit/dd2cbc85634097d65c20f8706cb117968c44a985) |
 
 Andrew asked for a simpler site inspired by his [GitHub profile](https://github.com/andrewc156). The homepage introduces RiverNets, links to three projects and keeps the full archive at `/garden/`. The Colorado explorer and generated terrain share a navigation bar. Shared seeds and old mode links open `/rising-water/terrain/` with JavaScript. Existing home section links still work.
 
@@ -14,9 +29,13 @@ Andrew asked for a simpler site inspired by his [GitHub profile](https://github.
 
 **Verification** The second review passed 932 unit tests, 622 pipeline tests and 326 browser cases. Both local Worker checks passed. All 33 mobile Lighthouse runs met the budgets, with zero layout shift. The checker inspected 66 full-page screenshots, 12 printed CV pages and 528 additional layouts across Chromium, WebKit and Firefox. All 600 Colorado reference bars matched.
 
-**Uncommitted work** No outstanding F31 source changes after this commit. Earlier local agent instructions and historical check artifacts are separate. **Open items** The [copy note](QUESTIONS.md) records the wording change. Physical device checks remain separate under #8 and #12.
+**Other local work** No outstanding F31 source changes. The earlier AGENTS.md edits and historical checks remain untouched. The local stash at `7866ebb` preserves the issue 34 and issue 16 notes. **Open items** The [copy note](QUESTIONS.md) records the wording change. Physical device checks remain separate under #8 and #12.
 
-**Next actions** Confirm GitHub CI, check the production sitemap for the new terrain page and run `npm run check:prod`. The previous public build passed 190 assertions on nine sitemap entries. **WIP branch** `main` from `abf23a5`.
+**Release** Workers Builds succeeded. All 206 production assertions passed. The ten live pages and branded 404 matched the checked build for copy, headings, metadata, links, controls and images. All 38 asset hashes matched, including the eight Colorado files, social image, robots file and sitemaps.
+
+**Hosted check** PASS. The checker verified navigation with and without JavaScript, mobile layout, revised copy on all four pages, dark mode, both explorers, the 600 Colorado intervals, shared links, history and WebKit keyboard focus. No first-party errors. The local report is at `docs/checks/tools/.pw-results/f31-2/hosted/attempt-1.md`.
+
+**Complete** [GitHub CI](https://github.com/andrewc156/Personal-Portfolio/actions/runs/51487634436) passed, including both Worker header checks. Control confirmed remote `main` at `dd2cbc8` before F32.
 
 ## December issue fixes
 
