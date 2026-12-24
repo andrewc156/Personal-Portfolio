@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execFile } from 'node:child_process';
-import { appendFile, cp, mkdir, readFile, rm } from 'node:fs/promises';
+import { access, appendFile, cp, mkdir, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -41,15 +41,13 @@ test('development shows badged drafts and production excludes them on every work
       );
     }
 
+    const astro = resolve('node_modules/astro/bin/astro.mjs');
+    const run = promisify(execFile);
     // A separate process gives the build its normal production environment.
-    await promisify(execFile)(
-      process.execPath,
-      [resolve('node_modules/astro/bin/astro.mjs'), 'build'],
-      {
-        cwd: root,
-        env: { ...process.env, NODE_ENV: 'production' },
-      },
-    );
+    await run(process.execPath, [astro, 'build'], {
+      cwd: root,
+      env: { ...process.env, NODE_ENV: 'production' },
+    });
     for (const route of routes) {
       const html = await readFile(join(root, 'dist', route, 'index.html'), 'utf8');
       expect
@@ -59,6 +57,9 @@ test('development shows badged drafts and production excludes them on every work
       expect.soft(html.includes(title), `draft title on ${route}`).toBe(false);
     }
 
+    // The dev server's background update check can write settings after stop().
+    // Disable it only in the temporary project before starting the server.
+    await run(process.execPath, [astro, 'preferences', 'disable', 'checkUpdates'], { cwd: root });
     const { dev } = await import('astro');
     const server = await dev({ root, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
     try {
@@ -77,4 +78,5 @@ test('development shows badged drafts and production excludes them on every work
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+  await expect(access(root)).rejects.toMatchObject({ code: 'ENOENT' });
 });
