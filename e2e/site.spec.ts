@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { AREAS, readYamlDir } from './content';
+import { AREAS, readYamlDir, RIVERNETS_PDF, RIVERNETS_POSTER } from './content';
 
 /**
  * F2 content and pages: Garden filters and deep links, no-JS fallback, keyboard,
@@ -30,7 +30,6 @@ interface WorkYaml {
 
 const ROOT = process.cwd();
 const WORK_DIR = join(ROOT, 'src/content/work');
-const RIVERNETS_PDF = '/posters/rivernets-analytics-day-2026.pdf';
 
 const ALL_WORK = readYamlDir<WorkYaml>(WORK_DIR);
 const PUBLIC_WORK = ALL_WORK.filter((w) => !w.data.draft);
@@ -71,6 +70,7 @@ const PAGES = [
   '/garden/',
   '/research/',
   ...AREAS.map((a) => `/research/${a.id}/`),
+  RIVERNETS_POSTER,
   '/cv/',
   '/about/',
 ];
@@ -205,21 +205,30 @@ test.describe('garden', () => {
 
     for (const { id, data } of PUBLIC_WORK) {
       const row = page.locator(`[data-work-row][data-id="${id}"]`);
-      const link = row.getByRole('link');
+      const links = row.getByRole('link');
+      const link = links.first();
       const cue = row.getByText('View research area', { exact: true });
       const resources = Object.values(data.links ?? {}).filter(Boolean);
       const firstTag = data.tags?.[0];
 
       if (resources.length > 0) {
+        const text = data.links?.posterText;
+        const hasAlternate = text && resources.some((href) => href !== text);
+        await expect(links).toHaveCount(hasAlternate ? 2 : 1);
+        if (hasAlternate) {
+          await expect(links.nth(1)).toHaveAttribute('href', text);
+          await expect(link).not.toHaveAttribute('href', text);
+        }
         await expect(link).toBeVisible();
         expect(resources, id).toContain(await link.getAttribute('href'));
         await expect(cue).toHaveCount(0);
       } else if (firstTag) {
+        await expect(links).toHaveCount(1);
         await expect(cue).toBeVisible();
         await expect(link).toHaveAccessibleName(/View research area/);
         await expect(link).toHaveAttribute('href', `/research/${firstTag}/`);
       } else {
-        await expect(link).toHaveCount(0);
+        await expect(links).toHaveCount(0);
         await expect(cue).toHaveCount(0);
       }
     }

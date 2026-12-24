@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { RIVERNETS_POSTER } from './content';
 
 /**
  * F8/F24 response headers. Production is the Worker in worker/ (wrangler.jsonc), which
@@ -20,6 +21,7 @@ const PAGES = [
   '/garden/',
   '/research/',
   '/research/water-quality/',
+  RIVERNETS_POSTER,
   '/research/number-theory/',
   '/research/spectral-fractals/',
   '/cv/',

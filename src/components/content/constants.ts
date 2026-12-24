@@ -44,6 +44,8 @@ export const STATUS_LABELS: Record<WorkStatus, string> = {
   submitted: 'Submitted',
 };
 
+export const POSTER_TEXT_LABEL = 'Read full poster (HTML)';
+
 /** Citation buttons, in display order (spec §4.3). `site` links the title instead. */
 export const LINK_BUTTONS = [
   ['pdf', 'PDF'],
@@ -53,4 +55,5 @@ export const LINK_BUTTONS = [
   ['data', 'Data'],
   ['slides', 'Slides'],
   ['poster', 'Poster'],
+  ['posterText', POSTER_TEXT_LABEL],
 ] as const;

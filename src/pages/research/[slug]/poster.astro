@@ -1,0 +1,474 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PosterTable from '../../../components/content/PosterTable.astro';
+import { getResearch, getWork, researchHref } from '../../../components/content/work';
+import { withBase } from '../../../lib/url';
+
+export const getStaticPaths = (async () => {
+  const item = (await getWork()).find(({ id }) => id === 'poster-rivernets-analytics-day-2026');
+  if (!item?.data.links.poster) return [];
+  const { title, authors, venue, date, tags } = item.data;
+  const advisor = (await getResearch()).find(({ id }) => id === tags[0])?.data.advisor;
+  return [
+    {
+      params: { slug: tags[0] },
+      props: { title, authors, venue, date, advisor, pdf: item.data.links.poster },
+    },
+  ];
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { title, authors, venue, date, advisor, pdf } = Astro.props;
+const presented = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const measures = ['Water temperature', 'Dissolved oxygen', 'Specific conductance', 'pH'];
+const source =
+  'https://github.com/andrewc156/rivernets/blob/a7948e15cfb347f2ceb5339ff085acfd3912c9a6';
+---
+
+<BaseLayout
+  title="RiverNets poster · KSU Fall Analytics Day 2026"
+  description="Read the full RiverNets poster on predicting water quality at sites without sensors, with results from 26 stations in the Colorado River Basin."
+>
+  <article class="container poster">
+    <a class="back" href={researchHref(Astro.params.slug)}>
+      <span aria-hidden="true">←</span> Water quality research
+    </a>
+    <header>
+      <h1>{title}</h1>
+      <p class="authors">
+        {authors.join(' and ')}
+        {advisor && <span> · Advised by {advisor}</span>}
+      </p>
+      <p class="event">
+        {venue} · <time datetime={date}>{presented.format(new Date(date))}</time>
+      </p>
+      <p class="lead">
+        Can we predict water quality where there are no sensors? We used hourly readings from 26
+        stations to test whether it helps to know how the river connects them.
+      </p>
+      <div class="actions">
+        <a href="#results">Jump to results</a>
+        <a href={withBase(pdf)}>View original poster (PDF)</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>What we measured</h2>
+      <p>
+        Sensors cover only a few points in the Colorado River Basin. We used one year of hourly U.S.
+        Geological Survey (USGS) records per station, mostly from October 2025 to October 2026. The
+        four measures were <strong>water temperature</strong>, <strong>dissolved oxygen</strong>{' '}
+        (DO), <strong>specific conductance</strong> (an indicator of salinity) and{' '}
+        <strong>pH</strong>.
+      </p>
+      <p>
+        Earlier studies used graph neural networks to forecast floods and streamflow, including
+        streamflow in the Upper Colorado Basin. Researchers also used them to predict water quality
+        at monitored stations. We wanted a linear model we could interpret and use at a station
+        whose readings we had never seen.
+      </p>
+    </section>
+
+    <section>
+      <h2>From river to graph</h2>
+      <p>
+        The left drawing traces the bends and branches of the river using flow directions from MERIT
+        Hydro. Each of the 67,401 river cells in the 90-meter grid is a node. Tributaries meet along
+        the main channel, with many stations clustered on the upper branches and long stretches
+        between stations downstream. The scale bar spans 200 kilometers.
+      </p>
+      <p>
+        The right drawing keeps the same connections in a graph of <strong>67 nodes</strong>. A
+        straight arrow points downstream along each reach. Its weight depends on the length of the
+        river reach. Both drawings use the same four symbols.
+      </p>
+      <ul>
+        <li>Blue circles mark 26 water-quality stations.</li>
+        <li>Orange circles mark 3 gauges that measure flow only.</li>
+        <li>Diamonds mark 18 confluences, where rivers meet.</li>
+        <li>Open circles mark 20 sources or outlets.</li>
+      </ul>
+      <p>
+        We then used Kron reduction to remove the non-station nodes while preserving the
+        connections’ effect on the stations. The resulting graph Laplacian is a 26 by 26 matrix.
+      </p>
+    </section>
+
+    <section>
+      <h2>How the model predicts a reading</h2>
+      <p>
+        For station <var>i</var> at hour <var>t</var>, the prediction is the sum of a common
+        intercept (beta zero), a weighted sum of inputs and a station-specific adjustment (the
+        offset). To get the weighted sum, multiply each input by its coefficient and add the
+        products.
+      </p>
+      <p>
+        The inputs include annual and daily cycles, readings from other sensors, elevation, upstream
+        area, river width and local slope. The offset lets two stations differ even when their
+        inputs match. We estimate the offset at an unmonitored station by interpolating between its
+        neighbors along the river.
+      </p>
+      <h3>Fitting the graph-Laplacian model</h3>
+      <p>
+        We choose the intercept, coefficients and station offsets that minimize the sum of three
+        terms.
+      </p>
+      <ol>
+        <li>
+          <strong>Prediction error.</strong> At each station, subtract the prediction from the
+          observed reading at each hour. Square each difference and average over the station’s
+          observations. Add these averages across stations.
+        </li>
+        <li>
+          <strong>Coefficient penalty.</strong> Square each input coefficient, add the squares and
+          multiply by the tuning parameter lambda beta. This excludes the intercept.
+        </li>
+        <li>
+          <strong>River network penalty.</strong> For each connected pair of stations, square the
+          difference between their offsets and multiply by the edge weight. Sum over all connected
+          pairs and multiply by lambda. This encourages nearby stations to have similar offsets.
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>How we tested the predictions</h2>
+      <p>
+        We held out one station at a time, trained on the other stations and predicted the held-out
+        station’s entire record. To select the inputs, the network penalty strength (lambda) and the
+        edge weights, we repeated this process using only the training stations. The test station
+        supplied no data for training or tuning.
+      </p>
+      <p>
+        We compared the graph model with six alternatives using the same inputs and tuning
+        procedure. We also ran harder tests, holding out three stations together or every station in
+        a subbasin, the area drained by one part of the river network.
+      </p>
+    </section>
+
+    <section>
+      <h2 id="results" tabindex="-1">
+        Results
+      </h2>
+      <p>
+        Knowing how stations connect helped us predict <strong>specific conductance and pH</strong>{' '}
+        at unseen sites. That advantage faded when we held out an entire subbasin.
+      </p>
+      <p>
+        We scored predictions at the held-out stations using R² (R squared), giving each station
+        equal weight. Higher is better. A score of zero means doing as well as predicting the
+        training mean. A negative score means doing worse.
+      </p>
+
+      <h3>Which model did best?</h3>
+      <p>
+        The dot plot compares seven models for each measure. Each row runs from the lowest score on
+        the left to the highest on the right. The graph model stands apart for conductance and pH.
+        The other two rows show much closer scores.
+      </p>
+      <ul>
+        <li>
+          <strong>Specific conductance.</strong> The graph model scored 0.38, ahead of the spline
+          GAM at 0.02.
+        </li>
+        <li>
+          <strong>pH.</strong> The graph model scored 0.12, ahead of Elastic Net at 0.02.
+        </li>
+        <li>
+          <strong>Water temperature.</strong> The graph model and Ridge both scored 0.86 when
+          rounded.
+        </li>
+        <li>
+          <strong>Dissolved oxygen.</strong> Gradient boosting led with 0.73. The graph model scored
+          0.70.
+        </li>
+      </ul>
+      <p>
+        We tested temperature at 24 stations, dissolved oxygen at 17, conductance at 24 and pH at
+        19. OLS means ordinary least squares. GAM means generalized additive model. The graph lead
+        is the graph score minus the best alternative’s score, calculated before rounding.
+      </p>
+      <p class="scroll-hint">
+        On a narrow screen, scroll across each table or focus it and use the left and right arrow
+        keys.
+      </p>
+      <PosterTable
+        id="models"
+        caption="R² with one station held out and the graph model’s lead"
+        columns={['Model', ...measures]}
+        rows={[
+          ['Graph-Laplacian', '0.86', '0.70', '0.38', '0.12'],
+          ['OLS', '0.86', '0.70', '−0.10', '−0.01'],
+          ['Ridge', '0.86', '0.70', '−0.11', '0.00'],
+          ['Elastic Net', '0.86', '0.70', '−0.11', '0.02'],
+          ['Spline GAM', '0.84', '0.71', '0.02', '0.01'],
+          ['Random forest', '0.76', '0.68', '−0.17', '−0.27'],
+          ['Gradient boosting', '0.83', '0.73', '−0.09', '−0.17'],
+          ['Graph lead', '0.00', '−0.03', '+0.36', '+0.09'],
+        ]}
+      />
+
+      <h3>What happens when more stations are missing?</h3>
+      <p>
+        The three line plots follow the same models from one missing station to three, then to a
+        whole missing subbasin. For water temperature, the graph and Ridge lines stay close together
+        and nearly level. For conductance, the graph model still leads with three stations missing,
+        but drops below gradient boosting when the entire subbasin is missing. Ridge falls furthest.
+        For pH, Ridge overtakes the graph model in the last test.
+      </p>
+      <PosterTable
+        id="holdouts"
+        caption="R² as the number of stations held out increases"
+        columns={['Measure and model', 'One station', 'Three stations', 'Whole subbasin']}
+        rows={[
+          ['Water temperature, graph', '0.86', '0.86', '0.85'],
+          ['Water temperature, Ridge', '0.86', '0.86', '0.85'],
+          ['Water temperature, gradient boosting', '0.83', '0.83', '0.76'],
+          ['Specific conductance, graph', '0.38', '0.26', '−0.24'],
+          ['Specific conductance, Ridge', '−0.11', '−0.17', '−1.18'],
+          ['Specific conductance, gradient boosting', '−0.09', '−0.16', '−0.14'],
+          ['pH, graph', '0.12', '0.05', '−0.12'],
+          ['pH, Ridge', '0.00', '0.00', '−0.01'],
+          ['pH, gradient boosting', '−0.17', '−0.10', '−0.39'],
+        ]}
+      />
+
+      <h3>Which inputs mattered most?</h3>
+      <p>
+        We removed one input at a time in a separate test called an ablation. Removing the graph
+        term caused the largest drop for specific conductance and pH. Removing the annual cycle hurt
+        temperature predictions most. Dissolved oxygen depended most on water temperature, followed
+        by the daily cycle.
+      </p>
+      <p>
+        The first row gives the full model’s scores for this test. Each remaining row shows the
+        change from that baseline. A minus sign means the score fell and a plus sign means it rose.
+        “Not reported” marks a dash in the poster.
+      </p>
+      <PosterTable
+        id="ablation"
+        caption="Full-model R² and change in R² after removing one input"
+        columns={['Input removed', ...measures]}
+        rows={[
+          ['None (full model)', '0.860', '0.722', '0.315', '0.131'],
+          ['Graph term', '0.000', '−0.008', '−0.449', '−0.109'],
+          ['Annual cycle', '−0.721', '−0.010', '−0.107', '−0.035'],
+          ['Daily cycle', '−0.009', '−0.116', '+0.003', '−0.043'],
+          ['Water temperature', null, '−0.211', '+0.025', null],
+          ['Specific conductance', '−0.002', '−0.004', null, '−0.006'],
+          ['Elevation', '−0.030', '−0.032', '−0.042', '0.000'],
+          ['Log upstream area', '−0.006', '−0.021', '+0.078', '0.000'],
+          ['Log width', '+0.002', '+0.004', '+0.030', '+0.004'],
+          ['Local slope', '−0.039', '−0.006', '−0.150', '−0.026'],
+        ]}
+      />
+
+      <h3>Where did the river network help?</h3>
+      <p>
+        The map compares the graph model’s mean squared error with Ridge at each of the 24 stations
+        that measured specific conductance. We held out one station at a time. The graph model had{' '}
+        <strong>lower error at 20 stations</strong> and higher error at 4.
+      </p>
+      <p>
+        Blue circles show lower error and red circles show higher error. From red to blue, the scale
+        runs from at least four times the Ridge error through twice as much, the same amount, half
+        as much and at most a quarter as much.
+      </p>
+      <p>
+        Many of the largest improvements appear along the Green and San Juan branches. The Colorado
+        headwaters show a mix of gains and losses. Gains are smaller in the lower basin, where all
+        three stations sit below dams. Triangles mark major dams, including the three named on the
+        map, Flaming Gorge Dam, Glen Canyon Dam and Hoover Dam.
+      </p>
+      <p>
+        The five map labels give the graph model’s R² within each subbasin, grouping the individual
+        station tests by location. These scores answer a different question from holding out a whole
+        subbasin. In the San Juan, for instance, the graph model can improve on Ridge and still do
+        worse than predicting the mean.
+      </p>
+      <PosterTable
+        id="map"
+        caption="Specific conductance within each subbasin, one station held out at a time"
+        columns={['Subbasin', 'Stations', 'Graph R²']}
+        rows={[
+          ['Green', '6', '0.37'],
+          ['Colorado headwaters', '7', '0.52'],
+          ['Gunnison and Colorado-Dolores', '5', '0.11'],
+          ['San Juan', '3', '−0.79'],
+          ['Lower Colorado and Verde', '3', '−0.52'],
+        ]}
+      />
+    </section>
+
+    <section>
+      <h2>Conclusions and limits</h2>
+      <p>
+        Nearby stations on the same river helped us predict salinity and pH at locations without
+        sensors. That advantage depended on having neighbors to learn from. It faded when we removed
+        an entire subbasin and was weakest below the large dams in the lower basin. Season and time
+        of day explained more of the variation in water temperature and dissolved oxygen, where the
+        network offered no advantage over the best alternatives.
+      </p>
+    </section>
+
+    <section>
+      <h2>Works cited</h2>
+      <ol class="sources">
+        <li>
+          Akhila Akkala, Soukaïna Filali Boubrahimi, Shah Muhammad Hamdi, Pouya Hosseinzadeh and
+          Ayman Nassar.{' '}
+          <a href="https://doi.org/10.3390/hydrology12030060">
+            Spatio-Temporal Graph Neural Networks for Streamflow Prediction in the Upper Colorado
+            Basin
+          </a>
+          . <cite>Hydrology</cite> 12(3), 60 (2025).
+        </li>
+        <li>
+          Florian Dörfler and Francesco Bullo.{' '}
+          <a href="https://doi.org/10.1109/TCSI.2012.2215780">
+            Kron Reduction of Graphs With Applications to Electrical Networks
+          </a>
+          . <cite>IEEE Transactions on Circuits and Systems I: Regular Papers</cite> 60(1), 150–163
+          (2013).
+        </li>
+        <li>
+          Arnold Kazadi, James Doss-Gollin, Antonia Sebastian and Arlei Silva.{' '}
+          <a href="https://doi.org/10.1017/eds.2024.19">
+            FloodGNN-GRU: a spatio-temporal graph neural network for flood prediction
+          </a>
+          . <cite>Environmental Data Science</cite> 3, e21 (2024).
+        </li>
+        <li>
+          Gabriel Kron. <cite>Tensor Analysis of Networks</cite>. John Wiley &amp; Sons, New York
+          (1939).
+        </li>
+        <li>
+          Muhammed Ali Sit, Bekir Zahit Demiray and İbrahim Demir.{' '}
+          <a href="https://doi.org/10.48550/arXiv.2107.07039">
+            Short-term Hourly Streamflow Prediction with Graph Convolutional GRU Networks
+          </a>
+          . arXiv preprint 2107.07039 (2021).
+        </li>
+        <li>
+          Mehdi Taghizadeh, Zanko Zandsalimi, Mohammad Amin Nabian, Majid Shafiee-Jood and Negin
+          Alemazkoor.{' '}
+          <a href="https://doi.org/10.1111/mice.13484">
+            Interpretable physics-informed graph neural networks for flood forecasting
+          </a>
+          . <cite>Computer-Aided Civil and Infrastructure Engineering</cite> 40, 2629–2649 (2025).
+        </li>
+        <li>
+          Hang Wan, Long Xiang, Yanpeng Cai, Yulei Xie and Rui Xu.{' '}
+          <a href="https://doi.org/10.1016/j.watres.2025.123561">
+            Temporal and spatial feature extraction using graph neural networks for multi-point
+            water quality prediction in river network areas
+          </a>
+          . <cite>Water Research</cite> 281, 123561 (2025).
+        </li>
+        <li>
+          D. Yamazaki, D. Ikeshima, J. Sosa, P. D. Bates, G. H. Allen and T. M. Pavelsky.{' '}
+          <a href="https://doi.org/10.1029/2019WR024873">
+            MERIT Hydro: A High-Resolution Global Hydrography Map Based on Latest Topography Dataset
+          </a>
+          . <cite>Water Resources Research</cite> 55, 5053–5073 (2019).
+        </li>
+      </ol>
+      <p>
+        The <a href="https://github.com/andrewc156/rivernets">RiverNets repository</a> includes the{' '}
+        <a href={`${source}/Analytics_day/poster.tex`}>poster source</a>,{' '}
+        <a href={`${source}/results/split_comparison.csv`}>scores behind the plots</a> and{' '}
+        <a href={`${source}/results/split_subbasin_folds.csv`}>subbasin scores</a>. The tables above
+        round the plotted scores to two decimal places.
+      </p>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .poster {
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    padding-block: var(--space-5) var(--space-7);
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+  }
+
+  .actions,
+  .back {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+  }
+
+  .actions a,
+  .back {
+    padding-block: var(--space-2);
+    font-weight: var(--fw-semibold);
+  }
+
+  .back {
+    width: fit-content;
+    gap: var(--space-2);
+    margin-block-end: var(--space-4);
+    font-size: 0.9375rem;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 1.125rem + 1.5vw, 2.125rem);
+    text-wrap: pretty;
+  }
+
+  .authors {
+    font-weight: var(--fw-semibold);
+    margin-block-end: var(--space-1);
+  }
+
+  .authors span {
+    font-weight: var(--fw-regular);
+  }
+
+  .event,
+  .scroll-hint {
+    color: var(--color-text-muted);
+    font-size: 1rem;
+  }
+
+  .lead {
+    margin-block: var(--space-5) var(--space-2);
+    font-size: var(--fs-h3);
+  }
+
+  section {
+    border-block-start: 1px solid var(--color-border);
+    margin-block-start: var(--space-6);
+    padding-block-start: var(--space-6);
+  }
+
+  h2 {
+    scroll-margin-block-start: var(--space-5);
+  }
+
+  h3 {
+    margin-block-start: var(--space-6);
+  }
+
+  ol,
+  ul {
+    padding-inline-start: 1.25em;
+  }
+
+  li + li {
+    margin-block-start: var(--space-3);
+  }
+
+  .sources {
+    font-size: 1rem;
+  }
+
+  @container (width >= 36rem) {
+    .scroll-hint {
+      display: none;
+    }
+  }
+</style>

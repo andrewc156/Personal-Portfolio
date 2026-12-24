@@ -46,6 +46,7 @@ export const workSchema = z
         data: optionalUrl,
         slides: optionalUrl,
         poster: optionalUrl,
+        posterText: optionalUrl,
         site: optionalUrl,
       })
       .strict()

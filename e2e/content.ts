@@ -2,6 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 
+export const RIVERNETS_PDF = '/posters/rivernets-analytics-day-2026.pdf';
+export const RIVERNETS_POSTER = '/research/water-quality/poster/';
+
 export function readYamlDir<T>(dir: string): { id: string; data: T }[] {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.yaml'))

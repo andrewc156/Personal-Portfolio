@@ -49,7 +49,16 @@ export function primaryDestination(
   item: WorkEntry,
 ): { href: string; kind: 'resource' | 'research' } | undefined {
   const l = item.data.links;
-  const own = l.site ?? l.preprint ?? l.pdf ?? l.doi ?? l.poster ?? l.slides ?? l.code ?? l.data;
+  const own =
+    l.site ??
+    l.preprint ??
+    l.pdf ??
+    l.doi ??
+    l.poster ??
+    l.slides ??
+    l.code ??
+    l.data ??
+    l.posterText;
   if (own) return { href: withBase(own), kind: 'resource' };
   const tag = item.data.tags[0];
   return tag ? { href: researchHref(tag), kind: 'research' } : undefined;
