@@ -1,7 +1,7 @@
 ---
 /**
  * The Colorado explorer (spec §6.4): portrait map (hillshade + live water overlay) beside a column
- * with readouts, the barcode / diagram strip, the info card and the controls. Every box has its
+ * with playback controls, readouts, the barcode / diagram strip and selection details. Every box has its
  * size before hydration so nothing shifts. Behaviour: explorer-client.ts →
  * src/lib/viz/explorer/controller.ts. Controls start disabled until the data are verified.
  */
@@ -37,7 +37,7 @@ const D = EXPLORER_DEFAULTS;
 // the explorer runs, so without JavaScript (or after a data error) the map is not a dead tab stop.
 const keys = 'Space ArrowLeft ArrowRight Home End ArrowUp ArrowDown Escape Enter PageUp PageDown';
 const hoverHint =
-  'Point at or tap the map to read a cell’s elevation and coordinates. With the map focused, press Enter for a cell cursor that the arrow keys move.';
+  'Point or tap for elevation and coordinates. With the map focused, press Enter for a cell cursor and move with the arrow keys.';
 const swatch = (theme: 'light' | 'dark', k: number) => IDENTITY[theme][k];
 // Data-derived sizes and the legend colours go in one inline <style> element (hashed into the CSP
 // by scripts/write-headers.mjs) instead of style="" attributes, so the CSP needs no 'unsafe-hashes'
@@ -91,6 +91,7 @@ const inlineCss =
         {places && <PlaceLabels places={places} geo={geo} />}
       </div>
     </div>
+    <p class="ex-caption">{meta.label}</p>
     <p class="ex-hover" data-ex-hover data-default={hoverHint}>
       {hoverHint}
     </p>
@@ -101,7 +102,7 @@ const inlineCss =
         ))}
       </span>
       The lowest lake and the {IDENTITY.light.length - 1} longest-lived finite lakes have individual
-      colours and labels at their pits.
+      colours and labels at their pits.{' '}
       <span class="ex-swatch ex-swatch--neutral" aria-hidden="true" data-sw="neutral"></span> All
       other lakes share one colour.
     </p>
@@ -127,51 +128,6 @@ const inlineCss =
         </ul>
       </div>
     </noscript>
-    <p class="ex-status" data-ex-status data-kind="loading" role="status">
-      Loading the elevation grid…
-    </p>
-
-    <dl class="ex-readouts">
-      <div class="ex-readout ex-readout--level">
-        <dt>Water level</dt>
-        <dd>
-          <span data-ro-level>–</span>
-          <span class="ex-readout__alt" data-ro-level-alt></span>
-        </dd>
-      </div>
-      <div class="ex-readout">
-        <dt>Percentile</dt>
-        <dd data-ro-pct>–</dd>
-      </div>
-      <div class="ex-readout">
-        <dt>Lakes</dt>
-        <dd data-ro-lakes>–</dd>
-      </div>
-      <div class="ex-readout">
-        <dt>Area flooded</dt>
-        <dd data-ro-area>–</dd>
-      </div>
-    </dl>
-
-    <div class="ex-strip">
-      <canvas
-        class="ex-strip__canvas"
-        data-ex-strip
-        role="img"
-        aria-label={stripLabel('barcode')}
-      ></canvas>
-    </div>
-
-    <div class="ex-card" data-ex-card>
-      <p class="ex-card__title" id="ex-card-title" data-ex-card-title>
-        No lake selected
-      </p>
-      <p class="ex-card__text" id="ex-card-text" data-ex-card-text>
-        Click a bar, or use a button in the “Longest-lived lakes” table, to see where a lake is born
-        and where it spills.
-      </p>
-    </div>
-
     <form class="ex-controls" aria-label="Explorer controls" data-ex-controls>
       <div class="ex-row">
         <button
@@ -226,6 +182,48 @@ const inlineCss =
         />
       </div>
     </form>
+
+    <dl class="ex-readouts">
+      {/* The slider output is visual only. Keep the level in this non-live list for
+          screen readers, in sync with percentile, lake count and flooded area. */}
+      <div class="visually-hidden">
+        <dt>Water level</dt>
+        <dd>
+          <span data-ro-level>–</span> <span data-ro-level-alt></span>
+        </dd>
+      </div>
+      <div class="ex-readout">
+        <dt>Percentile</dt>
+        <dd data-ro-pct>–</dd>
+      </div>
+      <div class="ex-readout">
+        <dt>Lakes</dt>
+        <dd data-ro-lakes>–</dd>
+      </div>
+      <div class="ex-readout">
+        <dt>Area flooded</dt>
+        <dd data-ro-area>–</dd>
+      </div>
+    </dl>
+
+    <div class="ex-strip">
+      <canvas
+        class="ex-strip__canvas"
+        data-ex-strip
+        role="img"
+        aria-label={stripLabel('barcode')}
+      ></canvas>
+    </div>
+
+    <div class="ex-card" data-ex-card>
+      <p class="ex-card__title" id="ex-card-title" data-ex-card-title>
+        No lake selected
+      </p>
+      <p class="ex-card__text" id="ex-card-text" data-ex-card-text>
+        Click a bar, or use a button in the “Longest-lived lakes” table, to see where a lake is born
+        and where it spills.
+      </p>
+    </div>
 
     <div class="ex-options" role="group" aria-label="Display options">
       <div class="ex-slider">
@@ -360,6 +358,9 @@ const inlineCss =
         </div>
       )}
     </div>
+    <p class="ex-status" data-ex-status data-kind="loading" role="status">
+      Loading the elevation grid…
+    </p>
   </div>
 
   <p id="ex-keys" class="visually-hidden">
@@ -383,11 +384,12 @@ const inlineCss =
     display: grid;
     gap: var(--space-5);
     align-items: start;
+    margin-bottom: var(--space-6);
   }
 
   @media (min-width: 56rem) {
     .explorer {
-      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-6);
     }
   }
@@ -395,6 +397,11 @@ const inlineCss =
   .explorer__map-col,
   .explorer__side {
     min-width: 0;
+  }
+
+  .explorer__side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   @media (width < 56rem) {
@@ -412,6 +419,11 @@ const inlineCss =
 
     .ex-controls {
       grid-row: 2;
+      margin-top: var(--space-3);
+    }
+
+    .explorer .ex-readouts {
+      grid-row: 3;
     }
 
     #ex-level {
@@ -419,16 +431,19 @@ const inlineCss =
       min-height: 2.75rem;
     }
 
-    /* Leave room for two rows of playback controls and the range on short phones.
-       Only constrain the width so the map keeps its measured aspect. */
+    /* Size the portrait map for the first screen, keeping room for the play controls.
+       On short phones the map and the full range still fit together after a scroll. */
     .ex-stage {
-      width: min(100%, max(15rem, (100svh - 12rem) * var(--ex-aspect)));
+      width: min(100%, max(15rem, (100svh - 20rem) * var(--ex-aspect)));
       justify-self: center;
     }
 
-    .explorer .ex-status,
     .ex-noscript {
       margin-top: var(--space-5);
+    }
+
+    .explorer .ex-legend {
+      margin-bottom: var(--space-4);
     }
   }
 
@@ -484,6 +499,12 @@ const inlineCss =
     touch-action: manipulation;
   }
 
+  .ex-caption {
+    margin: var(--space-3) 0 0;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+  }
+
   .ex-hover {
     margin: var(--space-2) 0 0;
     min-height: 4.2em;
@@ -532,6 +553,7 @@ const inlineCss =
 
   .ex-swatches {
     display: inline-flex;
+    max-inline-size: calc(100% - var(--space-1));
     gap: 2px;
     margin-right: var(--space-1);
     vertical-align: -0.1em;
@@ -557,7 +579,7 @@ const inlineCss =
   }
 
   .ex-status {
-    margin: 0 0 var(--space-3);
+    margin: var(--space-4) 0 0;
     min-height: 2.8em;
     font-size: var(--fs-xsmall);
     line-height: 1.4;
@@ -566,6 +588,8 @@ const inlineCss =
   }
 
   .ex-status[data-kind='error'] {
+    order: -1;
+    margin: 0 0 var(--space-4);
     color: var(--color-text);
     border-left: 3px solid var(--color-text);
     padding-left: var(--space-2);
@@ -573,17 +597,15 @@ const inlineCss =
 
   .ex-readouts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-4);
-    margin: 0 0 var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    margin: var(--space-3) 0 var(--space-4);
+    border-block: 1px solid var(--color-border);
   }
 
   .ex-readout {
     min-width: 0;
-  }
-
-  .ex-readout--level {
-    grid-column: 1 / -1;
   }
 
   .ex-readout dt {
@@ -596,12 +618,6 @@ const inlineCss =
     font-family: var(--font-mono);
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
-  }
-
-  .ex-readout__alt {
-    margin-left: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--fs-small);
   }
 
   .ex-strip {
@@ -626,11 +642,14 @@ const inlineCss =
 
   .ex-card {
     margin-top: var(--space-3);
-    padding: var(--space-3);
-    min-height: 8.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .explorer[data-selected]:not([data-selected='']) .ex-card {
+    border-left-color: var(--color-accent);
+    color: var(--color-text);
   }
 
   .ex-card__title {
@@ -651,8 +670,13 @@ const inlineCss =
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
-    margin-top: var(--space-4);
     font-size: var(--fs-small);
+  }
+
+  .ex-options {
+    padding-block-start: var(--space-4);
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
   }
 
   .ex-row {
@@ -664,6 +688,19 @@ const inlineCss =
 
   .ex-play {
     min-width: 5rem;
+    font-weight: var(--fw-semibold);
+  }
+
+  .ex-play[aria-pressed] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    border-color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ex-play[aria-pressed]:hover {
+      background: var(--color-accent-hover);
+    }
   }
 
   .ex-inline {
@@ -678,7 +715,20 @@ const inlineCss =
     container-type: inline-size;
   }
 
+  @container (width < 27rem) {
+    .ex-inline,
+    .ex-inline select {
+      flex-grow: 1;
+    }
+  }
+
   @container (width < 10rem) {
+    .ex-inline,
+    .ex-inline select {
+      min-width: 0;
+      max-width: 100%;
+    }
+
     .ex-inline select {
       appearance: auto;
       background-image: none;
@@ -700,6 +750,10 @@ const inlineCss =
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
     text-align: right;
+  }
+
+  .ex-controls .ex-slider output {
+    color: var(--color-text);
   }
 
   .ex-slider input[type='range'] {

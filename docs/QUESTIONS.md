@@ -14,10 +14,13 @@
 
 The supplied CV resolves the profile, education, research, presentation and project fields recorded in C1. Andrew requested that the site omit the phone number, references and downloadable CV. The PDF annotation supplies the OwlPath URL.
 
-## Copy and hero choices
+## Portfolio redesign
+- [ ] Review the shorter RiverNets introduction and contact invitation in [copy.yaml](../src/data/copy.yaml). The revised wording uses the same facts.
+
+## Earlier copy and hero choices
 - [x] Keep the tagline “Mathematics, statistics, and water.”
 - [x] Use the hero question “How do we measure the structure hidden in water data?”
-- [x] Approve the current mission, About bio, open-science sentence and contact lead-in in `src/data/copy.yaml`, including the contact invitation.
+- [x] Approve the pre-redesign mission, About bio, open-science sentence and contact lead-in in `src/data/copy.yaml`, including the contact invitation.
 - [x] Keep the complete hero caption, including the barcode sentence.
 - [x] Soften the hero relief in the light theme.
 - [x] Approve the F19a [before and after table](builds/F19a/attempt-1.md).

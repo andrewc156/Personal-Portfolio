@@ -1,8 +1,5 @@
 ---
-/**
- * Small static terrain illustration (inline SVG, no script): layered ridges with
- * water pooled in the low ground. Decorative unless `label` is given.
- */
+/** Shared static landscape for the 404 and the generated terrain's no-script fallback. */
 interface Props {
   label?: string;
   class?: string;
@@ -19,21 +16,36 @@ const { label, class: className } = Astro.props;
   aria-hidden={label ? undefined : 'true'}
   focusable="false"
 >
-  <rect width="480" height="240" fill="var(--color-surface-sunken)"></rect>
+  <rect width="480" height="240" fill="var(--color-surface-sunken)" />
+  <circle cx="310" cy="98" r="39" fill="var(--color-sun)" />
+  <g stroke="var(--color-sun)" fill="none" opacity="0.5">
+    <circle cx="310" cy="98" r="47" />
+    <circle cx="310" cy="98" r="58" opacity="0.6" />
+  </g>
   <path
-    d="M0 120 L40 92 L78 110 L120 64 L158 98 L196 80 L240 118 L282 70 L326 96 L364 58 L410 100 L450 84 L480 104 V240 H0 Z"
+    d="M0 137Q75 64 112 66C169 69 177 123 214 118S246 87 300 120S400 56 480 42V240H0Z"
     fill="var(--color-land-1)"
-  ></path>
+  />
   <path
-    d="M0 158 L36 138 L70 150 L112 118 L150 146 L190 130 L226 160 L262 128 L304 150 L344 120 L388 152 L430 136 L480 150 V240 H0 Z"
+    d="M0 74C88 90 96 157 183 128S286 168 355 125S434 81 480 93V240H0Z"
     fill="var(--color-land-2)"
-  ></path>
-  <rect x="0" y="184" width="480" height="56" fill="var(--color-water)"></rect>
-  <path d="M0 184 H480" stroke="var(--color-water-deep)" stroke-width="1.5" opacity="0.6"></path>
+  />
+  <path d="M0 144H480V240H0Z" fill="var(--color-water)" />
+  <g stroke="var(--color-moon)" stroke-linecap="round" stroke-width="2">
+    <path d="M298 150h25m-38 7h26m-6 9h31m-58 12h42m-19 14h31m-69 17h56" />
+  </g>
   <path
-    d="M0 172 L34 166 L62 194 L96 200 L128 160 L164 176 L196 206 L232 198 L262 168 L300 150 L336 190 L372 208 L404 182 L444 162 L480 174 V240 H0 Z"
+    d="M0 115Q51 102 114 148C148 175 205 177 247 193S336 222 368 240H0Z M480 98Q455 98 410 129T326 150Q427 163 480 213Z"
     fill="var(--color-land-3)"
-  ></path>
+  />
+  <g fill="none" stroke="var(--color-land-1)" opacity="0.65">
+    {Array.from({ length: 8 }, (_, i) => (
+      <path
+        transform={`translate(0 ${i * 10})`}
+        d="M0 125Q51 112 114 158C148 185 205 187 247 203S336 232 368 250"
+      />
+    ))}
+  </g>
 </svg>
 
 <style>

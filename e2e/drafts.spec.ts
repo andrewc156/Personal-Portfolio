@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execFile } from 'node:child_process';
-import { cp, mkdir, readFile, rm } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -15,7 +15,7 @@ test('development shows badged drafts and production excludes them on every work
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  // Stage real pages with a two-item collection so both items qualify for Home's latest five.
+  // Stage two featured items so both qualify for every listing, including the home page.
   // Placing it under the test output directory lets Node resolve the installed dependencies.
   const root = testInfo.outputPath('site');
   const work = 'src/content/work';
@@ -28,12 +28,18 @@ test('development shows badged drafts and production excludes them on every work
       });
     }
     // Vite serves the self-hosted fonts from disk in dev. Keep them inside the staged root.
-    await cp('node_modules/@fontsource', join(root, 'node_modules/@fontsource'), {
-      recursive: true,
-    });
+    for (const scope of ['@fontsource', '@fontsource-variable']) {
+      await cp(join('node_modules', scope), join(root, 'node_modules', scope), { recursive: true });
+    }
     await mkdir(join(root, work));
     await cp(join(work, published + '.yaml'), join(root, work, published + '.yaml'));
     await cp(join('e2e/fixtures', draft + '.yaml'), join(root, work, draft + '.yaml'));
+    for (const [order, id] of [published, draft].entries()) {
+      await appendFile(
+        join(root, work, id + '.yaml'),
+        `\nfeatured: {order: ${order}, summary: Test summary}\n`,
+      );
+    }
 
     // A separate process gives the build its normal production environment.
     await promisify(execFile)(

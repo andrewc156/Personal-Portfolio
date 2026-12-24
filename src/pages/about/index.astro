@@ -5,6 +5,7 @@ import ContactLinks from '../../components/content/ContactLinks.astro';
 import { contactLinks } from '../../components/content/contact';
 import { getCopy } from '../../components/content/work';
 import { displayName } from '../../components/site/profile';
+import { withBase } from '../../lib/url';
 
 const bio = await getCopy('about_bio');
 const links = contactLinks();
@@ -14,10 +15,15 @@ const links = contactLinks();
   <article class="container about">
     <h1>About</h1>
     {bio.text && (
-      <p class="about__bio" data-confirmed={String(bio.confirmed)}>
-        {bio.text}
-      </p>
+      <div class="about__bio" data-confirmed={String(bio.confirmed)}>
+        {bio.text.split('\n\n').map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
     )}
+    <a class="about__cv" href={withBase('/cv/')}>
+      Curriculum vitae <span aria-hidden="true">→</span>
+    </a>
     {links.length > 0 && (
       <section class="about__contact" aria-labelledby="about-contact">
         <h2 id="about-contact">Contact</h2>
@@ -29,18 +35,21 @@ const links = contactLinks();
 
 <style>
   .about {
-    padding-block: var(--space-7) var(--space-8);
+    padding-block: var(--space-6) var(--space-8);
   }
 
   .about__bio {
-    font-size: 1.1875rem;
+    font-size: clamp(var(--fs-body), 1rem + 0.25vw, var(--fs-h3));
+    text-wrap: pretty;
+  }
+
+  .about__cv {
+    font-weight: var(--fw-semibold);
   }
 
   .about__contact {
     margin-top: var(--space-6);
-  }
-
-  .about__contact h2 {
-    font-size: var(--fs-h3);
+    border-block-start: 1px solid var(--color-border);
+    padding-block-start: var(--space-5);
   }
 </style>

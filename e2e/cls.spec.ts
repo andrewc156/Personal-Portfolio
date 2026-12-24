@@ -5,12 +5,12 @@ import { test, expect, type Browser } from '@playwright/test';
  *
  * Every woff2 request (preloads included) is held for FONT_DELAY ms, so the page
  * first paints in the platform fallback (the size-matched 'IBM Plex Sans Fallback'
- * faces in src/styles/fonts.css) and IBM Plex swaps in afterwards. Layout-shift
+ * faces in src/styles/fonts.css and the system serif) before the webfonts swap in. Layout-shift
  * entries are collected from the start with a PerformanceObserver and summed
  * once the fonts have loaded and the page is idle. Lighthouse-like mobile viewport.
  */
 
-const PAGES = ['/', '/garden/', '/cv/', '/rising-water/'];
+const PAGES = ['/', '/garden/', '/cv/', '/rising-water/', '/rising-water/terrain/'];
 const FONT_DELAY = 1500;
 const VIEWPORT = { width: 412, height: 823 };
 
@@ -111,7 +111,7 @@ test.describe('font swap layout stability (mobile, fonts delayed)', () => {
   test.describe.configure({ timeout: 60_000 });
 
   for (const path of PAGES) {
-    test(`${path}: CLS < 0.05 when IBM Plex arrives after first paint`, async ({ browser }) => {
+    test(`${path}: CLS < 0.05 when the webfonts arrive after first paint`, async ({ browser }) => {
       const { probe, release } = await measure(browser, path);
       // The test only means something if the page painted before the fonts arrived.
       expect(
@@ -128,7 +128,7 @@ test.describe('font swap layout stability (mobile, fonts delayed)', () => {
 });
 
 test.describe('mobile nav row is font-independent and fully reachable', () => {
-  const LABELS = ['Research', 'Garden', 'Rising water', 'CV'];
+  const LABELS = ['Research', 'Work', 'Rising water', 'CV'];
   // Focus ring: 2px outline at 2px offset (global.css :focus-visible).
   const RING = 4;
 

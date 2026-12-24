@@ -113,9 +113,7 @@ function init(): void {
   }
 
   showCaption(settings);
-  const keys = root.querySelector<HTMLElement>('#hero-keys')!;
-  keys.hidden = false;
-  root.setAttribute('aria-describedby', keys.id);
+  root.setAttribute('aria-describedby', 'hero-keys');
   root.setAttribute(
     'aria-keyshortcuts',
     'Space ArrowLeft ArrowRight ArrowUp ArrowDown Home End Escape N',

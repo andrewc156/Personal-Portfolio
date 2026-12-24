@@ -1,6 +1,22 @@
 # Handoff
 
-**Last updated** 2026-12-11 23:49 EST by Codex (Control)
+**Last updated** 2026-12-23 21:00 EST by Codex (Control)
+
+## F31 Portfolio redesign
+
+| Feature | State | Last verdict | Commit |
+| --- | --- | --- | --- |
+| GitHub-inspired portfolio | Checked | [PASS on attempt 2](checks/F31/attempt-2.md) | [F31 history](https://github.com/andrewc156/Personal-Portfolio/commits/main/docs/checks/F31/attempt-2.md) |
+
+Andrew asked for a simpler site inspired by his [GitHub profile](https://github.com/andrewc156). The homepage introduces RiverNets, links to three projects and keeps the full archive at `/garden/`. The Colorado explorer and generated terrain share a navigation bar. Shared seeds and old mode links open `/rising-water/terrain/` with JavaScript. Existing home section links still work.
+
+**Current task** Control accepted the integrated design and [original artwork](builds/F31/illustration.md). The [first review](checks/F31/attempt-1.md) found an offscreen focus problem in WebKit and five failing browser checks. The [shell builder](builds/F31a/attempt-2.md) kept the gear in view after the drawer closed. The [content builder](builds/F31b/attempt-2.md) corrected the disclosure check and clarified that RiverNets predicts water quality at sites without sensors. The [visualization builder](builds/F31c/attempt-2.md) updated the map measurements and focus tests.
+
+**Verification** The second review passed 932 unit tests, 622 pipeline tests and 326 browser cases. Both local Worker checks passed. All 33 mobile Lighthouse runs met the budgets, with zero layout shift. The checker inspected 66 full-page screenshots, 12 printed CV pages and 528 additional layouts across Chromium, WebKit and Firefox. All 600 Colorado reference bars matched.
+
+**Uncommitted work** No outstanding F31 source changes after this commit. Earlier local agent instructions and historical check artifacts are separate. **Open items** The [copy note](QUESTIONS.md) records the wording change. Physical device checks remain separate under #8 and #12.
+
+**Next actions** Confirm GitHub CI, check the production sitemap for the new terrain page and run `npm run check:prod`. The previous public build passed 190 assertions on nine sitemap entries. **WIP branch** `main` from `abf23a5`.
 
 ## December issue fixes
 

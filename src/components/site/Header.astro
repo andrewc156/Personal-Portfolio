@@ -19,9 +19,15 @@ function current(href: string) {
 ---
 
 <header class="site-header">
-  <div class="container site-header__inner">
-    <a class="wordmark" href={home} aria-current={path === home ? 'page' : undefined}>
-      {displayName}
+  <div class:list={['container', 'site-header__inner', { 'has-settings': hasSettings }]}>
+    <a
+      class="wordmark"
+      href={home}
+      aria-label={displayName}
+      aria-current={path === home ? 'page' : undefined}
+    >
+      <img src={withBase('/favicon.svg')} alt="" width="44" height="40" />
+      {path !== home && <span>{displayName}</span>}
     </a>
     <nav class="site-nav" aria-label="Main">
       <ul>
@@ -89,7 +95,6 @@ function current(href: string) {
 <style>
   .site-header {
     container-type: inline-size;
-    border-bottom: 1px solid var(--color-border);
     background: var(--color-bg);
   }
 
@@ -104,64 +109,78 @@ function current(href: string) {
 
   .site-header__inner {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: 'mark nav tools';
     align-items: center;
-    column-gap: var(--space-5);
+    column-gap: clamp(var(--space-2), 2.5vw, var(--space-5));
     min-height: var(--header-h);
   }
 
   .wordmark {
     grid-area: mark;
-    font-weight: var(--fw-semibold);
-    font-size: 1.0625rem;
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    font-weight: var(--fw-medium);
+    letter-spacing: -0.025em;
     color: var(--color-text);
     text-decoration: none;
-    overflow-wrap: anywhere;
-    padding-block: var(--space-2);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .wordmark:hover {
-      color: var(--color-accent);
-    }
+  .wordmark img {
+    width: clamp(2rem, 5vw, 2.5rem);
+    height: auto;
   }
 
   .site-nav {
     grid-area: nav;
     justify-self: end;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .site-nav ul {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: clamp(var(--space-2), 3.3vw, var(--space-6));
     margin: 0;
-    padding: 0;
     list-style: none;
     max-width: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* Keep the focus outline visible even in a constrained row. */
+    padding: var(--space-1);
+    scroll-padding-inline: var(--space-1);
   }
 
   .site-nav a {
-    display: inline-block;
-    padding-block: var(--space-2);
-    font-size: var(--fs-small);
-    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: clamp(var(--fs-small), 2.2vw, 1rem);
+    color: var(--color-text);
     text-decoration: none;
+    text-underline-offset: 0.35em;
     white-space: nowrap;
   }
 
   .site-nav a[aria-current] {
     color: var(--color-accent);
     text-decoration: underline;
-    text-underline-offset: 0.3em;
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .wordmark:hover,
     .site-nav a:hover {
       color: var(--color-accent);
+    }
+
+    .site-nav a:hover {
       text-decoration: underline;
-      text-underline-offset: 0.3em;
     }
   }
 
@@ -170,74 +189,74 @@ function current(href: string) {
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    margin-inline-end: calc(-1 * var(--space-2));
+    margin-inline-end: calc(-1 * var(--space-3));
   }
 
-  /* Mobile and tablet: nav moves to its own single row. The row never wraps, so
-     its height doesn't depend on which font has loaded (no shift when Plex swaps
-     in over a wider fallback). If the links don't fit they scroll sideways: a
-     focused link is scrolled fully into view, touch and trackpads swipe, and soft
-     edge shadows show there is more. */
-  @media (max-width: 52rem) {
+  .site-header__tools::before {
+    content: '';
+    height: 1.25rem;
+    margin-inline-end: var(--space-2);
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  @container (width < 46rem) {
+    .wordmark span {
+      display: none;
+    }
+  }
+
+  @container (width < 30rem) {
+    .site-header__tools::before {
+      display: none;
+    }
+
+    .site-header__inner {
+      column-gap: var(--space-2);
+    }
+
+    .site-nav {
+      justify-self: center;
+    }
+
+    .site-nav ul {
+      gap: clamp(var(--space-2), 4vw, var(--space-4));
+    }
+  }
+
+  @container (20rem <= width < 23rem) {
+    .site-nav a {
+      font-size: var(--fs-xsmall);
+    }
+
+    .site-nav ul {
+      gap: var(--space-2);
+    }
+  }
+
+  /* The extra settings control and enlarged type need a full row for navigation. */
+  @container (width < 26rem) {
+    .has-settings {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'mark tools' 'nav nav';
+      padding-block-start: var(--space-2);
+    }
+  }
+
+  @container (width < 20rem) {
     .site-header__inner {
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas:
-        'mark tools'
-        'nav nav';
-      padding-block: var(--space-2);
+      grid-template-areas: 'mark tools' 'nav nav';
+      padding-block-start: var(--space-2);
     }
 
     .site-nav {
       justify-self: stretch;
-      min-width: 0;
-      border-top: 1px solid var(--color-border);
-      margin-inline: calc(-1 * var(--gutter));
     }
 
     .site-nav ul {
-      flex-wrap: nowrap;
-      gap: var(--space-4);
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-      /* Room for the 2px focus ring (offset 2px) inside the scroll box. */
-      padding: var(--space-1) var(--gutter);
-      /* A focused link is revealed this far from either edge: clear of the edge
-         shadows, focus ring included (see the script above). */
-      scroll-padding-inline: var(--gutter);
-      background:
-        linear-gradient(to right, var(--color-bg) 40%, transparent) left / 1.5rem 100% no-repeat
-          local,
-        linear-gradient(to left, var(--color-bg) 40%, transparent) right / 1.5rem 100% no-repeat
-          local,
-        radial-gradient(farthest-side at 0 50%, var(--color-control), transparent) left / 0.625rem
-          100% no-repeat scroll,
-        radial-gradient(farthest-side at 100% 50%, var(--color-control), transparent) right /
-          0.625rem 100% no-repeat scroll;
-    }
-
-    .site-nav ul::-webkit-scrollbar {
-      display: none;
-    }
-
-    .site-nav li {
-      flex: none;
-    }
-
-    .site-nav a {
-      padding-block: var(--space-1);
-    }
-  }
-
-  /* Container units follow text enlargement even when the viewport has not changed. */
-  @container (width < 13rem) {
-    .site-header__inner {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'mark' 'nav' 'tools';
-    }
-
-    .site-header__tools {
-      justify-self: start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      row-gap: 0;
     }
   }
 </style>

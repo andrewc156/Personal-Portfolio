@@ -182,11 +182,11 @@ export class HeroController {
   private announceSelection = false;
   private theme: ThemeName = 'light';
   private colors = {
-    text: '#1c1b19',
-    muted: '#5c574f',
-    bg: '#f7f4ee',
-    border: '#d9d2c5',
-    accent: '#0b4f7a',
+    text: '#142d3b',
+    muted: '#506570',
+    bg: '#fcfdfd',
+    border: '#71858c',
+    accent: '#006c71',
   };
   private mapCtx: CanvasRenderingContext2D;
   private stripCtx: CanvasRenderingContext2D;

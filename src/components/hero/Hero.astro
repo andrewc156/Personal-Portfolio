@@ -1,215 +1,132 @@
 ---
-import { contactLinks } from '../content/contact';
 import TerrainArt from '../site/TerrainArt.astro';
-import { displayName, profile } from '../site/profile';
 import { withBase } from '../../lib/url';
-const contacts = contactLinks();
-const socialLinks = ['Email', 'LinkedIn', 'GitHub']
-  .map((label) => contacts.find((contact) => contact.label === label))
-  .filter((contact) => contact !== undefined);
 ---
 
-<section class="hero" aria-labelledby="hero-title">
-  <div class="container hero__inner">
-    <div class="hero__text">
-      <h1 id="hero-title">{displayName}</h1>
-      <p class="hero__affiliation">
-        I’m an undergraduate in mathematics and data science at {profile.affiliation}.
-      </p>
-      {profile.hero_question.text && <p class="hero__question">{profile.hero_question.text}</p>}
-      {profile.keywords.length > 0 && (
-        <ul class="hero__keywords" aria-label="Keywords">
-          {profile.keywords.map((k) => (
-            <li>{k}</li>
-          ))}
-        </ul>
-      )}
-      {socialLinks.length > 0 && (
-        <ul class="hero__contacts" role="list" aria-label="Contact links">
-          {socialLinks.map(({ label, href }) => (
-            <li>
-              <a class="icon-btn" href={href} aria-label={label} title={label}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  {label === 'Email' && (
-                    <g
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.75"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <rect x="2.75" y="5" width="18.5" height="14" rx="2" />
-                      <path d="m3.5 6 8.5 7 8.5-7" />
-                    </g>
-                  )}
-                  {label === 'LinkedIn' && (
-                    <path
-                      fill="currentColor"
-                      d="M19.75 2h-15.5A2.25 2.25 0 0 0 2 4.25v15.5A2.25 2.25 0 0 0 4.25 22h15.5A2.25 2.25 0 0 0 22 19.75V4.25A2.25 2.25 0 0 0 19.75 2ZM8.1 18.75H5.25V9.6H8.1v9.15ZM6.68 8.36a1.65 1.65 0 1 1 0-3.3 1.65 1.65 0 0 1 0 3.3Zm12.07 10.39H15.9V14.3c0-1.06-.02-2.43-1.48-2.43-1.49 0-1.72 1.16-1.72 2.35v4.53H9.85V9.6h2.74v1.25h.04a3 3 0 0 1 2.7-1.48c2.9 0 3.42 1.9 3.42 4.37v5.01Z"
-                    />
-                  )}
-                  {label === 'GitHub' && (
-                    <path
-                      fill="currentColor"
-                      d="M12 .75a11.25 11.25 0 0 0-3.56 21.93c.56.1.77-.24.77-.54l-.02-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.09-1.15 3.09-1.15.61 1.55.23 2.7.12 2.98a4.35 4.35 0 0 1 1.15 3.02c0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.09l-.01 3.09c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"
-                    />
-                  )}
-                </svg>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+<figure class="hero__figure" aria-labelledby="hero-title">
+  <div
+    class="hero__art"
+    data-hero
+    data-state="paused"
+    data-running="false"
+    role="group"
+    aria-label="Rising water"
+  >
+    <div class="hero__map">
+      <TerrainArt class="hero__fallback" label="Still illustration of hills and water." />
+      <canvas
+        class="hero__canvas"
+        data-hero-map
+        aria-hidden="true"
+        role="img"
+        aria-label="Map of a random landscape. Water rises over it; lakes appear in valleys and merge as the water spills over passes."
+      ></canvas>
     </div>
-    <figure class="hero__figure">
-      <div
-        class="hero__art"
-        data-hero
-        data-state="paused"
-        data-running="false"
-        role="group"
-        aria-label="Rising water"
+    <div class="hero__strip" data-hero-strip-box>
+      <canvas
+        class="hero__strip-canvas"
+        data-hero-strip
+        aria-hidden="true"
+        role="img"
+        aria-label="Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake's bar never ends."
+      ></canvas>
+    </div>
+    <div class="hero__bar">
+      <button type="button" class="btn hero__btn" data-hero-play disabled>
+        Play
+      </button>
+      <button type="button" class="btn hero__btn" data-hero-new disabled>
+        New terrain
+      </button>
+      <button
+        type="button"
+        class="btn hero__btn"
+        aria-label="Animation settings"
+        aria-controls="settings-panel"
+        aria-expanded="false"
+        disabled
       >
-        <div class="hero__map">
-          <TerrainArt class="hero__fallback" label="Still illustration of hills and water." />
-          <canvas
-            class="hero__canvas"
-            data-hero-map
-            aria-hidden="true"
-            role="img"
-            aria-label="Map of a random landscape. Water rises over it; lakes appear in valleys and merge as the water spills over passes."
-          ></canvas>
-        </div>
-        <div class="hero__strip" data-hero-strip-box>
-          <canvas
-            class="hero__strip-canvas"
-            data-hero-strip
-            aria-hidden="true"
-            role="img"
-            aria-label="Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake's bar never ends."
-          ></canvas>
-        </div>
-        <div class="hero__bar">
-          <button type="button" class="btn hero__btn" data-hero-play disabled>
-            Play
-          </button>
-          <button type="button" class="btn hero__btn" data-hero-new disabled>
-            New terrain
-          </button>
-          <button
-            type="button"
-            class="btn hero__btn"
-            aria-label="Animation settings"
-            aria-controls="settings-panel"
-            aria-expanded="false"
-            disabled
-          >
-            Settings
-          </button>
-          <p class="hero__readout" data-hero-readout>
-            A still picture. The animation needs JavaScript.
-          </p>
-        </div>
-        <p id="hero-keys" class="visually-hidden" hidden>
-          When the animation has focus, Space plays or pauses. The Left and Right arrows lower and
-          raise the water, and Home and End jump to the bottom and the top. Up and Down pick a bar,
-          Escape clears it, and N makes new terrain.
-        </p>
-        <p class="visually-hidden" aria-live="polite" data-hero-summary></p>
-      </div>
-      <figcaption class="hero__caption">
-        <span data-hero-caption>
-          Water rises over a random landscape. Lakes form in the valleys, and when two meet, the
-          older one carries on. The barcode gives each lake a bar from the level where it forms to
-          the level where it merges.
-        </span>{' '}
-        <a href={withBase('/rising-water/')}>See it on the Colorado River Basin →</a>
-      </figcaption>
-    </figure>
+        Settings
+      </button>
+      <p class="hero__readout" data-hero-readout>
+        A still picture. The animation needs JavaScript.
+      </p>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-hero-summary></p>
   </div>
-</section>
+  <figcaption class="hero__caption">
+    <h2>How it works</h2>
+    <p data-hero-caption>
+      Water rises over a random landscape. Lakes form in the valleys, and when two meet, the older
+      one carries on. The barcode gives each lake a bar from the level where it forms to the level
+      where it merges.
+    </p>
+    <a href={withBase('/rising-water/')}>Explore the Colorado River Basin&nbsp;→</a>
+    <div id="hero-keys" class="hero__keys">
+      <h2>Keyboard controls</h2>
+      <p>Focus the map, then use these keys.</p>
+      <dl>
+        <div>
+          <dt>
+            <kbd>Space</kbd>
+          </dt>
+          <dd>Play or pause</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd aria-hidden="true">← →</kbd>
+            <span class="visually-hidden">Left and right arrows</span>
+          </dt>
+          <dd>Lower or raise water</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd aria-hidden="true">↑ ↓</kbd>
+            <span class="visually-hidden">Up and down arrows</span>
+          </dt>
+          <dd>Select a bar</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>Home / End</kbd>
+          </dt>
+          <dd>Bottom or top</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>Esc</kbd>
+          </dt>
+          <dd>Clear selection</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>N</kbd>
+          </dt>
+          <dd>New terrain</dd>
+        </div>
+      </dl>
+    </div>
+  </figcaption>
+</figure>
 
 <script>
-  import '../hero/hero-client';
+  import './hero-client';
 </script>
 
 <style>
-  .hero {
-    padding-block: var(--space-5) var(--space-6);
-  }
-
-  .hero__inner {
+  .hero__figure {
     display: grid;
     gap: var(--space-5);
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    margin: 0;
   }
 
-  @media (min-width: 52rem) {
-    .hero {
-      padding-block: var(--space-7) var(--space-6);
-    }
-
-    .hero__inner {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  @media (width >= 54rem) {
+    .hero__figure {
+      grid-template-columns: minmax(0, 1fr) 16rem;
       gap: var(--space-6);
     }
-
-    /* Align the name with the map and barcode. */
-    .hero__text {
-      padding-bottom: var(--space-4);
-    }
-  }
-
-  .hero__text h1 {
-    margin-bottom: var(--space-2);
-  }
-
-  .hero__affiliation {
-    text-wrap: balance;
-  }
-
-  .hero__question {
-    font-size: 1.25rem;
-    line-height: 1.45;
-    color: var(--color-text-muted);
-    max-width: 34ch;
-  }
-
-  .hero__keywords {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: 0;
-    margin: var(--space-4) 0 0;
-    list-style: none;
-  }
-
-  .hero__keywords li {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xsmall);
-    padding: 0.125rem var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    color: var(--color-text-muted);
-  }
-
-  .hero__contacts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    margin: var(--space-3) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .hero__contacts a {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  .hero__figure {
-    margin: 0;
-    min-width: 0;
   }
 
   .hero__art {
@@ -257,6 +174,8 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   }
 
   :global(:root:not(.js)) :is(.hero__strip, .hero__btn),
+  :global(:root:not(.js)) .hero__keys,
+  [data-hero-unavailable] + .hero__caption .hero__keys,
   [data-hero-unavailable] :is(.hero__strip, .hero__btn, .hero__canvas),
   .hero__strip[hidden] {
     display: none;
@@ -264,6 +183,11 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
 
   .hero__strip-canvas {
     touch-action: manipulation;
+  }
+
+  /* Reserve the guide's space while the canvas loads. */
+  .hero__art:not([data-hero-ready]) + .hero__caption .hero__keys {
+    visibility: hidden;
   }
 
   .hero__bar {
@@ -278,8 +202,22 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
 
   .hero__btn {
     flex: none;
+    padding-inline: var(--space-2);
     min-width: 4.5rem;
     min-height: 2.75rem;
+  }
+
+  .hero__btn[data-hero-play] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: var(--fw-semibold);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hero__btn[data-hero-play]:hover {
+      background: var(--color-accent-hover);
+    }
   }
 
   /* Own full-width line under the buttons, wrapping, with room for two lines reserved
@@ -314,13 +252,53 @@ const socialLinks = ['Email', 'LinkedIn', 'GitHub']
   }
 
   .hero__caption {
-    margin-top: var(--space-3);
-    font-size: var(--fs-small);
+    container: guide / inline-size;
     color: var(--color-text-muted);
-    max-width: var(--measure);
+    font-size: 1rem;
   }
 
-  .hero__caption a {
-    display: inline-block;
+  .hero__caption h2 {
+    color: var(--color-text);
+    margin-bottom: var(--space-2);
+    font-size: 1.375rem;
+  }
+
+  .hero__caption p {
+    margin-bottom: var(--space-3);
+  }
+
+  .hero__keys {
+    border-block-start: 1px solid var(--color-border);
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    font-size: var(--fs-small);
+  }
+
+  .hero__keys dl {
+    margin: 0;
+    max-width: 20rem;
+  }
+
+  .hero__keys dl div {
+    display: grid;
+    grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: baseline;
+    padding-block: var(--space-1);
+  }
+
+  .hero__keys dt {
+    color: var(--color-text);
+  }
+
+  .hero__keys dd {
+    margin: 0;
+  }
+
+  @container guide (width < 14rem) {
+    .hero__keys dl div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
   }
 </style>

@@ -3,7 +3,7 @@ import { AREAS } from './content';
 
 test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
 
-test('Research keeps the seeded homepage and Mission links directly to RiverNets', async ({
+test('without JavaScript, legacy seeds stay on home and the introduction links to RiverNets', async ({
   page,
 }) => {
   await page.goto('/?seed=1234');

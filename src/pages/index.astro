@@ -1,11 +1,7 @@
 ---
-/**
- * Home (spec §4.3). Composes the section components in order with their anchors.
- * The editorial rhythm below applies only to the home sections after the hero.
- */
+import { Image } from 'astro:assets';
+import river from '../assets/river.webp';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/hero/Hero.astro';
-import HeroSettings from '../components/hero/HeroSettings.astro';
 import Mission from '../components/home/Mission.astro';
 import RecentWork from '../components/home/RecentWork.astro';
 import ResearchGrid from '../components/home/ResearchGrid.astro';
@@ -14,63 +10,134 @@ import Teaching from '../components/home/Teaching.astro';
 import Contact from '../components/home/Contact.astro';
 import { SECTION_IDS } from '../components/site/nav';
 import { displayName } from '../components/site/profile';
+import { withBase } from '../lib/url';
 
-// Page-specific meta description (≤ 160 chars) built from spec §3 facts.
 const description = `${displayName} studies mathematics and data science at Kennesaw State University. Research: water quality, topological data analysis and number theory.`;
 ---
 
 <BaseLayout description={description}>
-  <Hero />
-  <div class="home-editorial">
-    <Mission id={SECTION_IDS.mission} />
-    <RecentWork id={SECTION_IDS.work} />
-    <ResearchGrid id={SECTION_IDS.research} />
-    <OpenScience id={SECTION_IDS.openScience} />
-    <Teaching id={SECTION_IDS.teaching} />
-    <Contact id={SECTION_IDS.contact} />
+  <script slot="head" is:inline define:vars={{ terrainPath: withBase('/rising-water/terrain/') }}>
+    // Shared terrain links predate the dedicated page. Section fragments still belong here.
+    const { search, hash } = location;
+    const params = new URLSearchParams(search);
+    if ((!hash || hash === '#hero-title') && (params.has('seed') || params.has('mode'))) {
+      location.replace(terrainPath + search + hash);
+    }
+  </script>
+
+  <div class="masthead container">
+    <div class="masthead__frame">
+      <Image
+        src={river}
+        alt=""
+        widths={[720, 960, 1440, 1920]}
+        sizes="(max-width: 40rem) 125vw, (max-width: 61rem) 92vw, 56rem"
+        quality={86}
+        loading="eager"
+        fetchpriority="high"
+      />
+      <h1 id="hero-title">{displayName}</h1>
+      <p>Mathematics × Data Science</p>
+    </div>
   </div>
-  <HeroSettings slot="settings" />
+  <Mission id={SECTION_IDS.mission} />
+  <RecentWork id={SECTION_IDS.work} />
+  <ResearchGrid id={SECTION_IDS.research} />
+  <OpenScience id={SECTION_IDS.openScience} />
+  <Teaching id={SECTION_IDS.teaching} />
+  <Contact id={SECTION_IDS.contact} />
 </BaseLayout>
 
 <style>
-  .home-editorial :global(.home-section.section) {
-    padding: 0;
-    border-top: 0;
+  .masthead {
+    container-type: inline-size;
   }
 
-  .home-editorial :global(.home-section > .container) {
+  .masthead__frame {
     position: relative;
-    padding-block: clamp(var(--space-5), 3vw, 2.5rem);
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-sky);
+    display: grid;
+    align-content: center;
+    min-height: 26cqi;
+    padding: 4cqi 5cqi 6cqi;
+    gap: 1.55cqi;
   }
 
-  .home-editorial :global(.home-section + .home-section > .container)::before {
-    content: '';
+  .masthead img {
     position: absolute;
-    inset: 0 var(--gutter) auto;
-    border-top: 1px solid var(--color-border);
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right 57%;
+    mask-image: linear-gradient(to right, #0005 max(30%, 15rem), #000 56%);
   }
 
-  .home-editorial :global(.home-section .section-title) {
-    margin-block-end: clamp(var(--space-4), 2.5vw, var(--space-6));
-    font-size: clamp(var(--fs-h2), 1.2rem + 1.3vw, 2.25rem);
-    letter-spacing: -0.015em;
+  .masthead h1 {
+    margin: 0;
+    color: var(--color-moon);
+    font-size: clamp(2.125rem, 6.85cqi, 4rem);
+    font-weight: var(--fw-regular);
+    letter-spacing: -0.02em;
+    line-height: 1.06;
+    overflow-wrap: anywhere;
   }
 
-  @media (min-width: 48rem) {
-    .home-editorial :global(.home-section--split > .container) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-      gap: var(--space-6);
-      align-items: start;
+  .masthead p {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+    margin: 0;
+    color: var(--color-spray);
+    font-family: var(--font-mono);
+    font-size: clamp(0.6875rem, 1.55cqi, 0.9375rem);
+    line-height: 1.4;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .masthead p::before {
+    content: '';
+    width: 2em;
+    height: 2px;
+    background: var(--color-sun);
+  }
+
+  /* On phones the illustration sits below the title, with room for the river
+     even when enlarged text wraps onto a second line. */
+  @container (width < 36rem) {
+    .masthead__frame {
+      padding: 6.5cqi 6cqi 37cqi;
+      gap: var(--space-2);
     }
 
-    .home-editorial :global(.home-section--split .section-title) {
-      margin: 0;
-      text-wrap: wrap;
+    .masthead img {
+      bottom: 0;
+      right: 0;
+      width: 133%;
+      max-width: none;
+      height: auto;
+      mask-image: linear-gradient(transparent, #000 30%);
     }
 
-    .home-editorial :global(.home-section--split .home-section__body) {
-      padding-block-start: var(--space-1);
+    .masthead h1 {
+      font-size: clamp(1.875rem, 10.25cqi, 3rem);
+    }
+
+    .masthead p {
+      font-size: clamp(0.6875rem, 3cqi, 0.8125rem);
+      letter-spacing: 0.085em;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @container (width < 16rem) {
+    .masthead p::before {
+      display: none;
     }
   }
 </style>

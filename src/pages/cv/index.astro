@@ -44,8 +44,10 @@ const pdf = cvPdfHref(profile.cv_pdf);
 >
   <article class="container cv">
     <header class="cv__head">
-      <h1>CV</h1>
-      <p class="cv__name">{profile.full_name || displayName}</p>
+      <div>
+        <h1>Curriculum vitae</h1>
+        <p class="cv__name">{profile.full_name || displayName}</p>
+      </div>
       {links.length > 0 && (
         <div class="cv__contact" data-cv-contact>
           <h2 class="visually-hidden">Contact</h2>
@@ -69,7 +71,13 @@ const pdf = cvPdfHref(profile.cv_pdf);
           {cv.education.location && <span class="cv__where">{cv.education.location}</span>}
         </p>
         <p class="cv__line">
-          {profile.degrees.length > 0 && <span>{profile.degrees.join('; ')}</span>}
+          {profile.degrees.length > 0 && (
+            <span class="cv__degrees">
+              {profile.degrees.map((degree) => (
+                <span>{degree}</span>
+              ))}
+            </span>
+          )}
           {profile.expected_graduation && (
             <span class="cv__when">Expected {profile.expected_graduation}</span>
           )}
@@ -216,30 +224,56 @@ const pdf = cvPdfHref(profile.cv_pdf);
 
 <style>
   .cv {
-    padding-block: var(--space-7) var(--space-8);
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  .cv__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: center;
+  }
+
+  .cv__head h1 {
+    margin-block-end: var(--space-2);
+    hyphens: auto;
+  }
+
+  @media screen {
+    .cv {
+      container-type: inline-size;
+    }
+  }
+
+  @container (width >= 48rem) {
+    .cv__head {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
 
   .cv__name {
+    margin: 0;
     font-size: var(--fs-h3);
     color: var(--color-text-muted);
   }
 
   .cv__contact {
-    margin-top: var(--space-4);
+    font-size: 0.9375rem;
   }
 
   .cv__section {
-    margin-top: var(--space-5);
-    padding-top: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
     border-top: 1px solid var(--color-border);
   }
 
   .cv__section h2 {
-    font-size: var(--fs-h3);
+    font-size: clamp(1.375rem, 1.1rem + 0.85vw, 1.625rem);
+    scroll-margin-block-start: var(--space-5);
   }
 
   .cv__entry + .cv__entry {
-    margin-top: var(--space-5);
+    margin-top: var(--space-6);
   }
 
   .cv__line {
@@ -253,8 +287,13 @@ const pdf = cvPdfHref(profile.cv_pdf);
   }
 
   .cv__role {
-    font-size: 1rem;
+    font-size: 1.125rem;
+    line-height: 1.45;
     font-weight: var(--fw-semibold);
+  }
+
+  .cv__degrees {
+    display: grid;
   }
 
   .cv__meta,
@@ -262,7 +301,7 @@ const pdf = cvPdfHref(profile.cv_pdf);
   .cv__more {
     margin: var(--space-1) 0 0;
     color: var(--color-text-muted);
-    font-size: var(--fs-small);
+    font-size: 1rem;
   }
 
   .cv__more {
@@ -275,16 +314,19 @@ const pdf = cvPdfHref(profile.cv_pdf);
     font-size: var(--fs-small);
     font-weight: var(--fw-regular);
     color: var(--color-text-muted);
-    white-space: nowrap;
   }
 
   .cv__bullets {
-    margin: var(--space-2) 0 0;
+    margin: var(--space-3) 0;
     padding-left: var(--space-5);
   }
 
+  .cv__bullets li::marker {
+    color: var(--color-accent);
+  }
+
   .cv__bullets li + li {
-    margin-top: var(--space-1);
+    margin-top: var(--space-2);
   }
 
   .cv__groups {
@@ -298,14 +340,14 @@ const pdf = cvPdfHref(profile.cv_pdf);
     gap: 0 var(--space-4);
   }
 
-  @media (min-width: 40.0625rem) {
+  @container (width >= 38rem) {
     .cv__groups div {
       grid-template-columns: 12rem minmax(0, 1fr);
     }
   }
 
   .cv__groups dt {
-    font-weight: var(--fw-semibold);
+    color: var(--color-text-muted);
   }
 
   .cv__groups dd {
@@ -349,6 +391,14 @@ const pdf = cvPdfHref(profile.cv_pdf);
       padding: 0;
     }
 
+    .cv__head {
+      display: block;
+    }
+
+    .cv__groups div {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
     .cv__name {
       margin: 0;
       font-size: 18pt;
@@ -373,6 +423,22 @@ const pdf = cvPdfHref(profile.cv_pdf);
 
     .cv__section h2 {
       margin-bottom: var(--space-2);
+      font-size: var(--fs-h3);
+    }
+
+    .cv__contact,
+    .cv__meta,
+    .cv__desc,
+    .cv__more {
+      font-size: var(--fs-small);
+    }
+
+    .cv__role {
+      font-size: 11pt;
+    }
+
+    .cv__bullets li + li {
+      margin-top: var(--space-1);
     }
 
     .cv__section h2,

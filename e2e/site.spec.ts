@@ -74,7 +74,12 @@ const PAGES = [
   '/about/',
 ];
 /** Every page, for the site-wide phone and References checks. */
-const ALL_PAGES = [...PAGES, '/rising-water/', '/this-page-does-not-exist/'];
+const ALL_PAGES = [
+  ...PAGES,
+  '/rising-water/',
+  '/rising-water/terrain/',
+  '/this-page-does-not-exist/',
+];
 
 async function expectNoSeriousAxe(page: Page, label: string): Promise<void> {
   // Let entry transitions finish before scanning.
@@ -159,11 +164,9 @@ test.describe('content files', () => {
 test.describe('garden', () => {
   test('lists every published item once, with rows per §4.1', async ({ page }) => {
     await page.goto('/garden/');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Garden', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Work', exact: true })).toBeVisible();
     await expect(page.locator('.garden__lede')).toHaveText(
-      'Submitted work has no date yet, so it comes first. The rest is newest first.',
+      'Submitted work first, then newest to oldest.',
     );
     const rows = page.locator('[data-work-row]');
     await expect(rows).toHaveCount(PUBLIC_WORK.length);
@@ -221,6 +224,32 @@ test.describe('garden', () => {
     }
   });
 
+  test('phone filters fit in one row per group and keep full accessible names', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/garden/');
+    await page.evaluate(() => document.fonts.ready);
+    const filters = page.getByRole('navigation', { name: 'Filter work' });
+    for (const group of await filters.getByRole('group').all()) {
+      const tops = await group
+        .getByRole('link')
+        .evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+    }
+    const area = filters.getByRole('link', { name: 'Water-quality prediction on river networks' });
+    await expect(area).toBeVisible();
+    await expect(area).toHaveText('Water quality', { useInnerText: true });
+    await area.click();
+    await expect(page).toHaveURL('/garden/?tag=water-quality');
+    await expect(area).toHaveAttribute('aria-current', 'true');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(area).toHaveText('Water-quality prediction on river networks', {
+      useInnerText: true,
+    });
+    await expect(area).toHaveAttribute('aria-current', 'true');
+  });
+
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const javaScriptEnabled of [true, false]) {
       test.describe(`Garden on touch, ${colorScheme}, JS ${javaScriptEnabled}`, () => {
@@ -244,7 +273,7 @@ test.describe('garden', () => {
             'askscrappy',
           ]) {
             const row = page.locator(`[data-id="project-${id}"]`);
-            const linked = id !== 'nyc-subway' && id !== 'askscrappy';
+            const linked = id !== 'askscrappy';
             await expect(row).toBeVisible();
             await expect(row.getByRole('link')).toHaveCount(linked ? 1 : 0);
             await expect(row.locator('.work-row__title')).toHaveCSS(
@@ -269,13 +298,13 @@ test.describe('garden', () => {
   }) => {
     await page.goto('/');
     const researchLink = page
-      .locator('#research [data-research-card="water-quality"]')
+      .locator('#research')
       .getByRole('link', { name: 'Water-quality prediction on river networks', exact: true });
     await researchLink.evaluate((link) =>
       link.scrollIntoView({ block: 'center', behavior: 'instant' }),
     );
     await researchLink.click();
-    await page.getByRole('link', { name: 'See this area in the Garden' }).click();
+    await page.getByRole('link', { name: 'Browse work in this area' }).click();
     await expect(page).toHaveURL(/\/garden\/\?tag=water-quality$/);
 
     const posterLink = visibleRows(page)
@@ -359,7 +388,7 @@ test.describe('garden', () => {
     const typeChip = page.locator(`a[data-filter="type"][data-value="${type}"]`);
 
     await page.goto(researchPath);
-    await page.getByRole('link', { name: 'See this area in the Garden' }).click();
+    await page.getByRole('link', { name: 'Browse work in this area' }).click();
     await expect(page).toHaveURL(gardenPath);
     await expect(areaChip).toHaveAttribute('aria-current', 'true');
     const initialLength = await page.evaluate(() => history.length);
@@ -553,14 +582,14 @@ test.describe('garden', () => {
 });
 
 test.describe('research', () => {
-  test('home cards: linked heading, one-liner, Related work → /garden/?tag=<slug>, SVG thumbnail', async ({
+  test('research index lists every area with a summary, related work and illustration', async ({
     page,
   }) => {
-    await page.goto('/');
-    const cards = page.locator('#research [data-research-card]');
+    await page.goto('/research/');
+    const cards = page.locator('.research-list [data-research-card]');
     await expect(cards).toHaveCount(AREAS.length);
     for (const a of AREAS) {
-      const card = page.locator(`#research [data-research-card="${a.id}"]`);
+      const card = page.locator(`.research-list [data-research-card="${a.id}"]`);
       await expect(card.getByRole('link', { name: a.data.title, exact: true })).toHaveAttribute(
         'href',
         `/research/${a.id}/`,
@@ -568,21 +597,20 @@ test.describe('research', () => {
       await expect(card.locator('.research-card__summary')).not.toBeEmpty();
       const related = card.getByRole('link', { name: /^Related work/ });
       await expect(related).toHaveAttribute('href', `/garden/?tag=${a.id}`);
-      // Visible text is "Related work →"; the accessible name adds the area after a colon.
-      await expect(related).toHaveAccessibleName(`Related work: ${a.data.title}`);
+      await expect(related).toHaveAccessibleName(`Related work for ${a.data.title}`);
       const illustration = card.locator(`svg[data-thumb="${a.id}"]`);
       await expect(illustration).toHaveAttribute('aria-hidden', 'true');
       await expect(illustration).toHaveAttribute('focusable', 'false');
-      await expect(illustration.locator('text')).toHaveText('Illustration');
+      await expect(illustration).toBeVisible();
     }
-    await expect(page.locator('#research img')).toHaveCount(0);
+    await expect(page.locator('.research-list img')).toHaveCount(0);
   });
 
   test('Related work link filters the Garden', async ({ page }) => {
     const a =
       AREAS.find((x) => PUBLIC_WORK.some((w) => (w.data.tags ?? []).includes(x.id))) ?? AREAS[0];
-    await page.goto('/');
-    const card = page.locator(`#research li:has([data-research-card="${a.id}"])`);
+    await page.goto('/research/');
+    const card = page.locator(`.research-list li:has([data-research-card="${a.id}"])`);
     const related = card.getByRole('link', { name: /^Related work/ });
     await related.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect(related).toBeInViewport({ ratio: 1 });
@@ -594,14 +622,14 @@ test.describe('research', () => {
   });
 
   test('thumbnails are deterministic per slug and distinct between slugs', async ({ page }) => {
-    await page.goto('/');
-    const home: Record<string, string> = {};
+    await page.goto('/research/');
+    const thumbnails: Record<string, string> = {};
     for (const a of AREAS)
-      home[a.id] = await page.locator(`#research svg[data-thumb="${a.id}"]`).innerHTML();
-    expect(new Set(Object.values(home)).size).toBe(AREAS.length);
+      thumbnails[a.id] = await page.locator(`.research-list svg[data-thumb="${a.id}"]`).innerHTML();
+    expect(new Set(Object.values(thumbnails)).size).toBe(AREAS.length);
     for (const a of AREAS) {
       await page.goto(`/research/${a.id}/`);
-      expect(await page.locator(`svg[data-thumb="${a.id}"]`).innerHTML()).toBe(home[a.id]);
+      expect(await page.locator(`svg[data-thumb="${a.id}"]`).innerHTML()).toBe(thumbnails[a.id]);
     }
   });
 
@@ -637,7 +665,7 @@ test.describe('research', () => {
       const tagged = PUBLIC_WORK.filter((w) => (w.data.tags ?? []).includes(a.id));
       await expect(page.locator('[data-citation]')).toHaveCount(tagged.length);
       await expect(
-        page.getByRole('link', { name: 'See this area in the Garden', exact: false }),
+        page.getByRole('link', { name: 'Browse work in this area', exact: false }),
       ).toHaveAttribute('href', `/garden/?tag=${a.id}`);
     }
   });
@@ -652,7 +680,7 @@ test.describe('citations', () => {
   test('Andrew in bold, Mon YYYY dates, venue italic, buttons only for existing links', async ({
     page,
   }) => {
-    for (const path of ['/', '/cv/', ...AREAS.map((a) => `/research/${a.id}/`)]) {
+    for (const path of ['/cv/', ...AREAS.map((a) => `/research/${a.id}/`)]) {
       await page.goto(path);
       const cites = page.locator('[data-citation]');
       const n = await cites.count();
@@ -695,55 +723,75 @@ test.describe('citations', () => {
     }
   });
 
-  test('without JavaScript all four recent citations lead beyond the homepage', async ({
-    browser,
-  }) => {
-    const page = await browser.newPage({ javaScriptEnabled: false });
-    await page.goto('/');
-    const citations = page.locator('#work [data-citation]');
-    await expect(citations).toHaveCount(4);
-    for (const [id, name, href] of [
-      [
-        'paper-kth-power-divisor',
-        'Research area · Analytic number theory',
-        '/research/number-theory/',
-      ],
-      [
-        'poster-rivernets-analytics-day-2026',
-        'Research area · Water-quality prediction on river networks',
-        '/research/water-quality/',
-      ],
-      ['project-owlpath', 'OwlPath', 'https://andrewc156.github.io/OwlPath/'],
-      ['project-personal-portfolio', 'View source', PROFILE.site.source_url],
-    ]) {
-      const link = page.locator(`#work [data-id="${id}"]`).getByRole('link');
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAccessibleName(name);
-      await expect(link).toHaveAttribute('href', href);
-    }
-    for (const path of ['/research/number-theory/', '/research/water-quality/']) {
+  test('topic citations never link back to their own page', async ({ page }) => {
+    for (const { id } of AREAS) {
+      const path = `/research/${id}/`;
       await page.goto(path);
       await expect(page.locator(`[data-citation] a[href="${path}"]`)).toHaveCount(0);
     }
-    await page.close();
+  });
+});
+
+test.describe('selected work', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('three illustrated projects link to their destinations without JavaScript', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const section = page.locator('#work');
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText('Selected work');
+    const projects = section.getByRole('listitem');
+    await expect(projects).toHaveCount(3);
+    const expected = [
+      ['project-rising-water', 'Rising water', '/rising-water/'],
+      ['project-owlpath', 'OwlPath', 'https://andrewc156.github.io/OwlPath/'],
+      [
+        'project-nyc-subway',
+        'NYC subway delays',
+        'https://github.com/andrewc156/MTA-Major-Incidents-vs-Weather-and-Ridership',
+      ],
+    ];
+    const prints = new Set<string>();
+    for (const [index, [id, title, url]] of expected.entries()) {
+      const item = projects.nth(index);
+      await expect(item).toHaveAttribute('data-id', id);
+      const link = item.getByRole('link');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', url);
+      await expect(link.getByRole('heading', { level: 3 })).toHaveText(title);
+      await expect(link.locator('p')).not.toBeEmpty();
+      const art = link.locator('svg[data-project-art]');
+      await expect(art).toBeVisible();
+      await expect(art).toHaveAttribute('aria-hidden', 'true');
+      await expect(art).toHaveAttribute('focusable', 'false');
+      prints.add(await art.innerHTML());
+    }
+    expect(prints.size).toBe(expected.length);
+    await section.getByRole('link', { name: 'All work' }).press('Enter');
+    await expect(page).toHaveURL('/garden/');
+    await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);
   });
 
-  test('home recent work shows the latest items and links to the Garden', async ({ page }) => {
+  test('the homepage keeps project and archive links in keyboard order', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#work [data-citation]')).toHaveCount(
-      Math.min(4, PUBLIC_WORK.length),
-    );
-    await expect(page.locator('#work').getByRole('link', { name: /^All work/ })).toHaveAttribute(
-      'href',
-      '/garden/',
-    );
+    const archive = page.getByRole('link', { name: 'All work', exact: true });
+    await archive.focus();
+    for (const name of ['Rising water', 'OwlPath', 'NYC subway delays']) {
+      await page.keyboard.press('Tab');
+      await expect(
+        page.locator('#work').getByRole('link', { name: new RegExp('^' + name) }),
+      ).toBeFocused();
+    }
   });
 });
 
 test.describe('cv and about', () => {
   test('CV is generated from content, in CV section order', async ({ page }) => {
     await page.goto('/cv/');
-    await expect(page.getByRole('heading', { level: 1, name: 'CV', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Curriculum vitae', exact: true }),
+    ).toBeVisible();
     const h2s = await page
       .locator('main h2')
       .evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()));
@@ -859,9 +907,12 @@ test.describe('cv and about', () => {
   test('home shows Contact with the profile links and hides empty Teaching', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#contact')).toBeVisible();
-    await expectContactLinks(page.locator('#contact'));
-    await expect(page.locator('#contact p[data-confirmed="true"]')).toHaveText(
-      "I'm interested in PhD programs and in mathematics and data science REUs. If you'd like to talk about either, here's how to reach me.",
+    await expect(page.locator('#contact p')).toContainText(
+      'I’m interested in PhD programs and in mathematics and data science REUs.',
+    );
+    await expect(page.locator('#contact').getByRole('link', { name: 'Email me' })).toHaveAttribute(
+      'href',
+      `mailto:${PROFILE.contact.email}`,
     );
     // No teaching content exists, so the section is not rendered at all.
     await expect(page.locator('#teaching')).toHaveCount(0);
@@ -947,6 +998,11 @@ test.describe('production build hygiene', () => {
   for (const { id, name, url } of [
     { id: 'project-owlpath', name: 'OwlPath', url: 'https://andrewc156.github.io/OwlPath/' },
     {
+      id: 'project-nyc-subway',
+      name: 'NYC subway delays',
+      url: 'https://github.com/andrewc156/MTA-Major-Incidents-vs-Weather-and-Ridership',
+    },
+    {
       id: 'project-personal-portfolio',
       name: 'Personal portfolio',
       url: 'https://andrewchincea.com/',
@@ -1007,15 +1063,17 @@ test.describe('production build hygiene', () => {
   test('pages have no empty labels or empty list items', async ({ page }) => {
     for (const path of PAGES) {
       await page.goto(path);
-      const empties = await page.locator('main').evaluate((m) =>
-        Array.from(
+      const empties = await page.locator('main').evaluate((m) => {
+        // Read the rendered labels inside disclosures as well as the ones visible on load.
+        for (const details of m.querySelectorAll('details')) details.open = true;
+        return Array.from(
           m.querySelectorAll('li, dt, dd, time, em, strong, .work-row__title, .citation__title'),
         )
           .filter(
             (e) => (e as HTMLElement).innerText.trim() === '' && e.querySelector('svg') === null,
           )
-          .map((e) => e.outerHTML.slice(0, 80)),
-      );
+          .map((e) => e.outerHTML.slice(0, 80));
+      });
       expect(empties, path).toEqual([]);
     }
   });
@@ -1030,9 +1088,12 @@ test.describe('F19c editorial polish', () => {
       readFileSync(join(ROOT, 'public/data/colorado/meta.json'), 'utf8'),
     ) as { width: number; height: number };
     const lead = page.locator('.rw__lede');
-    await expect(lead).toContainText('Lakes form in the valleys. When two meet, the older one');
-    await expect(lead).toContainText('The lowest lake’s bar never ends.');
-    await expect(lead).toContainText(`same ${width} × ${height} elevation grid`);
+    await expect(lead).toContainText('Raise the water level to see lakes form in the valleys.');
+    await expect(lead).toContainText('When two lakes meet, the older one survives.');
+    await expect(page.locator('#how-to-read')).toContainText('The lowest lake’s bar never ends.');
+    await expect(page.locator('#about-data')).toContainText(
+      `same ${width} × ${height} elevation grid`,
+    );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       'content',
       /barcode follows the lakes as they form in valleys and merge/,
@@ -1061,20 +1122,25 @@ test.describe('F19c editorial polish', () => {
     try {
       const page = await context.newPage();
       await page.goto('/');
+      const research = page.locator('#research');
+      await expect(research.getByRole('link', { name: 'Overview' })).toHaveAttribute(
+        'href',
+        '/research/',
+      );
       for (const area of AREAS) {
-        const card = page.locator(`#research [data-research-card="${area.id}"]`);
         await expect(
-          card.getByRole('link', { name: area.data.title, exact: true }),
+          research.getByRole('link', { name: area.data.title, exact: true }),
         ).toHaveAttribute('href', `/research/${area.id}/`);
-        await expect(card.getByRole('link', { name: /^Related work/ })).toHaveAttribute(
-          'href',
-          `/garden/?tag=${area.id}`,
-        );
       }
       const sources = page.locator('#open-science');
+      const disclosure = sources.locator('summary');
+      await expect(disclosure).toHaveText('Open science');
+      await expect(sources.locator('ul')).toBeHidden();
+      await disclosure.press('Enter');
+      await expect(sources.locator('ul')).toBeVisible();
       await expect(sources.getByRole('link', { name: 'Site source' })).toHaveAttribute(
         'href',
-        /Personal-Portfolio$/,
+        PROFILE.site.source_url,
       );
       await expect(sources.getByRole('link', { name: 'Data pipeline' })).toHaveAttribute(
         'href',
@@ -1098,11 +1164,12 @@ test.describe('F19c editorial polish', () => {
       await page.setViewportSize({ width: 375, height: 812 });
       await page.goto('/#contact');
       const contact = page.locator('#contact');
-      await expectContactLinks(contact);
-      const email = contact.getByRole('link', { name: PROFILE.contact.email, exact: true });
-      await email.focus();
+      const email = contact.getByRole('link', { name: 'Email me', exact: true });
+      await expect(email).toHaveAttribute('href', `mailto:${PROFILE.contact.email}`);
+      await expect(email).toBeInViewport();
+      await page.locator('#open-science summary').focus();
       await page.keyboard.press('Tab');
-      await expect(contact.locator(`a[href="${PROFILE.contact.github}"]`)).toBeFocused();
+      await expect(email).toBeFocused();
       for (const width of [375, 768, 1280]) {
         await page.setViewportSize({ width, height: 812 });
         const overflow = await page.evaluate(

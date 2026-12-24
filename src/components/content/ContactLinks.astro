@@ -27,10 +27,6 @@ const { links } = Astro.props;
     margin: 0;
   }
 
-  /*
-   * Every row has the same layout at a given width: below 30rem each label sits on its own
-   * line above its value; from 30rem up, labels share a fixed 6rem column.
-   */
   .contact-links__row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -40,13 +36,12 @@ const { links } = Astro.props;
 
   @media (min-width: 30rem) {
     .contact-links__row {
-      grid-template-columns: 6rem minmax(0, 1fr);
+      grid-template-columns: 4.75rem minmax(0, 1fr);
     }
   }
 
   .contact-links dt {
-    font-family: var(--font-mono);
-    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
     color: var(--color-text-muted);
   }
 

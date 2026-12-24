@@ -1,3 +1,13 @@
+/* One self-hosted Latin face covers text and display optical sizes. */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-standard-normal.woff2')
+    format('woff2');
+}
+
 /*
  * Size-matched fallback faces for IBM Plex (F9-R1). Plex loads with
  * font-display: swap; until it arrives the text renders in one of these local

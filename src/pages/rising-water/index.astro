@@ -6,6 +6,7 @@
  */
 import { parse } from 'yaml';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import WaterHeader from '../../components/explorer/WaterHeader.astro';
 import Explorer from '../../components/explorer/Explorer.astro';
 import LakesTable from '../../components/explorer/LakesTable.astro';
 import AboutData from '../../components/explorer/AboutData.astro';
@@ -50,15 +51,11 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
     fetchpriority="high"
   />
   <div class="container rw">
-    <header class="rw__head">
-      <p class="eyebrow">Rising water</p>
-      <h1>{meta.label}</h1>
-      <p class="rw__lede">
-        Lakes form in the valleys. When two meet, the older one survives. The lowest lake’s bar
-        never ends. Your browser computes the water on the map and the barcode from the same
-        {` ${meta.width} × ${meta.height}`} elevation grid.
-      </p>
-    </header>
+    <WaterHeader />
+    <p class="rw__lede">
+      Raise the water level to see lakes form in the valleys. When two lakes meet, the older one
+      survives.
+    </p>
 
     <Explorer meta={meta} basin={basin} places={places} />
 
@@ -67,9 +64,10 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
     <section class="section" id="how-to-read" aria-labelledby="how-to-read-title">
       <h2 id="how-to-read-title">How to read the barcode</h2>
       <p>
-        Each lake has one bar. A finite bar begins at a valley floor and ends where water first
-        spills into an older lake. Its length measures the depth below the spill point. Long bars
-        mark distinct basins. Short bars mark dips that fill and spill almost immediately.
+        Each lake has one bar. The lowest lake’s bar never ends. A finite bar begins at a valley
+        floor and ends where water first spills into an older lake. Its length measures the depth
+        below the spill point. Long bars mark distinct basins. Short bars mark dips that fill and
+        spill almost immediately.
       </p>
       <details>
         <summary>Barcode, diagram and persistence explained</summary>
@@ -140,20 +138,21 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
 
 <style>
   .rw {
-    padding-block: var(--space-6) var(--space-8);
-  }
-
-  .rw__head {
-    margin-bottom: var(--space-5);
-  }
-
-  .rw__head h1 {
-    font-size: var(--fs-h2);
-    margin-bottom: var(--space-3);
+    padding-block: var(--space-5) var(--space-7);
   }
 
   .rw__lede {
     color: var(--color-text-muted);
+    margin-bottom: var(--space-5);
+    text-wrap: balance;
+  }
+
+  @media (width < 40rem) {
+    .rw__lede {
+      margin-bottom: var(--space-4);
+      font-size: var(--fs-small);
+      line-height: 1.5;
+    }
   }
 
   .rw__facts li + li {
@@ -161,8 +160,12 @@ const engineUrl = repos.find((r) => r.id === 'persistence-engine')?.url || '';
   }
 
   .rw :global(.section) {
-    padding-block: var(--space-6) 0;
-    border-top: 0;
+    padding-block: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .rw :global(.section:last-child) {
+    padding-block-end: 0;
   }
 
   .rw :global(summary) {

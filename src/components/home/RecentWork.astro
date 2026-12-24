@@ -1,71 +1,168 @@
 ---
-/** Home: Recent work (spec §4.3 item 3). Latest four items in citation style. */
-import Citation from '../content/Citation.astro';
-import { getResearch, getWork, primaryDestination, type WorkEntry } from '../content/work';
-import { profile } from '../site/profile';
-import '../content/content.css';
 import { withBase } from '../../lib/url';
+import DraftBadge from '../content/DraftBadge.astro';
+import MathText from '../content/MathText.astro';
+import { getWork, primaryDestination } from '../content/work';
+import ProjectArt from './ProjectArt.astro';
 
 interface Props {
   id: string;
 }
 const { id } = Astro.props;
-const items = (await getWork()).slice(0, 4);
-const areas = await getResearch();
-
-function recentAction(item: WorkEntry) {
-  if (item.id === 'project-personal-portfolio' && profile.site.source_url) {
-    return { href: profile.site.source_url, label: 'View source' };
-  }
-  const destination = primaryDestination(item);
-  if (destination?.kind === 'research') {
-    const area = areas.find((a) => a.id === item.data.tags[0]);
-    if (area) return { href: destination.href, label: `Research area · ${area.data.title}` };
-  }
-}
+const projects = (await getWork())
+  .flatMap((item) =>
+    item.data.featured
+      ? [{ item, feature: item.data.featured, href: primaryDestination(item)?.href }]
+      : [],
+  )
+  .sort((a, b) => a.feature.order - b.feature.order);
 ---
 
-<section id={id} class="section home-section home-section--split" aria-labelledby={`${id}-title`}>
-  <div class="container">
-    <h2 id={`${id}-title`} class="section-title">
-      Recent work
-    </h2>
-    <div class="home-section__body">
-      {items.length > 0 && (
-        <ul class="citation-list" data-recent-work>
-          {items.map((item) => (
-            <li>
-              <Citation item={item} showType action={recentAction(item)} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <p class="work-more">
-        <a href={withBase('/garden/')}>
-          All work <span aria-hidden="true">→</span>
-        </a>
-      </p>
-    </div>
-  </div>
+<section id={id} class="container home-section" aria-labelledby={`${id}-title`}>
+  <header>
+    <h2 id={`${id}-title`}>Selected work</h2>
+    <a href={withBase('/garden/')}>
+      All work <span aria-hidden="true">→</span>
+    </a>
+  </header>
+  <ul role="list">
+    {projects.map(({ item, feature, href }) => {
+      const Tag = href ? 'a' : 'div';
+      return (
+        <li data-id={item.id}>
+          <Tag href={href} class="project">
+            <ProjectArt slug={item.id} />
+            <div>
+              <h3>
+                <MathText text={feature.title ?? item.data.title} />
+                {item.data.draft && <DraftBadge />}
+              </h3>
+              <p>
+                <MathText text={feature.summary} />
+              </p>
+            </div>
+            {href && (
+              <svg
+                class="arrow"
+                viewBox="0 0 24 24"
+                focusable="false"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d={/^https?:/.test(href) ? 'M5 19 19 5M5 5h14v14' : 'M3 12h18m-7-7 7 7-7 7'}
+                />
+              </svg>
+            )}
+          </Tag>
+        </li>
+      );
+    })}
+  </ul>
 </section>
 
 <style>
-  .citation-list {
-    gap: 0;
-    margin-block-end: var(--space-3);
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-5) var(--space-1);
+    border-block-start: 1px solid var(--color-border);
   }
 
-  .citation-list > li {
-    padding-block: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .citation-list > li:first-child {
-    padding-block-start: 0;
-  }
-
-  .work-more {
+  h2,
+  h3,
+  p {
     margin: 0;
+  }
+
+  header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
     font-weight: var(--fw-semibold);
+    text-decoration: none;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    container-type: inline-size;
+  }
+
+  li + li {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .project {
+    display: grid;
+    grid-template-columns: clamp(4.5rem, 18cqi, 6.5rem) minmax(0, 1fr) 1.125rem;
+    gap: clamp(var(--space-3), 3cqi, var(--space-5));
+    align-items: center;
+    padding-block: var(--space-4);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  h3 {
+    font: var(--fw-semibold) var(--fs-h3)/1.35 var(--font-sans);
+  }
+
+  p {
+    margin-block-start: var(--space-1);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+    color: var(--color-text-muted);
+  }
+
+  .arrow {
+    width: 100%;
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a.project:hover h3,
+    header a:hover {
+      color: var(--color-accent);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  @container (width < 30rem) {
+    .project {
+      grid-template-columns: 4.5rem minmax(0, 1fr) 1rem;
+      align-items: start;
+    }
+
+    p {
+      font-size: 0.9375rem;
+    }
+
+    .arrow {
+      margin-block-start: var(--space-1);
+    }
+  }
+
+  @container (width < 18rem) {
+    .project {
+      grid-template-columns: minmax(0, 1fr) 1rem;
+    }
+
+    .project :global([data-project-art]) {
+      grid-column: 1/-1;
+      max-width: 6.5rem;
+    }
   }
 </style>

@@ -1,4 +1,4 @@
-# From Andrew's CV (Projects), Jan 2026 – May 2026. R, ggplot2, dplyr and Quarto. No link.
+# From Andrew's CV (Projects). Code linked from Andrew's GitHub profile.
 type: project
 title: NYC Subway Incident Modeling
 date: '2026-01'
@@ -6,7 +6,12 @@ end: '2026-05'
 description: Regression models in R and Quarto that relate weather and ridership to NYC subway disruptions, using MTA major-incident records for 2015–2024.
 authors:
   - Andrew Chincea
-links: {}
+links:
+  code: https://github.com/andrewc156/MTA-Major-Incidents-vs-Weather-and-Ridership
+featured:
+  order: 3
+  title: NYC subway delays
+  summary: How well do weather and ridership explain a decade of subway disruptions?
 tags: []
 draft: false
 confirmed: true

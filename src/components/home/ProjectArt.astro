@@ -1,0 +1,128 @@
+---
+/** Small, decorative prints. The lines illustrate each project, not measured data. */
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+---
+
+<svg
+  data-project-art={slug}
+  viewBox="0 0 120 76"
+  fill="none"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {slug === 'project-rising-water' ? (
+    <>
+      <rect width="120" height="76" fill="var(--mint)" />
+      <g stroke="var(--sea)" opacity="0.64" stroke-width="0.85">
+        <path d="M-5 5C14 29 13 6 37 7S65 24 97 -4M-5 12C10 35 19 8 37 13S65 29 99 0M-7 20C12 39 17 16 34 19S46 32 64 26M-7 28C15 45 13 16 38 28S47 42 65 37M-8 38C20 47 20 25 32 33S41 50 56 45M-4 44C19 54 27 30 33 43S54 56 60 50M-4 52C14 57 24 41 29 48S37 59 43 60M-4 59C18 63 24 49 29 55L36 64M-4 66C20 68 23 55 29 65M-5 72Q12 75 24 69" />
+        <path d="M119 -4Q105 10 117 18L125 21M112 -6Q98 8 107 17T125 25M101 6C95 12 98 18 103 23S121 30 125 33M90 12C94 22 95 32 120 38M78 19C86 26 84 35 107 40S118 51 126 51M84 36C97 47 112 44 120 55M42 80C58 61 66 72 77 58S89 42 105 49 121 61 127 61M53 80C65 68 72 75 81 60S105 55 110 60L125 71M64 80C82 77 83 56 95 60S104 66 110 70L124 78M77 82C83 76 87 63 94 65S103 74 112 80M88 76Q92 66 101 79" />
+      </g>
+      <path
+        fill="var(--deep)"
+        d="M12 80C19 62 33 64 49 56S78 50 70 38 48 25 73 17 94 8 100 -5H106C101 17 83 14 72 23S80 36 81 44 72 58 58 62 28 72 26 80Z"
+      />
+      <path
+        stroke="var(--foam)"
+        stroke-width="1.35"
+        d="M22 78C34 61 68 62 74 51M74 43C74 34 61 32 65 25M78 18C84 16 91 15 93 13"
+      />
+      <path stroke="var(--deep)" stroke-width="2.4" d="M70 34C88 43 99 28 124 27" />
+    </>
+  ) : slug === 'project-owlpath' ? (
+    <>
+      <defs>
+        <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r=".8" fill="var(--ochre)" opacity=".28" />
+        </pattern>
+      </defs>
+      <rect width="120" height="76" fill="var(--sand)" />
+      <rect width="120" height="76" fill="url(#dots)" />
+      <g stroke="var(--ochre)" stroke-width="1.6">
+        <path d="M-8 38H14C30 38 21 14 42 14H76Q85 14 90 26T107 38H127M14 38H108M14 38C27 38 24 62 42 62H76Q86 62 91 49T107 38M42 38C56 38 57 62 76 62M42 14C58 14 55 38 76 38" />
+        <path d="M31 11L35 14 31 17M64 11L68 14 64 17M64 59L68 62 64 65M31 59L35 62 31 65M31 35L35 38 31 41M64 35L68 38 64 41M95 35L99 38 95 41" />
+        <g fill="var(--cream)">
+          <circle cx="42" cy="14" r="5.5" />
+          <circle cx="76" cy="14" r="5.5" />
+          <circle cx="42" cy="62" r="5.5" />
+          <circle cx="76" cy="62" r="5.5" />
+        </g>
+        <g fill="var(--orange)">
+          <circle cx="14" cy="38" r="5.5" />
+          <circle cx="42" cy="38" r="5.5" />
+          <circle cx="76" cy="38" r="5.5" />
+          <circle cx="107" cy="38" r="5.5" />
+        </g>
+      </g>
+    </>
+  ) : slug === 'project-nyc-subway' ? (
+    <>
+      <rect width="120" height="76" fill="var(--sky)" />
+      <path
+        fill="var(--bay)"
+        d="M-4 40L47 -6H60L1 58ZM43 82L83 44 93 37 107 28 111 23 124 9V33L106 46 90 50 83 57 59 82Z"
+      />
+      <g stroke-width="4.4">
+        <path stroke="var(--deep)" d="M-3 60H22Q26 60 31 55L57 29Q62 24 62 18V-3" />
+        <path
+          stroke="var(--orange)"
+          d="M-3 17H18Q23 17 27 21L49 43Q53 47 58 47H89Q95 47 98 51L124 77"
+        />
+        <path stroke="var(--sea)" d="M20 81L90 11Q94 7 99 7H124" />
+        <path stroke="var(--deep)" d="M71 80V55Q71 48 77 42L121 -2" />
+      </g>
+      <g fill="var(--cream)" stroke="var(--deep)" stroke-width="1.8">
+        {[
+          [13, 17],
+          [30, 24],
+          [13, 60],
+          [26, 59],
+          [44, 42],
+          [61, 23],
+          [35, 66],
+          [54, 47],
+          [71, 47],
+          [90, 47],
+          [107, 60],
+          [71, 65],
+          [81, 20],
+          [102, 7],
+          [93, 26],
+          [108, 11],
+        ].map(([cx, cy]) => (
+          <circle cx={cx} cy={cy} r="3.5" />
+        ))}
+      </g>
+    </>
+  ) : (
+    <g fill="var(--mint)" stroke="var(--sea)">
+      <rect width="120" height="76" stroke="none" />
+      {[32, 24, 16, 8].map((r) => (
+        <circle cx="60" cy="38" r={r} />
+      ))}
+    </g>
+  )}
+</svg>
+
+<style>
+  svg {
+    --mint: light-dark(#d9f0e8, #153738);
+    --sea: light-dark(#358b83, #68b7ac);
+    --foam: light-dark(#d9fff0, #15414a);
+    --deep: light-dark(#144f62, #94d8e1);
+    --sand: light-dark(#fff0db, #392d29);
+    --cream: light-dark(#fffdf2, #283743);
+    --ochre: light-dark(#a75425, #efb779);
+    --orange: light-dark(#ee803d, #ed8644);
+    --sky: light-dark(#e6ecf4, #182b41);
+    --bay: light-dark(#c3d7e6, #26435d);
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+</style>

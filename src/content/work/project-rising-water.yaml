@@ -7,6 +7,9 @@ authors:
   - Andrew Chincea
 links:
   site: /rising-water/
+featured:
+  order: 1
+  summary: Raise the water level in the Colorado River Basin and watch lakes form and merge.
 tags: []
 draft: false
 confirmed: true

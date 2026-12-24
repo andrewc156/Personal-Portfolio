@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0b4f7a"/>
-  <path d="M4 19 9 12l4 4 5-8 5 7 5-4v7H4Z" fill="#dce8f0"/>
-  <path d="M4 22h24M7 26h18" stroke="#73b6e6" stroke-width="2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 40">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .sun { fill: #ffa460 }
+      g { stroke: #77dcd2 }
+    }
+  </style>
+  <path class="sun" fill="#ff9148" d="M11 18a11 11 0 1 1 21.3-5.2C25.6 13 19.2 18.8 11 18Z"/>
+  <g fill="none" stroke="#00777b" stroke-linecap="round" stroke-width="3">
+    <path d="M2.5 20.5C16.5 29.8 27.5 11.2 41.5 20.5M3.5 27C17 35.5 27 18.5 40.5 27M8 35C18.5 39 26 28 36 32"/>
+  </g>
 </svg>

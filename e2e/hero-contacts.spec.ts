@@ -11,6 +11,7 @@ const links = [
   { name: 'Email', href: `mailto:${contact.email}` },
   { name: 'LinkedIn', href: contact.linkedin },
   { name: 'GitHub', href: contact.github },
+  { name: 'CV', href: '/cv/' },
 ];
 
 test.use({ reducedMotion: 'reduce' });
@@ -25,15 +26,20 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
-    const intro = page.getByRole('region', { name: 'Andrew Chincea', exact: true });
-    const role = intro.getByText(
-      `I’m an undergraduate in mathematics and data science at ${affiliation}.`,
+    const intro = page.getByRole('region', { name: 'Introduction' });
+    const lead = intro.locator('p').first();
+    await expect(lead).toContainText('math and data science undergraduate');
+    await expect(lead).toContainText(affiliation);
+    await expect(lead).toBeInViewport({ ratio: 1 });
+    const study = intro.getByRole('link', { name: 'RiverNets', exact: true });
+    await expect(study).toHaveAttribute('href', '/research/water-quality/');
+    await expect(study).toBeInViewport({ ratio: 1 });
+    await expect(intro.locator('p').filter({ hasText: 'RiverNets' })).toHaveText(
+      'I work on RiverNets in the TDA Lab. We use data from monitoring stations to predict water quality at river sites without sensors.',
+      { useInnerText: true },
     );
-    await expect(role).toBeInViewport({ ratio: 1 });
-    await expect(intro.getByRole('list', { name: 'Keywords' }).getByRole('listitem')).toHaveCount(
-      4,
-    );
-    await expect(intro.locator('[data-hero-map]')).toBeInViewport();
+    await expect(intro.getByRole('list', { name: 'Contact links' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('heading', { name: 'Selected work' })).toBeInViewport();
   });
 }
 
@@ -41,7 +47,7 @@ test('homepage intro contact icons have accessible names and profile destination
   page,
 }) => {
   await page.goto('/');
-  const intro = page.getByRole('region', { name: 'Andrew Chincea', exact: true });
+  const intro = page.getByRole('region', { name: 'Introduction' });
   const contacts = intro.getByRole('list', { name: 'Contact links', exact: true });
   await expect(contacts.getByRole('link')).toHaveCount(links.length);
 
@@ -49,6 +55,7 @@ test('homepage intro contact icons have accessible names and profile destination
     const link = contacts.getByRole('link', { name, exact: true });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveText(name);
     const icon = link.locator('svg');
     await expect(icon).toHaveAttribute('aria-hidden', 'true');
     await expect(icon).toHaveAttribute('focusable', 'false');
@@ -78,10 +85,15 @@ test.describe('on a narrow homepage without JavaScript', () => {
     const email = contacts.getByRole('link', { name: 'Email', exact: true });
     const linkedin = contacts.getByRole('link', { name: 'LinkedIn', exact: true });
     const github = contacts.getByRole('link', { name: 'GitHub', exact: true });
+    const cv = contacts.getByRole('link', { name: 'CV', exact: true });
     await email.focus();
     await page.keyboard.press(tab);
     await expect(linkedin).toBeFocused();
     await page.keyboard.press(tab);
+    await expect(github).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(cv).toBeFocused();
+    await page.keyboard.press(`Shift+${tab}`);
     await expect(github).toBeFocused();
     await page.keyboard.press(`Shift+${tab}`);
     await expect(linkedin).toBeFocused();

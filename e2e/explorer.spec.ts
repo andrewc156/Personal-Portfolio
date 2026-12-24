@@ -12,7 +12,7 @@ const meta = JSON.parse(readFileSync('public/data/colorado/meta.json', 'utf8')) 
   width: number;
   height: number;
   cellDeg: number;
-  native: { extent: number[] };
+  native: { extent: number[]; width: number; height: number; pixelDeg: number };
   min: { cell: number };
   derived: { displayAspect: number };
 };
@@ -696,6 +696,23 @@ test.describe('explorer: layout and accessibility', () => {
     }
   }
 
+  test('the legend fits the map column with 200% text at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(URL);
+    await ready(page);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await page.evaluate(() => document.fonts.ready);
+    const legend = page.locator('.ex-legend');
+    await expect(legend).toBeVisible();
+    await expect(legend.locator('.ex-swatches .ex-swatch')).toHaveCount(12);
+    expect(await legend.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  });
+
   test('DPR is capped at 2', async ({ browser }) => {
     const ctx = await browser.newContext({
       deviceScaleFactor: 3,
@@ -1050,6 +1067,10 @@ test.describe('explorer: basin mask', () => {
           cw: document.documentElement.clientWidth,
         }));
         expect(m.sw).toBeLessThanOrEqual(m.cw);
+        if (width === 1280) {
+          const table = page.getByRole('region', { name: 'Table of the longest-lived lakes' });
+          expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        }
         await expect(page.locator('[data-ex-card-text]')).toContainText('basin mask');
         const axe = await new AxeBuilder({ page }).analyze();
         const bad = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
@@ -1297,6 +1318,26 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
   const defaultHint = (page: Page) =>
     page.locator('[data-ex-hover]').getAttribute('data-default') as Promise<string>;
 
+  // Derive the expected centre from the source raster. The last column and row
+  // each cover fewer native pixels than a full block.
+  function cellCentre(cell: number) {
+    const { native, width, cellDeg } = meta;
+    const block = Math.round(cellDeg / native.pixelDeg);
+    const midpoint = (index: number, size: number) => {
+      const start = index * block;
+      return start + Math.min(block, size - start) / 2;
+    };
+    const x = midpoint(cell % width, native.width);
+    const y = midpoint(Math.floor(cell / width), native.height);
+    const lat = native.extent[3] - y * native.pixelDeg;
+    const lon = native.extent[0] + x * native.pixelDeg;
+    return {
+      fx: x / native.width,
+      fy: y / native.height,
+      coordinates: `${lat.toFixed(4)}° N, ${Math.abs(lon).toFixed(4)}° W`,
+    };
+  }
+
   test('F27 QA-06: keyboard Show moves focus to the map, announced, and Tab continues', async ({
     page,
   }) => {
@@ -1384,7 +1425,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(hover).toContainText(elevation(await heightAt(page, cell2)));
 
     // Tapping outside the map dismisses it.
-    await page.getByRole('heading', { level: 1, name: meta.label }).tap();
+    await page.getByRole('heading', { level: 1, name: 'Rising water' }).tap();
     await expect(page).toHaveURL(URL);
     await expect(hover).toHaveText(await defaultHint(page));
     await expect(root).toHaveAttribute('data-hover-cell', '');
@@ -1425,17 +1466,26 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     const root = page.locator('[data-explorer]');
     const hover = page.locator('[data-ex-hover]');
     const live = page.locator('[data-ex-cell-live]');
+    await page.evaluate(() => document.fonts.ready);
     await map.scrollIntoViewIfNeeded();
-    const box = (await map.boundingBox())!;
-    const y = box.y + box.height * 0.4;
-    await page.mouse.move(box.x + box.width * 0.6, y);
+    // Focusing the stage can scroll the map by a pixel. Re-measure each move
+    // to revisit the same point on the map, even after keyboard inspection.
+    const moveTo = async (fx: number) => {
+      const box = (await map.boundingBox())!;
+      await page.mouse.move(box.x + box.width * fx, box.y + box.height * 0.4);
+    };
+    await moveTo(0.6);
     await expect(hover).toContainText('Elevation');
     const pointerReading = await hover.innerText();
+    const pointerCell = await root.getAttribute('data-hover-cell');
 
-    await page.mouse.move(box.x + box.width * 0.4, y);
+    // WebKit can dispatch another pointer event as focus scrolls. Let it
+    // finish before parking the mouse for the consecutive cursor keys.
+    await page.locator('[data-ex-stage]').focus();
+    await settled(page);
+    await moveTo(0.4);
     await expect(hover).not.toHaveText(pointerReading);
     const start = Number(await root.getAttribute('data-hover-cell'));
-    await page.locator('[data-ex-stage]').focus();
     await page.keyboard.press('Enter');
     await expect(root).toHaveAttribute('data-cursor-cell', String(start));
 
@@ -1444,16 +1494,15 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
       await expect(root).toHaveAttribute('data-cursor-cell', String(cell));
       const column = cell % meta.width;
       const row = Math.floor(cell / meta.width);
-      const lat = meta.native.extent[3] - (row + 0.5) * meta.cellDeg;
-      const lon = meta.native.extent[0] + (column + 0.5) * meta.cellDeg;
       const position = `Cursor at column ${column + 1} of ${meta.width}, row ${row + 1} of ${meta.height}`;
       await expect(hover).toContainText(position);
       await expect(hover).toContainText(elevation(await heightAt(page, cell)));
-      await expect(hover).toContainText(`${lat.toFixed(4)}° N, ${Math.abs(lon).toFixed(4)}° W`);
+      await expect(hover).toContainText(cellCentre(cell).coordinates);
       await expect(live).toHaveText(await hover.innerText());
     }
 
-    await page.mouse.move(box.x + box.width * 0.6, y);
+    await moveTo(0.6);
+    await expect(root).toHaveAttribute('data-hover-cell', pointerCell!);
     await expect(hover).toHaveText(pointerReading);
   });
 
@@ -1464,10 +1513,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await page.goto(URL);
     await ready(page);
     await pause(page);
-    const W = meta.width;
-    const H = (await page.evaluate(
-      () => document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!.geo.H,
-    )) as number;
+    const { width: W, height: H } = meta;
     const stage = page.locator('[data-ex-stage]');
     const root = page.locator('[data-explorer]');
     const hover = page.locator('[data-ex-hover]');
@@ -1510,27 +1556,26 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(live).toContainText(elevation(h));
     expect(await live.getAttribute('aria-live')).toBe('polite');
 
-    // The cursor is drawn: the map pixel at the cursor cell changes when it is on.
-    const pixel = () =>
-      page.evaluate((cell) => {
-        const e = document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!;
-        const cv = e.els.map;
-        const W = e.geo.W;
-        const x = cell % W;
-        const y = Math.floor(cell / W);
-        const px = Math.floor(((x + 0.5) / W) * cv.width * 0.999);
-        const py = Math.floor(((y + 0.5) / e.geo.H) * cv.height * 0.999);
-        return Array.from(cv.getContext('2d')!.getImageData(px, py, 1, 1).data).join(',');
-      }, c);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
-    const on = await pixel();
-
-    await page.keyboard.press('Escape');
-    await expect(root).toHaveAttribute('data-cursor', 'off');
-    await expect(hover).toHaveText(await defaultHint(page));
-    await expect(live).toContainText('Cell cursor off');
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
-    expect(await pixel()).not.toBe(on);
+    const expectEscapeClearsCursor = async (cell: number) => {
+      const centre = cellCentre(cell);
+      await expect(hover).toContainText(centre.coordinates);
+      // Cursor painting is scheduled on the next frame. Sample the actual
+      // canvas backing store so the comparison also works at higher DPR.
+      const pixel = () =>
+        page.locator('[data-ex-map]').evaluate(async (cv: HTMLCanvasElement, { fx, fy }) => {
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          const px = Math.floor(fx * cv.width);
+          const py = Math.floor(fy * cv.height);
+          return Array.from(cv.getContext('2d')!.getImageData(px, py, 1, 1).data);
+        }, centre);
+      const on = await pixel();
+      await page.keyboard.press('Escape');
+      await expect(root).toHaveAttribute('data-cursor', 'off');
+      await expect(hover).toHaveText(await defaultHint(page));
+      await expect(live).toContainText('Cell cursor off');
+      await expect.poll(pixel).not.toEqual(on);
+    };
+    await expectEscapeClearsCursor(c);
     // Back to level mode: ArrowRight raises the water again.
     await page.keyboard.press('ArrowRight');
     expect((await state(page)).progress).toBeGreaterThan(p0);
@@ -1539,6 +1584,12 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     expect(await cursor()).toBe(c);
     await page.keyboard.press('Enter');
     await expect(root).toHaveAttribute('data-cursor', 'off');
+
+    // The southeast corner is partial in both dimensions.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+End');
+    expect(await cursor()).toBe(W * H - 1);
+    await expectEscapeClearsCursor(W * H - 1);
   });
 
   test('F27 QA-10: without JavaScript the explorer explains the fallback, no loading state', async ({

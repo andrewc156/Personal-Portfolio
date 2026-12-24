@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Hero from '../../../components/hero/Hero.astro';
+import HeroSettings from '../../../components/hero/HeroSettings.astro';
+import WaterHeader from '../../../components/explorer/WaterHeader.astro';
+---
+
+<BaseLayout
+  title="Rising water on generated terrain"
+  description="Watch lakes form and merge on a generated landscape. Try another terrain, move the water level or inspect a lake’s bar."
+>
+  <div class="container terrain">
+    <WaterHeader terrain />
+    <Hero />
+  </div>
+  <HeroSettings slot="settings" />
+</BaseLayout>
+
+<style>
+  .terrain {
+    padding-block: var(--space-5) var(--space-7);
+  }
+</style>

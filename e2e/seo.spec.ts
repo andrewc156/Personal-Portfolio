@@ -15,6 +15,7 @@ const PAGES = [
   '/cv/',
   '/about/',
   '/rising-water/',
+  '/rising-water/terrain/',
 ];
 
 const OG_WIDTH = 1200;

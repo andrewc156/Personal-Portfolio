@@ -46,7 +46,8 @@ const inegi = basin ? inegiNote(basin) : null;
 <section class="section about-data" id={id} aria-labelledby={`${id}-title`}>
   <h2 id={`${id}-title`}>About the data</h2>
   <p>
-    The <a href={meta.source.registry}>Copernicus DEM GLO-90</a> digital surface model includes
+    The map and barcode use the same {meta.width} × {meta.height} elevation grid. The{' '}
+    <a href={meta.source.registry}>Copernicus DEM GLO-90</a> digital surface model includes
     buildings and vegetation. Each {meta.cellDeg}° grid cell takes the minimum elevation in a
     {` ${gridBlock} × ${gridBlock}`} block of source pixels to retain low samples. The precomputed
     shaded relief uses block means over {`${shadeBlock} × ${shadeBlock}`} pixels. Blocks can be

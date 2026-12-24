@@ -1,0 +1,67 @@
+---
+import { withBase } from '../../lib/url';
+
+interface Props {
+  terrain?: boolean;
+}
+const { terrain = false } = Astro.props;
+---
+
+<header class="water-header">
+  <h1 id="hero-title">Rising water</h1>
+  <nav aria-label="Landscape">
+    <a href={withBase('/rising-water/')} aria-current={terrain ? undefined : 'page'}>
+      Colorado River Basin
+    </a>
+    <a href={withBase('/rising-water/terrain/')} aria-current={terrain ? 'page' : undefined}>
+      Generated terrain
+    </a>
+  </nav>
+</header>
+
+<style>
+  .water-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  a {
+    padding-block: var(--space-3);
+    margin-block-end: -1px;
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  a[aria-current] {
+    color: var(--color-accent);
+    border-block-end: 2px solid;
+  }
+
+  a:not([aria-current]):focus-visible {
+    text-decoration: underline;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:not([aria-current]):hover {
+      color: var(--color-accent-hover);
+      text-decoration: underline;
+    }
+  }
+</style>

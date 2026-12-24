@@ -93,6 +93,7 @@ describe('Lighthouse route set', () => {
       'research/index.html',
       'research/water-quality/index.html',
       'rising-water/index.html',
+      'rising-water/terrain/index.html',
       '_astro/app.js',
     ]);
     expect(budgets.listRoutes(dist)).toEqual([
@@ -102,6 +103,7 @@ describe('Lighthouse route set', () => {
       '/research/',
       '/research/water-quality/',
       '/rising-water/',
+      '/rising-water/terrain/',
     ]);
   });
 
@@ -133,7 +135,24 @@ describe('Lighthouse budgets', () => {
   });
 
   it('passes the explorer at 80 even though ordinary routes need 90', () => {
-    expect(failures('/rising-water/', perf([0.8, 0.8, 0.8]))).toEqual([]);
+    for (const path of ['/rising-water/', '/rising-water/?level=3#mask', '/rising-water/#mask']) {
+      expect(failures(path, perf([0.8, 0.8, 0.8])), path).toEqual([]);
+    }
+  });
+
+  it('keeps the 90 floor on generated terrain and other URLs containing the explorer path', () => {
+    for (const path of [
+      '/rising-water/terrain/',
+      '/rising-water/terrain/?seed=42#hero-title',
+      '/projects/rising-water/',
+      '/?next=/rising-water/',
+      '/#/rising-water/',
+    ]) {
+      expect(ids(failures(path, perf([0.89, 0.89, 0.89]))), path).toEqual([
+        'categories:performance',
+      ]);
+      expect(failures(path, perf([0.9, 0.9, 0.9])), path).toEqual([]);
+    }
   });
 
   it('fails an ordinary route when its median performance is below 90', () => {
@@ -155,7 +174,7 @@ describe('Lighthouse budgets', () => {
   });
 
   it('enforces the common budgets on every route', () => {
-    for (const path of ['/', '/rising-water/']) {
+    for (const path of ['/', '/rising-water/', '/rising-water/terrain/']) {
       const bad = Array.from({ length: 3 }, () => ({
         accessibility: 0.94,
         cls: 0.06,
@@ -178,7 +197,15 @@ describe('Lighthouse budgets', () => {
   });
 
   it('gives every route exactly one performance assertion', () => {
-    for (const path of ['/', '/404.html', '/rising-water/', '/garden/', '/research/x/']) {
+    for (const path of [
+      '/',
+      '/404.html',
+      '/rising-water/',
+      '/rising-water/?level=3#mask',
+      '/rising-water/terrain/',
+      '/garden/',
+      '/research/x/',
+    ]) {
       const results = getAllAssertionResults(
         { ...budgets.buildAssert(), includePassedAssertions: true },
         [lhr(path)],

@@ -1,5 +1,5 @@
 ---
-/** Index of research areas; each card links to its topic page. */
+/** Each area leads to a topic page and a filtered view of the work archive. */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ResearchList from '../../components/content/ResearchList.astro';
 import { displayName } from '../../components/site/profile';
@@ -13,12 +13,16 @@ const description = `${displayName} studies ${new Intl.ListFormat('en').format(t
 <BaseLayout title="Research" description={description}>
   <div class="container research-index">
     <h1>Research</h1>
-    <ResearchList headingLevel={2} />
+    <ResearchList />
   </div>
 </BaseLayout>
 
 <style>
   .research-index {
-    padding-block: var(--space-7) var(--space-8);
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  h1 {
+    margin-block-end: var(--space-6);
   }
 </style>

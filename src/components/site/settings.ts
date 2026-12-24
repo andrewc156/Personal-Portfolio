@@ -103,7 +103,7 @@ export function isSettingsOpen(): boolean {
 }
 
 /** Keep the header pinned while the browser still renders the closed drawer. */
-function syncHeaderPin(panel: HTMLElement, open: boolean): void {
+function syncHeaderPin(panel: HTMLElement, open: boolean, gear?: HTMLButtonElement): void {
   const root = document.documentElement;
   const exit = open
     ? undefined
@@ -118,11 +118,18 @@ function syncHeaderPin(panel: HTMLElement, open: boolean): void {
   root.toggleAttribute('data-settings-open', open);
 
   if (!exit) return;
+  const scrollAtClose = window.scrollY;
   const unpin = () => {
     // An interrupted exit must not unpin a reopened drawer or a later exit.
     if (panelExit !== exit) return;
     panelExit = undefined;
+    // Escape returns focus while the gear is sticky. Reveal it in normal flow
+    // only if the visitor has neither moved focus nor scrolled during the exit.
+    const reveal = gear && document.activeElement === gear && window.scrollY === scrollAtClose;
     root.removeAttribute('data-settings-exiting');
+    if (reveal && gear.getBoundingClientRect().top < 0) {
+      gear.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
   };
   // Theme changes and other motion overrides cancel the transition.
   void exit.finished.then(unpin, unpin);
@@ -137,13 +144,19 @@ export function setSettingsOpen(open: boolean, moveFocus = true): void {
   // inert keeps it out of the tab order and the AX tree; cleared before focus moves in.
   panel.inert = !open;
   panel.hidden = !open;
-  syncHeaderPin(panel, open);
+  const trigger = opener?.isConnected ? opener : toggles[0];
+  const gear =
+    !open && moveFocus && trigger?.hasAttribute('data-settings-toggle') && !isSheet()
+      ? trigger
+      : undefined;
+  syncHeaderPin(panel, open, gear);
   for (const toggle of toggles) toggle.setAttribute('aria-expanded', String(open));
   syncModal(panel);
   store(open);
   if (moveFocus) {
     if (open) panel.querySelector<HTMLElement>('[data-settings-title]')?.focus();
-    else (opener?.isConnected ? opener : toggles[0])?.focus();
+    // A native smooth scroll toward a sticky gear may outlive the exit.
+    else trigger?.focus({ preventScroll: !!gear && !!panelExit });
   }
   if (!open) opener = undefined;
   panel.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE_EVENT, { detail: { open }, bubbles: true }));

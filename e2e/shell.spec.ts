@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 /** F1 site shell: theme, header/nav, skip link, settings panel, 404, requests, layout. */
 
 const SECTION_ANCHORS = ['mission', 'work', 'research', 'open-science', 'contact'];
+const TERRAIN = '/rising-water/terrain/';
 const WIDTHS = [375, 768, 1280];
 const THEMES = ['light', 'dark'] as const;
 
@@ -301,7 +302,7 @@ test.describe('header and navigation', () => {
     test(`theme and Settings icon ink aligns in ${colorScheme} mode`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.emulateMedia({ colorScheme });
-      await page.goto('/');
+      await page.goto(TERRAIN);
 
       const toggle = page.locator('[data-theme-toggle]');
       await expect(toggle).toHaveAttribute('aria-pressed', String(colorScheme === 'dark'));
@@ -322,18 +323,24 @@ test.describe('header and navigation', () => {
     });
   }
 
-  test('has wordmark, nav items and gear on home', async ({ page }) => {
+  test('home has a named mark and four navigation links without terrain controls', async ({
+    page,
+  }) => {
     await page.goto('/');
-    await expect(page.locator('header .wordmark')).toHaveText('Andrew Chincea');
+    const mark = page.locator('header .wordmark');
+    await expect(mark).toHaveAccessibleName('Andrew Chincea');
+    await expect(mark).toHaveAttribute('href', '/');
+    await expect(mark).toHaveAttribute('aria-current', 'page');
+    await expect(mark.locator('img')).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link')).toHaveText(['Research', 'Garden', 'Rising water', 'CV']);
+    await expect(nav.getByRole('link')).toHaveText(['Research', 'Work', 'Rising water', 'CV']);
     await expect(nav.getByRole('link', { name: 'Rising water' })).toHaveAttribute(
       'href',
       '/rising-water/',
     );
     await expect(nav.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/cv/');
-    await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toBeVisible();
-    const garden = nav.getByRole('link', { name: 'Garden', exact: true });
+    await expect(page.locator('[data-settings-toggle], #settings-panel, canvas')).toHaveCount(0);
+    const garden = nav.getByRole('link', { name: 'Work', exact: true });
     await expect(garden).toHaveAttribute('href', '/garden/');
     await garden.click();
     await expect(page).toHaveURL('/garden/');
@@ -344,6 +351,51 @@ test.describe('header and navigation', () => {
     await expect(page).toHaveURL('/research/');
     await expect(research).toHaveAttribute('aria-current', 'page');
   });
+
+  for (const width of [320, 375, 768, 1280]) {
+    test(`the illustrated masthead keeps both lines readable at ${width}px without scripts`, async ({
+      browser,
+    }) => {
+      const page = await browser.newPage({
+        javaScriptEnabled: false,
+        viewport: { width, height: 812 },
+      });
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Andrew Chincea');
+      await expect(page.locator('.masthead p')).toHaveText('Mathematics × Data Science');
+      const frame = page.locator('.masthead__frame');
+      const photo = frame.locator('img');
+      await expect(photo).toHaveAttribute('alt', '');
+      expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      for (const scale of [100, 200]) {
+        const layout = await frame.evaluate(async (el, scale) => {
+          document.documentElement.style.fontSize = scale + '%';
+          await document.fonts.ready;
+          const bounds = el.getBoundingClientRect();
+          const rows = Array.from(el.querySelectorAll('h1, p'), (row) => {
+            const range = document.createRange();
+            range.selectNodeContents(row);
+            const rect = range.getBoundingClientRect();
+            return {
+              lines: range.getClientRects().length,
+              inside:
+                rect.left >= bounds.left &&
+                rect.right <= bounds.right &&
+                rect.top >= bounds.top &&
+                rect.bottom <= bounds.bottom,
+            };
+          });
+          const title = el.querySelector('h1')!.getBoundingClientRect();
+          const label = el.querySelector('p')!.getBoundingClientRect();
+          return { rows, spaced: title.bottom <= label.top };
+        }, scale);
+        expect(layout.spaced).toBe(true);
+        expect(layout.rows.map((row) => row.inside)).toEqual([true, true]);
+        if (scale === 100) expect(layout.rows.map((row) => row.lines)).toEqual([1, 1]);
+      }
+      await page.close();
+    });
+  }
 
   test('section anchors keep their order and accept direct links, including retired nav shortcuts', async ({
     page,
@@ -399,17 +451,39 @@ test.describe('header and navigation', () => {
     }
   });
 
+  test('all four navigation links fit at compact widths and with larger text', async ({ page }) => {
+    for (const path of ['/', TERRAIN]) {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      for (const [width, textSize] of [
+        [320, 100],
+        [336, 100],
+        [375, 100],
+        [416, 100],
+        [420, 125],
+        [375, 200],
+      ] as const) {
+        await page.setViewportSize({ width, height: 812 });
+        const overflow = await page.locator('.site-nav ul').evaluate((nav, scale) => {
+          document.documentElement.style.fontSize = scale + '%';
+          return nav.scrollWidth - nav.clientWidth;
+        }, textSize);
+        expect(overflow, `${path} ${width}px, ${textSize}%`).toBe(0);
+      }
+    }
+  });
+
   for (const width of [320, 375]) {
     test(`the header and page reflow at default and doubled text at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 812 });
-      for (const path of ['/', '/garden/', '/rising-water/']) {
+      for (const path of ['/', '/garden/', '/rising-water/', TERRAIN]) {
         await page.goto(path);
         if (path === '/rising-water/') {
           await expect(page.locator('[data-explorer]')).toHaveAttribute('data-ready', 'true');
         }
-        await expect(page.locator('.wordmark')).toHaveText('Andrew Chincea');
+        await expect(page.locator('.wordmark')).toHaveAccessibleName('Andrew Chincea');
         for (const scale of [100, 200]) {
           const result = await page.evaluate(async (scale) => {
             const root = document.documentElement;
@@ -430,7 +504,7 @@ test.describe('header and navigation', () => {
           }, scale);
           expect(result, `${path} at ${scale}%`).toEqual({ overflow: 0, overlap: false });
         }
-        if (path === '/') {
+        if (path === TERRAIN) {
           await page.locator('[data-settings-toggle]').click();
           const sheet = page.locator('.settings__body');
           await expect(sheet).toBeVisible();
@@ -481,7 +555,7 @@ test.describe('header and navigation', () => {
 test.describe('settings panel', () => {
   test('opens, closes on Esc, returns focus to the gear', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const gear = page.getByRole('button', { name: 'Art settings', exact: true });
     const panel = page.locator('#settings-panel');
     await expect(gear).toHaveAttribute('aria-expanded', 'false');
@@ -513,7 +587,7 @@ test.describe('settings panel', () => {
   });
 
   test('slider readout updates live in monospace', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(TERRAIN);
     await page.getByRole('button', { name: 'Art settings', exact: true }).click();
     const slider = page.locator('#settings-panel input[type="range"]').first();
     const id = await slider.getAttribute('id');
@@ -527,7 +601,7 @@ test.describe('settings panel', () => {
   });
 
   test('open/closed state is remembered', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const gear = page.getByRole('button', { name: 'Art settings', exact: true });
     await gear.click();
     await page.reload();
@@ -543,7 +617,7 @@ test.describe('settings panel', () => {
 
   test('right drawer on desktop, bottom sheet on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     await page.getByRole('button', { name: 'Art settings', exact: true }).click();
     const panel = page.locator('#settings-panel');
     const clientWidth = () => page.evaluate(() => document.documentElement.clientWidth);
@@ -570,7 +644,7 @@ test.describe('settings panel', () => {
   for (const width of [1184, 1280]) {
     test(`header tools stay usable while the drawer is open at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/');
+      await page.goto(TERRAIN);
       const gear = page.getByRole('button', { name: 'Art settings', exact: true });
       const toggle = page.locator('[data-theme-toggle]');
       const panel = page.locator('#settings-panel');
@@ -596,7 +670,7 @@ test.describe('settings panel', () => {
 
   test('keyboard order runs gear → panel', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const gear = page.getByRole('button', { name: 'Art settings', exact: true });
     await gear.focus();
     await page.keyboard.press('Enter');
@@ -615,7 +689,7 @@ test.describe('settings panel', () => {
       page,
     }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto('/');
+      await page.goto(TERRAIN);
       const panel = page.locator('#settings-panel');
       const button =
         opener === 'header gear'
@@ -697,7 +771,7 @@ test.describe('settings panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const gear = page.getByRole('button', { name: 'Art settings', exact: true });
     const panel = page.locator('#settings-panel');
     await gear.click();
@@ -722,7 +796,7 @@ test.describe('settings panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     await page.getByRole('button', { name: 'Art settings', exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
@@ -743,7 +817,7 @@ test.describe('settings panel', () => {
   ] as const) {
     test(`enter/exit are interruptible transitions, no jumps (${w}px, F28)`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
-      await page.goto('/');
+      await page.goto(TERRAIN);
       await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toBeEnabled();
       const r = await sampleInterrupt(page, axis);
       expect(r.error).toBe('');
@@ -778,7 +852,7 @@ test.describe('settings panel', () => {
         reducedMotion: 'reduce',
       });
       const page = await ctx.newPage();
-      await page.goto('/');
+      await page.goto(TERRAIN);
       await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toBeEnabled();
       const t = await page.evaluate(async () => {
         const p = document.getElementById('settings-panel')!;
@@ -807,7 +881,7 @@ test.describe('settings panel', () => {
       isMobile: true,
     });
     const page = await ctx.newPage();
-    await page.goto('/');
+    await page.goto(TERRAIN);
     // The 16px rule is keyed on (pointer: coarse); make sure the emulation provides it.
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     const sizes = await page.$$eval('#settings-panel .select-row select', (els) =>
@@ -820,7 +894,7 @@ test.describe('settings panel', () => {
 
   test('desktop: Settings selects keep the small control size (F28)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const sizes = await page.$$eval('#settings-panel .select-row select', (els) =>
       els.map((e) => getComputedStyle(e).fontSize),
     );
@@ -831,7 +905,7 @@ test.describe('settings panel', () => {
   test('modal sheet dims the page; the wide drawer does not (F28)', async ({ page }) => {
     const scrim = () => page.evaluate(() => getComputedStyle(document.body, '::after').opacity);
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const gear = page.getByRole('button', { name: 'Art settings', exact: true });
     await expect(gear).toBeEnabled();
     expect(await scrim()).toBe('0');
@@ -850,9 +924,11 @@ test.describe('settings panel', () => {
   });
 
   test('gear is absent on pages without settings', async ({ page }) => {
-    await page.goto('/this-page-does-not-exist/');
-    await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toHaveCount(0);
-    await expect(page.locator('#settings-panel')).toHaveCount(0);
+    for (const path of ['/', '/rising-water/', '/this-page-does-not-exist/']) {
+      await page.goto(path);
+      await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toHaveCount(0);
+      await expect(page.locator('#settings-panel')).toHaveCount(0);
+    }
   });
 });
 
@@ -905,8 +981,11 @@ test.describe('focus after history navigation', () => {
           // The QA steps: wait for the scroll to Research to settle, then Tab.
           await scrollSettled(page);
           await expect(page.locator('.wordmark')).not.toBeInViewport();
-          // Focus the first article link, as a keyboard user would with Tab.
-          const article = page.locator('#research a[href*="/research/"]').first();
+          // The overview comes before links to specific topics.
+          const overview = page.locator('#research a[href="/research/"]');
+          const article = page.locator('#research ul a[href*="/research/"]').first();
+          await page.keyboard.press('Tab');
+          await expect(overview).toBeFocused();
           await page.keyboard.press('Tab');
           await expect(article).toBeFocused();
           await scrollSettled(page);
@@ -934,6 +1013,8 @@ test.describe('focus after history navigation', () => {
           await page.keyboard.press('Enter');
           await expect(page).toHaveURL(/#research$/);
           await scrollSettled(page);
+          await page.keyboard.press('Tab');
+          await expect(overview).toBeFocused();
           await page.keyboard.press('Tab');
           await expect(article).toBeFocused();
           await page.keyboard.press('Enter');
@@ -985,7 +1066,7 @@ test.describe('no-JS shell controls', () => {
         ),
       ).toBeLessThan(1);
     }
-    await nojs.goto('/');
+    await nojs.goto(TERRAIN);
     await expect(nojs.locator('[data-settings-toggle]')).toBeDisabled();
     // Tabbing through the header never lands on either control.
     const stops: string[] = [];
@@ -1004,7 +1085,7 @@ test.describe('no-JS shell controls', () => {
     expect(stops).not.toContain('Art settings');
     await ctx.close();
 
-    await page.goto('/');
+    await page.goto(TERRAIN);
     await expect(page.locator('html')).toHaveClass(/(^|\s)js(\s|$)/);
     await expect(page.locator('[data-theme-toggle]')).toBeEnabled();
     await expect(page.locator('[data-settings-toggle]')).toBeEnabled();
@@ -1060,7 +1141,7 @@ test.describe('requests and fonts', () => {
       if (new URL(url).origin !== origin) foreign.push(url);
       if (req.resourceType() === 'font') fonts.push(url);
     });
-    for (const path of ['/', '/404.html', '/this-page-does-not-exist/']) {
+    for (const path of ['/', TERRAIN, '/404.html', '/this-page-does-not-exist/']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
     }
@@ -1073,6 +1154,7 @@ test.describe('requests and fonts', () => {
         .map((f) => f.family.replace(/['"]/g, ''));
     });
     expect(families).toContain('IBM Plex Sans');
+    expect(families).toContain('Source Serif 4');
   });
 });
 
@@ -1085,7 +1167,7 @@ test.describe('layout and accessibility', () => {
           viewport: { width, height: 900 },
         });
         const page = await ctx.newPage();
-        for (const path of ['/', '/this-page-does-not-exist/']) {
+        for (const path of ['/', TERRAIN, '/this-page-does-not-exist/']) {
           await page.goto(path);
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1101,10 +1183,12 @@ test.describe('layout and accessibility', () => {
       const page = await ctx.newPage();
       await page.goto('/');
       await expectNoSeriousAxe(page, `/ ${colorScheme}`);
+      await page.goto(TERRAIN);
+      await expectNoSeriousAxe(page, `${TERRAIN} ${colorScheme}`);
       await page.getByRole('button', { name: 'Art settings', exact: true }).click();
       await expect(page.locator('#settings-panel')).toBeVisible();
       await animationsSettled(page, '#settings-panel');
-      await expectNoSeriousAxe(page, `/ ${colorScheme} with settings open`);
+      await expectNoSeriousAxe(page, `${TERRAIN} ${colorScheme} with settings open`);
       await page.goto('/this-page-does-not-exist/');
       await expectNoSeriousAxe(page, `404 ${colorScheme}`);
       await ctx.close();
@@ -1156,7 +1240,7 @@ test.describe('layout and accessibility', () => {
   test('every :hover rule is gated by (hover: hover) and (pointer: fine) (F28)', async ({
     page,
   }) => {
-    for (const path of ['/', '/garden/', '/research/', '/rising-water/']) {
+    for (const path of ['/', '/garden/', '/research/', '/rising-water/', TERRAIN]) {
       await page.goto(path);
       const ungated = await page.evaluate(() => {
         const bad: string[] = [];
@@ -1196,7 +1280,7 @@ test.describe('layout and accessibility', () => {
       isMobile: true,
     });
     const page = await ctx.newPage();
-    await page.goto('/');
+    await page.goto(TERRAIN);
     const btn = page.locator('.hero__btn[data-hero-new]');
     await expect(btn).toBeEnabled();
     await btn.scrollIntoViewIfNeeded();
@@ -1216,7 +1300,7 @@ test.describe('layout and accessibility', () => {
         reducedMotion,
       });
       const page = await ctx.newPage();
-      await page.goto('/');
+      await page.goto(TERRAIN);
       expect(
         await page.evaluate(() =>
           getComputedStyle(document.documentElement).getPropertyValue(
@@ -1226,6 +1310,7 @@ test.describe('layout and accessibility', () => {
       ).toBe('rgba(0, 0, 0, 0)');
       const btn = page.locator('.hero__btn[data-hero-new]');
       await expect(btn).toBeEnabled();
+      await btn.scrollIntoViewIfNeeded();
       const box = (await btn.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
@@ -1266,7 +1351,7 @@ test.describe('layout and accessibility', () => {
       reducedMotion: 'reduce',
     });
     const page = await ctx.newPage();
-    await page.goto('/');
+    await page.goto(TERRAIN);
     await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toBeEnabled();
     const n = await page.evaluate(() => {
       document.querySelector<HTMLButtonElement>('[data-settings-toggle]')!.click();

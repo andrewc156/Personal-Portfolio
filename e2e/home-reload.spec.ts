@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Sample through the fragment scroll animation. Checking only the first frame can
-// pass while the browser is still about to scroll away from the hero.
+// pass while the browser is still about to scroll away from the masthead.
 async function expectTopToStayVisible(page: Page): Promise<void> {
   const maxScroll = await page.evaluate(async () => {
     const start = performance.now();
@@ -20,13 +20,18 @@ async function expectTopAfterReload(page: Page): Promise<void> {
   await expectTopToStayVisible(page);
 }
 
-async function expectAnchorAtTop(page: Page, selector: string): Promise<void> {
+async function expectAnchorInPlace(page: Page, selector: string): Promise<void> {
+  const anchor = page.locator(selector);
+  await expect(anchor).toBeInViewport();
+  // The shorter homepage can reach the end of the document before the
+  // research heading reaches the top of the viewport.
   const offset = () =>
-    page
-      .locator(selector)
-      .evaluate((el) =>
-        Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)),
-      );
+    anchor.evaluate((el) => {
+      const margin = parseFloat(getComputedStyle(el).scrollMarginTop);
+      const end = document.documentElement.scrollHeight - innerHeight;
+      const target = Math.min(end, el.getBoundingClientRect().top + scrollY - margin);
+      return Math.abs(target - scrollY);
+    });
   await expect.poll(offset).toBeLessThan(2);
 }
 
@@ -45,9 +50,11 @@ for (const path of ['/', '/cv/']) {
   });
 }
 
-test('reload keeps the hero visible after scrolling back from Mission', async ({ page }) => {
+test('reload keeps the masthead visible after scrolling back from the introduction', async ({
+  page,
+}) => {
   await page.goto('/#mission');
-  await expectAnchorAtTop(page, '#mission');
+  await expectAnchorInPlace(page, '#mission');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expectTopAfterReload(page);
   await expect(page).toHaveURL(/\/#mission$/);
@@ -88,20 +95,20 @@ async function duringSlowReload(page: Page, interact: () => Promise<void>): Prom
   });
 }
 
-test('a slow reload keeps the hero visible and honors a new section link during load', async ({
+test('a slow reload keeps the masthead visible and honors a new section link during load', async ({
   page,
 }) => {
   await page.goto('/#mission');
-  await expectAnchorAtTop(page, '#mission');
+  await expectAnchorInPlace(page, '#mission');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await duringSlowReload(page, async () => {
     await expectTopToStayVisible(page);
     await expect(page).toHaveURL(/\/#mission$/);
     await page.getByRole('navigation').getByRole('link', { name: 'Research' }).click();
-    await expectAnchorAtTop(page, '#research');
+    await expectAnchorInPlace(page, '#research');
   });
   await expect(page).toHaveURL(/\/#research$/);
-  await expectAnchorAtTop(page, '#research');
+  await expectAnchorInPlace(page, '#research');
   await page.goBack();
   await expect(page).toHaveURL(/\/#mission$/);
   expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
@@ -109,7 +116,7 @@ test('a slow reload keeps the hero visible and honors a new section link during 
 
 test('a wheel scroll during reload survives native scroll restoration', async ({ page }) => {
   await page.goto('/#mission');
-  await expectAnchorAtTop(page, '#mission');
+  await expectAnchorInPlace(page, '#mission');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   const previousMode = await page.evaluate(() => history.scrollRestoration);
   await duringSlowReload(page, async () => {
@@ -123,9 +130,11 @@ test('a wheel scroll during reload survives native scroll restoration', async ({
   expect(await page.evaluate(() => history.scrollRestoration)).toBe(previousMode);
 });
 
-test('a Mission deep link opens at Mission and reloads at the top', async ({ page }) => {
+test('an encoded Mission fragment on a legacy seeded link stays on home through reload', async ({
+  page,
+}) => {
   await page.goto('/?seed=42#%6dission');
-  await expectAnchorAtTop(page, '#mission');
+  await expectAnchorInPlace(page, '#mission');
   const length = await page.evaluate(() => {
     history.replaceState({ marker: 'keep' }, '');
     return history.length;
@@ -134,6 +143,28 @@ test('a Mission deep link opens at Mission and reloads at the top', async ({ pag
   await expect(page).toHaveURL(/\?seed=42#%6dission$/);
   expect(await page.evaluate(() => history.state)).toEqual({ marker: 'keep' });
   expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
+test('a shared seed opens the terrain without inserting a duplicate history entry', async ({
+  page,
+}) => {
+  await page.goto('/about/');
+  await page.goto('/?seed=42&from=notes&from=lab', { waitUntil: 'commit' });
+  const terrain = '/rising-water/terrain/?seed=42&from=notes&from=lab';
+  await expect(page).toHaveURL(terrain);
+  await expect(page.locator('#hero-seed')).toHaveValue('42');
+  await page.goBack();
+  await expect(page).toHaveURL('/about/');
+  await page.goForward();
+  await expect(page).toHaveURL(terrain);
+  await expect(page.locator('#hero-seed')).toHaveValue('42');
+});
+
+test('an old animation link with a section target opens that section on home', async ({ page }) => {
+  await page.goto('/?mode=pond&seed=42#research');
+  await expectAnchorInPlace(page, '#research');
+  await expect(page).toHaveURL('/?mode=pond&seed=42#research');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Andrew Chincea');
 });
 
 test('Back and Forward restore scroll after a reload', async ({ page }) => {

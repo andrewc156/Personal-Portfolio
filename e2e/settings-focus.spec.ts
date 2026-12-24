@@ -25,7 +25,7 @@ const controls = [
 
 for (const opener of ['Art settings', 'Animation settings']) {
   test(`modal Settings tab order wraps in both directions from ${opener}`, async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/rising-water/terrain/');
     const button = page.getByRole('button', { name: opener, exact: true });
     const panel = page.getByRole('dialog', { name: 'Art settings' });
     await expect(button).toBeEnabled();
@@ -75,7 +75,7 @@ for (const width of [768, 880, 1280]) {
     browserName,
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('/');
+    await page.goto('/rising-water/terrain/');
     const gear = page.locator('[data-settings-toggle]');
     const panel = page.locator('#settings-panel');
     const reset = panel.getByRole('button', { name: 'Reset' });
@@ -109,14 +109,14 @@ for (const width of [768, 880, 1280]) {
         await page.keyboard.press(`Shift+${tab}`);
         await expectUncovered(hero.locator('[data-hero-new]'));
 
-        const contact = page.locator('#contact');
-        await contact.locator('a[href^="mailto:"]').focus();
-        for (const name of ['GitHub', 'LinkedIn']) {
+        const footer = page.getByRole('contentinfo');
+        await page.locator('.hero__caption a').focus();
+        for (const name of ['About', 'Source']) {
           await page.keyboard.press(tab);
-          await expectUncovered(contact.getByRole('link', { name }));
+          await expectUncovered(footer.getByRole('link', { name }));
         }
         await page.keyboard.press(`Shift+${tab}`);
-        await expectUncovered(contact.getByRole('link', { name: 'GitHub' }));
+        await expectUncovered(footer.getByRole('link', { name: 'About' }));
       }
     }
     await page.keyboard.press('Escape');

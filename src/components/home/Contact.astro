@@ -1,71 +1,39 @@
 ---
-/** Home: Contact (spec §4.3 item 7). Only links that exist; hidden when there are none. */
 import { contactLinks } from '../content/contact';
 import { getCopy } from '../content/work';
 
-export interface Props {
+interface Props {
   id: string;
 }
 const { id } = Astro.props;
-const links = contactLinks();
+const email = contactLinks().find((link) => link.label === 'Email');
 const lead = await getCopy('contact');
 ---
 
-{links.length > 0 && (
-  <section id={id} class="section home-section home-contact" aria-labelledby={`${id}-title`}>
-    <div class="container">
-      <div class="contact-intro">
-        <h2 id={`${id}-title`} class="section-title">
-          Contact
-        </h2>
-        {lead.text && <p data-confirmed={String(lead.confirmed)}>{lead.text}</p>}
-      </div>
-      <ul class="contact-shortcuts" role="list">
-        {links.map((link) => (
-          <li>
-            <a href={link.href}>{link.label === 'Email' ? link.text : link.label}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
+{email && (
+  <section id={id} class="container home-section invitation" aria-label="Contact">
+    <p data-confirmed={String(lead.confirmed)}>
+      {lead.text}{' '}
+      <a href={email.href}>
+        Email me <span aria-hidden="true">↗</span>
+      </a>
+    </p>
   </section>
 )}
 
 <style>
-  .home-contact > .container {
-    display: grid;
-    gap: var(--space-5);
-  }
-
-  .contact-shortcuts {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0 var(--space-4);
+  .invitation p {
+    padding-block: var(--space-5) var(--space-7);
     margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .contact-shortcuts a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    overflow-wrap: anywhere;
-  }
-
-  .contact-intro p {
-    max-width: 42ch;
-    margin: 0;
-    font-size: clamp(var(--fs-body), 0.98rem + 0.35vw, 1.25rem);
+    max-width: none;
     text-wrap: pretty;
   }
 
-  @media (min-width: 48rem) {
-    .home-contact > .container {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-      gap: clamp(var(--space-6), 5vw, var(--space-8));
-      align-items: start;
-    }
+  .invitation a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 2.75rem;
+    font-weight: var(--fw-semibold);
   }
 </style>

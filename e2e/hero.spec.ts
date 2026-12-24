@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 
 /** F5 synthetic hero (spec §6.3, §10/F5). Deterministic terrain via ?seed=. */
 
-const URL = '/?seed=42';
+const TERRAIN = '/rising-water/terrain/';
+const URL = `${TERRAIN}?seed=42`;
 
 interface HeroState {
   state: string;
@@ -170,9 +171,11 @@ test.describe('hero canvas', () => {
     await expect(map).toHaveAttribute('role', 'img');
     expect((await map.getAttribute('aria-label'))?.length).toBeGreaterThan(20);
     const cap = page.locator('.hero__caption');
+    await expect(cap.getByRole('heading', { name: 'Keyboard controls' })).toBeVisible();
+    await expect(page.locator('[data-hero]')).toHaveAttribute('aria-describedby', 'hero-keys');
     await expect(cap).toContainText(RISING_CAPTION);
     await expect(
-      cap.getByRole('link', { name: 'See it on the Colorado River Basin →' }),
+      cap.getByRole('link', { name: 'Explore the Colorado River Basin →' }),
     ).toHaveAttribute('href', '/rising-water/');
   });
 
@@ -219,7 +222,7 @@ test.describe('hero canvas', () => {
         });
       });
       const start = async () => {
-        await page.goto(`/?seed=${seed}`);
+        await page.goto(`${TERRAIN}?seed=${seed}`);
         const root = page.locator('[data-hero]');
         await expect(root).toHaveAttribute('data-test-first-frame', /.+/);
         return JSON.parse((await root.getAttribute('data-test-first-frame'))!) as {
@@ -319,7 +322,12 @@ test.describe('controls', () => {
     await waitForHero(page);
     await noSmoothScroll(page);
     const hero = page.locator('[data-hero]');
+    await page.evaluate(() => document.fonts.ready);
     await hero.focus();
+    // Browsers can scroll to reveal the entire focus ring. Only subsequent
+    // keyboard shortcuts are expected to leave the page in place.
+    await animationsSettled(page, '[data-hero]');
+    const focusedY = await page.evaluate(() => window.scrollY);
     await page.keyboard.press('Space');
     expect((await heroState(page)).state).toBe('paused');
     const p0 = (await heroState(page)).progress;
@@ -330,7 +338,8 @@ test.describe('controls', () => {
     const seed = (await heroState(page)).seed;
     await page.keyboard.press('n');
     expect((await heroState(page)).seed).not.toBe(seed);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await animationsSettled(page, '[data-hero]');
+    expect(await page.evaluate(() => window.scrollY)).toBe(focusedY);
     await page.keyboard.press('Space');
     expect((await heroState(page)).state).toBe('playing');
     // The summary for screen readers updates on pause.
@@ -377,7 +386,7 @@ test.describe('controls', () => {
       isMobile: true,
     });
     const page = await ctx.newPage();
-    await page.goto('/');
+    await page.goto(TERRAIN);
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     for (const sel of ['#hero-view', '#hero-seed']) {
       const px = await page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize));
@@ -388,7 +397,7 @@ test.describe('controls', () => {
 
   test('desktop: hero fields keep their 14px size (F28)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto(TERRAIN);
     for (const sel of ['#hero-view', '#hero-seed']) {
       const px = await page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize));
       expect(px, sel).toBe(14);
@@ -696,7 +705,12 @@ test.describe('motion and pausing', () => {
     await waitForHero(page);
     await noSmoothScroll(page);
     await expect.poll(async () => (await heroState(page)).running).toBe('true');
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // The dedicated terrain page fits on a laptop. Add scroll room only for this check.
+    await page.evaluate(() => {
+      document.querySelector('main')!.style.paddingBottom = '110vh';
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await expect(page.locator('[data-hero]')).not.toBeInViewport();
     await expect.poll(async () => (await heroState(page)).running).toBe('false');
     const f0 = (await heroState(page)).frames;
     await page.waitForTimeout(600);
@@ -767,7 +781,7 @@ test.describe('lifecycle', () => {
       await raf();
       await raf();
       h.update({ view: 'diagram' });
-      root.style.setProperty('max-width', '40rem');
+      root.style.setProperty('max-width', '24rem');
       await raf();
       await raf();
       const before = h.pendingTimers;
@@ -801,7 +815,7 @@ test.describe('lifecycle', () => {
 
 test.describe('accessibility', () => {
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`axe: 0 serious/critical on / (${colorScheme}), settings closed and open`, async ({
+    test(`axe: 0 serious/critical on ${TERRAIN} (${colorScheme}), settings closed and open`, async ({
       browser,
     }) => {
       const ctx = await browser.newContext({ colorScheme });
@@ -965,7 +979,7 @@ test.describe('F26 playback and accessibility', () => {
         reducedMotion: 'reduce',
       });
       const page = await ctx.newPage();
-      await page.goto('/?seed=123456');
+      await page.goto(`${TERRAIN}?seed=123456`);
       await waitForHero(page);
       await page.evaluate(() => {
         const h = document.querySelector<HTMLElement>('[data-hero]')!.__hero!;
@@ -1019,11 +1033,14 @@ test('legacy animation links open the seeded Rising water scene and preserve the
   await page.addInitScript(() => {
     history.replaceState({ shared: true, originalLength: history.length }, '');
   });
+  await page.goto('/about/');
   for (const mode of ['dye', 'pond', 'rivers', 'collatz', 'unknown']) {
-    await page.goto(`/?mode=${mode}&seed=42&from=shared#hero-title`);
+    const length = await page.evaluate(() => history.length);
+    await page.goto(`/?mode=${mode}&seed=42&from=shared#hero-title`, { waitUntil: 'commit' });
+    await expect(page).toHaveURL(`${TERRAIN}?seed=42&from=shared#hero-title`);
     await waitForHero(page);
-    await expect(page).toHaveURL(/\/\?seed=42&from=shared#hero-title$/);
     expect((await heroState(page)).seed).toBe('42');
+    expect(await page.evaluate(() => history.length)).toBe(length + 1);
     expect(
       await page.evaluate(
         () => history.state.shared && history.state.originalLength === history.length,
@@ -1034,38 +1051,81 @@ test('legacy animation links open the seeded Rising water scene and preserve the
   expect(modeRequests).toEqual([]);
 });
 
+test('a shared home seed opens the same terrain and leaves one history entry', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/rising-water/');
+  await page.goto('/?seed=25&from=shared', { waitUntil: 'commit' });
+  await expect(page).toHaveURL(`${TERRAIN}?seed=25&from=shared`);
+  await waitForHero(page);
+  expect((await heroState(page)).seed).toBe('25');
+  await page.goBack();
+  await expect(page).toHaveURL('/rising-water/');
+  await page.goForward();
+  await expect(page).toHaveURL(`${TERRAIN}?seed=25&from=shared`);
+  await waitForHero(page);
+  expect((await heroState(page)).seed).toBe('25');
+});
+
 test('seed changes and Research navigation preserve the paused terrain and history', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?from=shared');
+  await page.goto(`${TERRAIN}?from=shared`);
   await waitForHero(page);
-  await expect(page).toHaveURL(/\/\?from=shared$/);
+  await expect(page).toHaveURL(`${TERRAIN}?from=shared`);
+  const length = await page.evaluate(() => history.length);
   const root = page.locator('[data-hero]');
   await root.focus();
   await root.press('n');
   const chosen = await heroState(page);
-  const home = page.url();
-  const url = new globalThis.URL(home);
+  const terrain = page.url();
+  const url = new globalThis.URL(terrain);
   expect(url.searchParams.get('seed')).toBe(chosen.seed);
   expect(url.searchParams.get('from')).toBe('shared');
-  const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+  expect(await page.evaluate(() => history.length)).toBe(length);
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Research', exact: true })
     .click();
-  await expect(page).toHaveURL(home + '#research');
+  await expect(page).toHaveURL('/research/');
   await page.goBack();
-  await expect(page).toHaveURL(home);
-  await page.goForward();
-  await expect(page).toHaveURL(home + '#research');
-  expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
+  await expect(page).toHaveURL(terrain);
+  await waitForHero(page);
   expect(await heroState(page)).toMatchObject({
     seed: chosen.seed,
     progress: chosen.progress,
     state: 'paused',
   });
+  await page.goForward();
+  await expect(page).toHaveURL('/research/');
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the two landscape links support keyboard navigation and Back (JS ${javaScriptEnabled})`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/rising-water/');
+    const landscapes = page.getByRole('navigation', { name: 'Landscape' });
+    const colorado = landscapes.getByRole('link', { name: 'Colorado River Basin' });
+    const terrain = landscapes.getByRole('link', { name: 'Generated terrain' });
+    await expect(colorado).toHaveAttribute('aria-current', 'page');
+    await expect(terrain).not.toHaveAttribute('aria-current');
+    await terrain.press('Enter');
+    await expect(page).toHaveURL(TERRAIN);
+    await expect(page.locator('#hero-title')).toHaveText('Rising water');
+    await expect(terrain).toHaveAttribute('aria-current', 'page');
+    await expect(colorado).not.toHaveAttribute('aria-current');
+    await colorado.press('Enter');
+    await expect(page).toHaveURL('/rising-water/');
+    await page.goBack();
+    await expect(page).toHaveURL(TERRAIN);
+    await page.goBack();
+    await expect(page).toHaveURL('/rising-water/');
+    await context.close();
+  });
+}
 
 for (const fallback of ['no JavaScript', 'no canvas'] as const) {
   test(`the hero provides a static illustrated fallback with ${fallback}`, async ({ browser }) => {
@@ -1085,6 +1145,7 @@ for (const fallback of ['no JavaScript', 'no canvas'] as const) {
       fallback === 'no JavaScript' ? 'needs JavaScript' : 'canvas is unavailable',
     );
     await expect(figure.locator('[data-hero-strip-box]')).toBeHidden();
+    await expect(figure.locator('#hero-keys')).toBeHidden();
     await expect(figure.locator('[data-hero-play]')).toBeHidden();
     await expect(figure.locator('[data-hero-new]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Art settings', exact: true })).toBeDisabled();

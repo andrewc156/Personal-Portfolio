@@ -50,7 +50,15 @@ export const workSchema = z
       .default({}),
     // getWork validates these IDs once both collections have loaded.
     tags: z.array(z.string().min(1)).default([]),
-    featured: z.boolean().optional(),
+    /** Short homepage copy. The archive and CV retain the full title and description. */
+    featured: z
+      .object({
+        order: z.number().int(),
+        title: z.string().trim().min(1).optional(),
+        summary: z.string().trim().min(1).max(160),
+      })
+      .strict()
+      .optional(),
     draft: z.boolean(),
     confirmed: z.boolean(),
   })

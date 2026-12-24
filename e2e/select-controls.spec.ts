@@ -22,7 +22,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme });
 
     test('local Settings opens the Rising water controls in either theme', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/rising-water/terrain/');
       const settings = page
         .locator('.hero__bar')
         .getByRole('button', { name: 'Animation settings', exact: true });

@@ -159,11 +159,11 @@ export class ExplorerController {
   private tickText: string[] = [];
   private theme: ThemeName = 'light';
   private colors: Colors = {
-    text: '#1c1b19',
-    muted: '#5c574f',
-    bg: '#f7f4ee',
-    control: '#8a8378',
-    accent: '#0b4f7a',
+    text: '#142d3b',
+    muted: '#506570',
+    bg: '#ffffff',
+    control: '#71858c',
+    accent: '#006c71',
   };
   private dpr = 1;
   private L: StripLayout = stripLayout(1, 1, 1);

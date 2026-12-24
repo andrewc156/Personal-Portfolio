@@ -25,6 +25,7 @@ const PAGES = [
   '/cv/',
   '/about/',
   '/rising-water/',
+  '/rising-water/terrain/',
 ];
 
 const SECURITY: Record<string, string> = {

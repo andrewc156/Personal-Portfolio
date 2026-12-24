@@ -15,8 +15,7 @@ const path = require('node:path');
 
 const RUNS = 3;
 
-// Performance floor per route, matched against the final URL. Patterns must not
-// overlap; DEFAULT_PERFORMANCE covers every route none of them matches.
+// Performance exceptions apply to exact paths in the final URL.
 const PERFORMANCE_FLOORS = [{ pattern: '/rising-water/', minScore: 0.8 }];
 const DEFAULT_PERFORMANCE = 0.9;
 
@@ -84,7 +83,10 @@ function resolveRoutes(distDir, envUrls) {
 
 /** LHCI assert options: one matrix entry per budget group, each judged on the median run value. */
 function buildAssert() {
-  const floored = PERFORMANCE_FLOORS.map((f) => escapeRegExp(f.pattern));
+  // Match the entire pathname so the Colorado exception cannot extend to generated terrain.
+  const floored = PERFORMANCE_FLOORS.map(
+    ({ pattern }) => `https?://[^/?#]+${escapeRegExp(pattern)}(?:[?#].*)?$`,
+  );
   const performance = (minScore) => ({
     'categories:performance': ['error', { minScore, ...MEDIAN }],
   });
@@ -92,12 +94,12 @@ function buildAssert() {
     assertMatrix: [
       { matchingUrlPattern: '.*', assertions: COMMON },
       ...PERFORMANCE_FLOORS.map((f, i) => ({
-        matchingUrlPattern: floored[i],
+        matchingUrlPattern: `^${floored[i]}`,
         assertions: performance(f.minScore),
       })),
       // Every route no floor pattern matches.
       {
-        matchingUrlPattern: `^${floored.map((p) => `(?!.*${p})`).join('')}`,
+        matchingUrlPattern: `^${floored.map((p) => `(?!${p})`).join('')}`,
         assertions: performance(DEFAULT_PERFORMANCE),
       },
       ...ROUTE_EXTRAS.map((r) => ({

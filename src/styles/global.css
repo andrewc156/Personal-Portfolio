@@ -59,9 +59,15 @@ h4 {
   text-wrap: balance;
 }
 
+h1,
+h2 {
+  font-family: var(--font-serif);
+  font-weight: var(--fw-medium);
+  letter-spacing: -0.02em;
+}
+
 h1 {
   font-size: var(--fs-h1);
-  letter-spacing: -0.01em;
 }
 
 h2 {

@@ -2,25 +2,40 @@
 
 Source for [andrewchincea.com](https://andrewchincea.com), the academic site of Andrew Chincea, an undergraduate at Kennesaw State University studying mathematics (statistics concentration) and data science and analytics.
 
-The site is static. Its centerpiece is **Rising water**. Its lake barcode and persistence diagram track connected components as water rises. A finite bar runs from a lake’s birth elevation to the elevation where it merges into an older lake. The lowest lake survives every merger. This is zero-dimensional persistent homology (H0).
+The homepage introduces Andrew’s research on river networks and links to selected projects. The [work archive](https://andrewchincea.com/garden/) collects the full list of papers, posters, talks and projects.
 
-- The homepage uses generated terrain and also offers an islands barcode (H1).
-- The [Colorado explorer](https://andrewchincea.com/rising-water/) uses Copernicus DEM GLO-90 elevation data for the rectangular RiverNets study area.
+**Rising water** lets you explore what happens when lakes merge. The [Colorado explorer](https://andrewchincea.com/rising-water/) uses Copernicus DEM GLO-90 elevation data for the rectangular RiverNets study area. You can also [generate your own terrain](https://andrewchincea.com/rising-water/terrain/). Both views let you change the water level and inspect a lake barcode or a persistence diagram.
+
+A finite bar runs from a lake’s birth elevation to the elevation where it merges into an older lake. The lowest lake survives every merger. This is zero-dimensional persistent homology (H0). The generated terrain also offers an islands barcode (H1).
 
 ## Pages
 
 | Path | What it is |
 |---|---|
-| `/` | Hero animation, mission, recent work, research areas, open science, teaching, contact |
+| `/` | Introduction, contact links, selected work, research and open science |
 | `/research/` and `/research/<slug>/` | Research areas |
 | `/garden/` | Filterable list of all work (papers, posters, talks, projects) |
 | `/rising-water/` | Persistent-homology explorer on the rectangular RiverNets study area |
+| `/rising-water/terrain/` | Generated landscapes, lake and island barcodes, and terrain settings |
 | `/cv/` | CV (printable) |
 | `/about/` | About |
 
+## Choosing projects for the homepage
+
+Add a `featured` section to a published work entry in [src/content/work](src/content/work). Set an integer order and a summary of up to 160 characters. Smaller order numbers appear first. You can also supply a shorter title for the homepage. Each row links to the same destination as its entry in the archive.
+
+```yaml
+featured:
+  order: 3
+  title: NYC subway delays
+  summary: How well do weather and ridership explain a decade of subway disruptions?
+```
+
+Remove the section to take a project off the homepage while keeping it in the archive.
+
 ## Stack
 
-- [Astro](https://astro.build/) + TypeScript (strict), plain CSS with design tokens
+- [Astro](https://astro.build/) + TypeScript (strict), plain CSS with design tokens and locally hosted Source Serif 4, IBM Plex Sans and IBM Plex Mono
 - Canvas visualizations in `src/lib/viz/`; persistence engine in `src/lib/tda/`
 - Python data pipeline in `pipeline/` that builds `public/data/colorado/`
 - Tests: Vitest (unit), Playwright (e2e, accessibility, layout shift), pytest (pipeline), Lighthouse CI
@@ -79,11 +94,12 @@ To regenerate the Colorado data from raw elevation tiles, set up the Python envi
 ```
 src/
   pages/          routes
-  components/     site shell, hero, explorer, content components
+  assets/         homepage artwork
+  components/     site shell, content, generated terrain and Colorado explorer
   content/        research areas and work items (YAML)
   data/           profile, CV, copy, teaching, open science (YAML)
   lib/tda/        persistent homology (H0/H1, flooding)
-  lib/viz/        Rising water hero and Colorado explorer renderers
+  lib/viz/        generated terrain and Colorado explorer renderers
 pipeline/         Python pipeline for the Colorado elevation data
 public/data/      generated data served to the explorer
 worker/           Cloudflare Worker: http/www redirects, headers on every response

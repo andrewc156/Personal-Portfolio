@@ -2,7 +2,7 @@
 # The final station benchmark confirms the CV comparisons. Both alternatives round to 0.02.
 title: Water-quality prediction on river networks
 order: 1
-summary: I use graph-Laplacian regression on river networks to predict hourly water quality at stations that have no data.
+summary: I use graph-Laplacian regression to predict hourly water quality at river sites without sensors.
 description: >-
   I work on RiverNets, a project in the TDA Lab at Kennesaw State University. The model
   predicts five measurements (water temperature, dissolved oxygen, specific conductance, pH
@@ -26,7 +26,7 @@ position:
   start: '2026-08'
   ongoing: true
   highlights:
-    - Developed a graph-Laplacian regression model that predicts hourly water quality (water temperature, dissolved oxygen, specific conductance, pH, turbidity) at river stations with no data, using a smoothness penalty along the river network.
+    - Developed a graph-Laplacian regression model to predict hourly water quality at river sites without sensors. The model uses a smoothness penalty along the river network to predict water temperature, dissolved oxygen, specific conductance, pH and turbidity.
     - Downloaded, cleaned, and audited hourly USGS continuous water-quality records from 28 Colorado River Basin stations, tracking data completeness by station and variable.
     - Built river-network graphs in NetworkX from MERIT Hydro 90 m flow directions (67,401 nodes for the Colorado basin, compressed to 67), along with graphs for the Chattahoochee basin.
     - Applied Kron (Schur-complement) reduction to collapse the network exactly onto the station nodes, matching the full Laplacian to within 10⁻⁸ while running about 150× faster.

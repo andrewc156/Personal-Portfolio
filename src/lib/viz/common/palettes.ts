@@ -33,7 +33,7 @@ export const IDENTITY_MIN_DELTA_E = 10;
 export const IDENTITY_MIN_CONTRAST = 3;
 
 /** Barcode strip backgrounds: must match --color-surface in src/styles/tokens.css (tested). */
-export const SURFACE: Record<ThemeName, string> = { light: '#fdfbf7', dark: '#1a1d20' };
+export const SURFACE: Record<ThemeName, string> = { light: '#ffffff', dark: '#11222c' };
 
 const DEPTH_LIGHT = ['#a9cbe0', '#5b93bb', '#1f5f8f', '#0b3557'];
 const DEPTH_DARK = ['#1d3a50', '#2a6a93', '#58a6d6', '#a9d8f5'];

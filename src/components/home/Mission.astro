@@ -1,41 +1,88 @@
 ---
-/** Home: Mission (spec §4.3 item 2). Profile copy from src/data/copy.yaml. */
+import { withBase } from '../../lib/url';
+import { contactLinks } from '../content/contact';
 import { getCopy, researchHref } from '../content/work';
+import { profile } from '../site/profile';
+import ContactIcon from './ContactIcon.astro';
 
 interface Props {
   id: string;
 }
+
 const { id } = Astro.props;
 const mission = await getCopy('mission');
+const contacts = contactLinks();
+const shortcuts = [
+  ...['Email', 'LinkedIn', 'GitHub'].flatMap((label) => contacts.filter((c) => c.label === label)),
+  { label: 'CV', href: withBase('/cv/') },
+];
 ---
 
-<section id={id} class="section home-section home-section--split" aria-labelledby={`${id}-title`}>
-  <div class="container">
-    <h2 id={`${id}-title`} class="section-title">
-      Mission
-    </h2>
-    {mission.text && (
-      <p class="mission home-section__body" data-confirmed={String(mission.confirmed)}>
-        {mission.text.split(/(\bRiverNets\b)/).map((part, i) =>
-          i === 1 ? (
-            <a href={researchHref('water-quality')} aria-label="RiverNets water-quality research">
-              {part}
-            </a>
-          ) : (
-            part
-          ),
+<section id={id} class="container home-section intro" aria-label="Introduction">
+  <p>
+    I’m a math and data science undergraduate at <strong>{profile.affiliation}</strong>.
+  </p>
+  {mission.text && (
+    <p data-confirmed={String(mission.confirmed)}>
+      {mission.text
+        .split(/(\bRiverNets\b)/)
+        .map((part) =>
+          part === 'RiverNets' ? <a href={researchHref('water-quality')}>{part}</a> : part,
         )}
-      </p>
-    )}
-  </div>
+    </p>
+  )}
+  <ul role="list" aria-label="Contact links">
+    {shortcuts.map(({ label, href }) => (
+      <li>
+        <a href={href}>
+          <ContactIcon label={label} />
+          {label}
+        </a>
+      </li>
+    ))}
+  </ul>
 </section>
 
 <style>
-  .mission {
-    max-width: 53ch;
-    margin: 0;
-    font-size: clamp(1.25rem, 1.02rem + 0.8vw, 1.625rem);
-    line-height: 1.48;
+  .intro {
+    padding-block: clamp(var(--space-5), 4vw, var(--space-6)) var(--space-5);
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
     text-wrap: pretty;
+  }
+
+  .intro p {
+    margin-block-end: var(--space-3);
+  }
+
+  .intro strong,
+  .intro p a {
+    font-weight: var(--fw-semibold);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 clamp(var(--space-3), 3.75vw, var(--space-5));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li a {
+    display: inline-flex;
+    gap: 0.4em;
+    align-items: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    font-size: clamp(var(--fs-small), 0.8rem + 0.4vw, 1rem);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    li a:hover {
+      text-decoration: underline;
+    }
   }
 </style>

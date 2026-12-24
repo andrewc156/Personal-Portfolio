@@ -2,6 +2,7 @@
 
 | Feature | Owner | State | Attempt | Last report | Notes |
 |---|---|---|---|---|---|
+| F31 Portfolio redesign | site-builder, viz-builder | done | 2 | [Independent verification](checks/F31/attempt-2.md) | PASS. Checked the new RiverNets wording, three featured projects, all 11 pages and both water views. Legacy terrain redirects require JavaScript. Physical device checks remain separate. |
 | Homepage and navigation (#80, #81, #88, #90) | site-builder, viz-builder | done | 1 | [Check](checks/NavigationAccess/attempt-1.md) | PASS. Keyboard focus, navigation and doubled text verified in Chromium and WebKit. |
 | Research, Garden and CV (#82, #86, #87, #89, #91) | site-builder | done | 2 | [Check](checks/PortfolioContent/attempt-2.md) | PASS. Verified the corrected print margins, research results, Garden and citations. |
 | Colorado controls and grid (#83, #84, #85, #92) | viz-builder, site-builder | done | 1 | [Check](checks/ColoradoAccess/attempt-1.md) | PASS_WITH_NOTES. All 600 bars matched. Shared footer overflow belongs to #81. |

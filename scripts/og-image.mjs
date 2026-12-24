@@ -1,6 +1,6 @@
-// Social-card image (spec §5, §10/F7.4): a static 1200×630 PNG of a hero frame.
+// Social-card image (spec §5, §10/F7.4): a static 1200×630 PNG of generated terrain.
 //
-// Captures the home-page hero (map + barcode strip) at a fixed seed and water level,
+// Captures the generated terrain (map + barcode strip) at a fixed seed and water level,
 // then composites it with the name and tagline from src/data/profile.yaml into
 // public/og/social-card.png. Uses Playwright's Chromium only; no other dependencies.
 //
@@ -49,7 +49,7 @@ const escapeHtml = (s) =>
 
 const browser = await chromium.launch();
 try {
-  // 1. A hero frame: light theme, reduced motion (no autoplay), fixed seed and level.
+  // 1. A terrain frame: light theme, reduced motion (no autoplay), fixed seed and level.
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 2,
@@ -59,7 +59,9 @@ try {
   const page = await ctx.newPage();
   // Relative to --base, so a sub-path server (e.g. http://localhost:4409/Personal-Portfolio/) works too.
   const home = new URL(base.endsWith('/') ? base : `${base}/`);
-  await page.goto(new URL(`?seed=${seed}`, home).href, { waitUntil: 'networkidle' });
+  await page.goto(new URL(`rising-water/terrain/?seed=${seed}`, home).href, {
+    waitUntil: 'networkidle',
+  });
   await page.evaluate(() => localStorage.setItem('theme', 'light'));
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => Boolean(document.querySelector('[data-hero]')?.__hero));

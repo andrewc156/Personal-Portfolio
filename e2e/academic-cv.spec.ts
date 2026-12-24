@@ -7,6 +7,24 @@ const { full_name, contact } = parse(readFileSync('src/data/profile.yaml', 'utf8
   contact: { email: string; github: string; linkedin: string };
 };
 
+test('the CV heading and contact links fit a 320px screen with doubled text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto('/cv/');
+  await page.addStyleTag({ content: ':root { font-size: 200% }' });
+  await page.evaluate(() => document.fonts.ready);
+  const heading = page.getByRole('heading', { level: 1, name: 'Curriculum vitae' });
+  await expect(heading).toBeVisible();
+  const links = page.locator('[data-cv-contact] a');
+  await expect(links).toHaveCount(3);
+  for (const item of [heading, ...(await links.all())]) {
+    const bounds = await item.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 for (const theme of ['dark', 'light']) {
   test(`printing the CV keeps contact details and omits site controls with a saved ${theme} theme`, async ({
     page,
@@ -52,6 +70,25 @@ for (const theme of ['dark', 'light']) {
 
 test.describe('RiverNets results without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+  test('Research and the CV describe prediction at sites without sensors', async ({ page }) => {
+    const target = 'predict hourly water quality at river sites without sensors';
+    await page.goto('/research/');
+    await expect(page.locator('[data-research-card="water-quality"] p')).toContainText(target, {
+      useInnerText: true,
+    });
+    await page.goto('/research/water-quality/');
+    await expect(page.locator('[data-topic] header p')).toContainText(target, {
+      useInnerText: true,
+    });
+    await page.goto('/cv/');
+    const highlight = page.locator('[data-cv-position="water-quality"] li').first();
+    await expect(highlight).toContainText(target, { useInnerText: true });
+    await expect(highlight).toContainText(
+      'water temperature, dissolved oxygen, specific conductance, pH and turbidity',
+      { useInnerText: true },
+    );
+  });
+
   test('the topic and CV pair each station score with the correct comparison model', async ({
     page,
   }) => {

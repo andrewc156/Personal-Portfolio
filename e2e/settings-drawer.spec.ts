@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function waitForOpen(panel: Locator): Promise<void> {
   await expect(panel.locator('#settings-title')).toBeFocused();
@@ -53,7 +53,7 @@ for (const { width, height } of [
 ]) {
   test(`closing Settings keeps Tab outside the visible exit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/rising-water/terrain/');
     const gear = page.getByRole('button', { name: 'Art settings', exact: true });
     const panel = page.locator('#settings-panel');
     await expect(gear).toBeEnabled();
@@ -95,38 +95,79 @@ for (const { width, height } of [
   });
 }
 
-test('the scrolled header stays pinned until the wide drawer finishes closing', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+async function beginScrolledExit(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('/rising-water/terrain/');
   const gear = page.getByRole('button', { name: 'Art settings', exact: true });
   const panel = page.locator('#settings-panel');
   const header = page.locator('.site-header');
-  await gear.click();
+  await expect(gear).toBeEnabled();
+  await gear.press('Enter');
   await waitForOpen(panel);
-  await page.locator('#work').evaluate((el) => {
-    window.scrollBy({ top: el.getBoundingClientRect().top + 120, behavior: 'instant' });
-  });
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(
+    (await header.boundingBox())!.height,
+  );
   await expect(header).toBeInViewport();
   await holdNextExit(panel);
 
   await page.keyboard.press('Escape');
   await expectMidExit(panel);
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
+  await expect(gear).toBeFocused();
   await expect(header).toHaveCSS('position', 'sticky');
   await expect(header).toBeInViewport();
+  return { gear, panel, header };
+}
 
+test('the scrolled header stays pinned until the wide drawer finishes closing', async ({
+  page,
+}) => {
+  const { gear, panel, header } = await beginScrolledExit(page);
   await resumeExit(panel);
   await expect(header).toHaveCSS('position', 'static');
+  await expect(gear).toBeFocused();
+  await expect(gear).toBeInViewport({ ratio: 1 });
+
+  // Scrolling again must move the released header offscreen.
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
   await expect(header).not.toBeInViewport();
+});
+
+test('releasing the header respects focus that moved during the exit', async ({ page }) => {
+  const { panel, header } = await beginScrolledExit(page);
+  const about = page.getByRole('contentinfo').getByRole('link', { name: 'About' });
+  await about.focus();
+  await expect(about).toBeInViewport({ ratio: 1 });
+  await resumeExit(panel);
+  await expect(header).toHaveCSS('position', 'static');
+  await expect(about).toBeFocused();
+  await expect(about).toBeInViewport({ ratio: 1 });
+  await expect(header).not.toBeInViewport();
+});
+
+test('releasing the header respects a new scroll position during the exit', async ({ page }) => {
+  const { gear, panel, header } = await beginScrolledExit(page);
+  const position = await page.evaluate(() => {
+    window.scrollTo({ top: window.scrollY / 2, behavior: 'instant' });
+    return window.scrollY;
+  });
+  expect(position).toBeGreaterThan((await header.boundingBox())!.height);
+  await resumeExit(panel);
+  await expect(header).toHaveCSS('position', 'static');
+  await expect(gear).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
 });
 
 test('reopening the drawer retains the pin and a theme change ends a later exit', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+  await page.goto('/rising-water/terrain/');
   const gear = page.getByRole('button', { name: 'Art settings', exact: true });
   const panel = page.locator('#settings-panel');
   const header = page.locator('.site-header');
@@ -151,7 +192,7 @@ test('reopening the drawer retains the pin and a theme change ends a later exit'
 test('reduced motion releases the header immediately on close', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/rising-water/terrain/');
   const gear = page.getByRole('button', { name: 'Art settings', exact: true });
   await gear.click();
   await expect(page.locator('.site-header')).toHaveCSS('position', 'sticky');

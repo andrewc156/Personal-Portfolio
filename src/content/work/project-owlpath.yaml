@@ -9,6 +9,9 @@ authors:
   - Andrew Chincea
 links:
   site: https://andrewc156.github.io/OwlPath/
+featured:
+  order: 2
+  summary: See which KSU courses you can take next by following a map of prerequisites.
 tags: []
 draft: false
 confirmed: true

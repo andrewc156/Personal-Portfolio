@@ -1,18 +1,92 @@
 ---
-/** Home: Research (spec §4.3 item 4). One card per research area. */
-import ResearchList from '../content/ResearchList.astro';
+import { withBase } from '../../lib/url';
+import { getResearch, researchHref } from '../content/work';
 
 interface Props {
   id: string;
 }
 const { id } = Astro.props;
+const areas = await getResearch();
 ---
 
-<section id={id} class="section home-section" aria-labelledby={`${id}-title`}>
-  <div class="container">
-    <h2 id={`${id}-title`} class="section-title">
-      Research
-    </h2>
-    <ResearchList headingLevel={3} />
+<section id={id} class="container home-section" aria-labelledby={`${id}-title`}>
+  <div class="research">
+    <header>
+      <h2 id={`${id}-title`}>Research</h2>
+      <a href={withBase('/research/')}>
+        Overview <span aria-hidden="true">→</span>
+      </a>
+    </header>
+    <ul role="list">
+      {areas.map((area) => (
+        <li>
+          <a href={researchHref(area.id)}>{area.data.title}</a>
+        </li>
+      ))}
+    </ul>
   </div>
 </section>
+
+<style>
+  .research {
+    display: grid;
+    gap: var(--space-2);
+    border-block-start: 1px solid var(--color-border);
+    padding-block: var(--space-5);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  h2,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    max-width: none;
+    padding: 0;
+    list-style: none;
+  }
+
+  li a {
+    display: inline-block;
+    padding-block: var(--space-2);
+    color: var(--color-text);
+    text-decoration-color: var(--color-control);
+    font-weight: var(--fw-semibold);
+  }
+
+  header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+  }
+
+  @media (min-width: 48rem) {
+    .research {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    }
+
+    header {
+      display: block;
+      margin-block-start: var(--space-1);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
+  }
+</style>

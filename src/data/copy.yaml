@@ -4,15 +4,16 @@
 
 mission:
   text: >-
-    My main research is RiverNets in the KSU TDA Lab. I use graph-Laplacian
-    regression to predict water quality at river stations with no measurements.
-  confirmed: true
+    I work on RiverNets in the TDA Lab. We use data from monitoring stations to predict
+    water quality at river sites without sensors.
+  confirmed: false
 
 about_bio:
-  text: >-
+  text: |-
     I'm an undergraduate at Kennesaw State University pursuing a B.S. in Mathematics
-    (Statistics concentration) and a B.S. in Data Science and Analytics. I study
-    water quality and analytic number theory. I'm interested in PhD programs and in
+    (Statistics concentration) and a B.S. in Data Science and Analytics.
+
+    I study water quality and analytic number theory. I'm interested in PhD programs and in
     mathematics and data science REUs.
   confirmed: true
 
@@ -21,10 +22,8 @@ open_science:
     I publish the code behind Rising water.
   confirmed: true
 
-# Contact lead-in on the home page. The only new fact is DECISIONS #86 (interest, not an
-# application; no PhD field, schools or dates).
+# Contact lead-in on the home page (DECISIONS #86).
 contact:
   text: >-
-    I'm interested in PhD programs and in mathematics and data science REUs. If you'd
-    like to talk about either, here's how to reach me.
-  confirmed: true
+    I’m interested in PhD programs and in mathematics and data science REUs.
+  confirmed: false
