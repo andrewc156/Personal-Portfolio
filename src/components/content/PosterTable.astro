@@ -1,0 +1,121 @@
+---
+interface Props {
+  id: string;
+  caption: string;
+  columns: string[];
+  rows: [string, ...(string | null)[]][];
+}
+const { id, caption, columns, rows } = Astro.props;
+---
+
+<div class="scores" role="region" aria-labelledby={id} tabindex="0">
+  <table>
+    <caption id={id}>
+      <span>{caption}</span>
+    </caption>
+    <thead>
+      <tr>
+        {columns.map((column) => (
+          <th scope="col">{column}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map(([label, ...values]) => (
+        <tr>
+          <th scope="row">{label}</th>
+          {values.map((value) => (
+            <td>
+              {value === null ? (
+                <span>Not reported</span>
+              ) : /^[+−]/.test(value) ? (
+                <>
+                  <span aria-hidden="true">{value}</span>
+                  <span class="visually-hidden">
+                    {value.startsWith('−') ? 'minus' : 'plus'} {value.slice(1)}
+                  </span>
+                </>
+              ) : (
+                value
+              )}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .scores {
+    position: relative;
+    overflow-x: auto;
+    margin-block: var(--space-5);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    overflow-wrap: normal;
+  }
+
+  caption {
+    text-align: start;
+    padding-block-end: var(--space-3);
+    font-weight: var(--fw-semibold);
+  }
+
+  /* Keep the caption readable even when the data columns need horizontal scrolling. */
+  @media screen {
+    .scores {
+      container-type: inline-size;
+    }
+
+    caption span {
+      display: block;
+      max-width: 100cqi;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  th,
+  td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    text-align: end;
+  }
+
+  thead th {
+    font-weight: var(--fw-semibold);
+    background: var(--color-surface-sunken);
+    vertical-align: bottom;
+  }
+
+  th:first-child {
+    text-align: start;
+  }
+
+  tbody th {
+    font-weight: var(--fw-regular);
+  }
+
+  td {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  td span:only-child {
+    font-family: var(--font-sans);
+    white-space: normal;
+  }
+
+  @media print {
+    .scores {
+      overflow: visible;
+      break-inside: avoid;
+    }
+  }
+</style>

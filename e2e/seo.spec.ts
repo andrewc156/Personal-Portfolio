@@ -1,5 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
-import { AREAS } from './content';
+import { AREAS, RIVERNETS_POSTER } from './content';
 
 /**
  * F7 SEO: canonical, description, Open Graph, Twitter, sitemap, robots.txt and the 404.
@@ -12,6 +12,7 @@ const PAGES = [
   '/garden/',
   '/research/',
   ...AREAS.map((a) => `/research/${a.id}/`),
+  RIVERNETS_POSTER,
   '/cv/',
   '/about/',
   '/rising-water/',

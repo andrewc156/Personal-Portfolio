@@ -2,14 +2,15 @@
 /**
  * One Garden row (spec §4.1): type tag (mono, small caps) → title → one-line
  * description (plus venue) → date as "Mon YYYY" (a range for projects, or the status of
- * a submitted item). The whole row is one link when the item has somewhere to go.
+ * a submitted item). A poster with a reading version has two sibling links.
  * Empty fields render nothing.
  */
 import './content.css';
 import DateRange from './DateRange.astro';
 import DraftBadge from './DraftBadge.astro';
 import MathText from './MathText.astro';
-import { STATUS_LABELS, TYPE_LABELS } from './constants';
+import { withBase } from '../../lib/url';
+import { POSTER_TEXT_LABEL, STATUS_LABELS, TYPE_LABELS } from './constants';
 import { isPdf, primaryDestination, type WorkEntry } from './work';
 
 interface Props {
@@ -20,7 +21,10 @@ const d = item.data;
 const destination = primaryDestination(item);
 const status = d.status ? STATUS_LABELS[d.status] : '';
 const title = d.title || (d.draft ? 'Title needed' : '');
-const Tag = destination ? 'a' : 'div';
+const posterText = d.links.posterText && withBase(d.links.posterText);
+const hasAlternate = posterText && destination && destination.href !== posterText;
+const action = destination && isPdf(destination.href) ? 'View PDF' : 'View poster';
+const Tag = destination && !hasAlternate ? 'a' : 'div';
 ---
 
 <li
@@ -30,7 +34,7 @@ const Tag = destination ? 'a' : 'div';
   data-type={d.type}
   data-tags={d.tags.join(' ')}
 >
-  <Tag class="work-row__inner" href={destination?.href}>
+  <Tag class="work-row__inner" href={hasAlternate ? undefined : destination?.href}>
     <span class="type-tag work-row__type">{TYPE_LABELS[d.type]}</span>
     <span class="work-row__body">
       <span class="work-row__title">
@@ -46,8 +50,16 @@ const Tag = destination ? 'a' : 'div';
       {destination?.kind === 'research' && (
         <span class="work-row__destination">View research area</span>
       )}
-      {destination && isPdf(destination.href) && (
-        <span class="work-row__destination">View PDF</span>
+      {hasAlternate ? (
+        <span class="work-row__links">
+          <a href={destination.href} aria-label={`${title} — ${action}`}>
+            <span>{action}</span>
+          </a>
+          <a href={posterText}>{POSTER_TEXT_LABEL}</a>
+        </span>
+      ) : (
+        destination &&
+        isPdf(destination.href) && <span class="work-row__destination">{action}</span>
       )}
     </span>
     {status ? (
@@ -75,6 +87,7 @@ const Tag = destination ? 'a' : 'div';
   }
 
   .work-row__inner {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-areas:
@@ -108,21 +121,46 @@ const Tag = destination ? 'a' : 'div';
     }
   }
 
-  a.work-row__inner .work-row__title {
+  .work-row__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--fs-small);
+  }
+
+  .work-row__links a {
+    padding-block: var(--space-2);
+  }
+
+  /* Keep the row clickable while leaving the second link above the PDF target. */
+  .work-row__links a:first-child::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .work-row__links a:last-child {
+    position: relative;
+  }
+
+  a.work-row__inner .work-row__title,
+  .work-row__inner:has(.work-row__links) .work-row__title {
     text-decoration: underline;
     text-underline-offset: 0.18em;
     text-decoration-color: var(--color-control);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    a.work-row__inner:hover .work-row__title {
+    a.work-row__inner:hover .work-row__title,
+    .work-row__inner:has(.work-row__links a:first-child:hover) .work-row__title {
       color: var(--color-accent);
       text-decoration-color: currentColor;
     }
   }
 
   /* F28: pressed state for every input type; colour only, no movement. */
-  a.work-row__inner:active {
+  a.work-row__inner:active,
+  .work-row__inner:has(.work-row__links a:first-child:active) {
     background: var(--color-surface-sunken);
   }
 
