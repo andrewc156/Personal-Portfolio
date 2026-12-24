@@ -13,10 +13,11 @@ import { displayName } from '../components/site/profile';
 import { withBase } from '../lib/url';
 
 const description = `${displayName} studies mathematics and data science at Kennesaw State University. Research: water quality, topological data analysis and number theory.`;
+const terrainPath = withBase('/rising-water/terrain/');
 ---
 
 <BaseLayout description={description}>
-  <script slot="head" is:inline define:vars={{ terrainPath: withBase('/rising-water/terrain/') }}>
+  <script slot="head" is:inline define:vars={{ terrainPath }}>
     // Shared terrain links predate the dedicated page. Section fragments still belong here.
     const { search, hash } = location;
     const params = new URLSearchParams(search);
@@ -39,6 +40,9 @@ const description = `${displayName} studies mathematics and data science at Kenn
       <h1 id="hero-title">{displayName}</h1>
       <p>Mathematics × Data Science</p>
     </div>
+    <a class="masthead__terrain" href={terrainPath}>
+      View the Rising water terrain illustration
+    </a>
   </div>
   <Mission id={SECTION_IDS.mission} />
   <RecentWork id={SECTION_IDS.work} />
@@ -51,6 +55,17 @@ const description = `${displayName} studies mathematics and data science at Kenn
 <style>
   .masthead {
     container-type: inline-size;
+  }
+
+  .masthead__terrain {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--fs-small);
+  }
+
+  :global(.js) .masthead__terrain {
+    display: none;
   }
 
   .masthead__frame {

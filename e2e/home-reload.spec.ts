@@ -145,20 +145,65 @@ test('an encoded Mission fragment on a legacy seeded link stays on home through 
   expect(await page.evaluate(() => history.length)).toBe(length);
 });
 
-test('a shared seed opens the terrain without inserting a duplicate history entry', async ({
-  page,
-}) => {
-  await page.goto('/about/');
-  await page.goto('/?seed=42&from=notes&from=lab', { waitUntil: 'commit' });
-  const terrain = '/rising-water/terrain/?seed=42&from=notes&from=lab';
-  await expect(page).toHaveURL(terrain);
-  await expect(page.locator('#hero-seed')).toHaveValue('42');
-  await page.goBack();
-  await expect(page).toHaveURL('/about/');
-  await page.goForward();
-  await expect(page).toHaveURL(terrain);
-  await expect(page.locator('#hero-seed')).toHaveValue('42');
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+
+  for (const width of [375, 1280]) {
+    test(`a shared link offers the terrain illustration by keyboard at ${width}px`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const shared = '/?mode=pond&seed=42';
+      await page.goto(shared);
+      await expect(page).toHaveURL(shared);
+      const link = page.getByRole('link', { name: /Rising water terrain illustration/ });
+      await expect(link).toHaveAttribute('href', '/rising-water/terrain/');
+      await expect(link).toBeInViewport({ ratio: 1 });
+
+      const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+      await page.getByRole('main').press(tab);
+      await expect(link).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/rising-water/terrain/');
+      await expect(page.getByRole('img', { name: /Still illustration/ })).toBeVisible();
+      await expect(page.getByText(/animation needs JavaScript/)).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(shared);
+      await expect(link).toBeVisible();
+    });
+  }
+
+  test('a shared seed with a Research fragment lands on the homepage section', async ({ page }) => {
+    await page.goto('/?seed=42#research');
+    await expect(page).toHaveURL('/?seed=42#research');
+    await expectAnchorInPlace(page, '#research');
+  });
 });
+
+test('ordinary visits keep the homepage without the terrain fallback', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('a[href="/rising-water/terrain/"]')).toBeHidden();
+});
+
+for (const hash of ['', '#hero-title']) {
+  test(`a shared seed ${hash || 'without a fragment'} preserves the query and history`, async ({
+    page,
+  }) => {
+    await page.goto('/about/');
+    const suffix = '?seed=42&from=field%20notes&from=lab' + hash;
+    await page.goto('/' + suffix, { waitUntil: 'commit' });
+    const terrain = '/rising-water/terrain/' + suffix;
+    await expect(page).toHaveURL(terrain);
+    await expect(page.locator('#hero-seed')).toHaveValue('42');
+    await page.goBack();
+    await expect(page).toHaveURL('/about/');
+    await page.goForward();
+    await expect(page).toHaveURL(terrain);
+    await expect(page.locator('#hero-seed')).toHaveValue('42');
+  });
+}
 
 test('an old animation link with a section target opens that section on home', async ({ page }) => {
   await page.goto('/?mode=pond&seed=42#research');
