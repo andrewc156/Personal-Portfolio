@@ -2,6 +2,7 @@
 
 | Feature | Owner | State | Attempt | Last report | Notes |
 |---|---|---|---|---|---|
+| F33 Shared link preview | site-builder | done | 1 | [Independent verification](checks/F33/attempt-1.md) | PASS. Both image URLs served the same river sunset. Wide and square previews, all 12 pages and 36 mobile audits passed. |
 | F32a PDF tab icon | site-builder | done | 1 | [Independent verification](checks/F32a/attempt-1.md) | PASS. Three fresh browser sessions displayed the poster and fetched the tab icon successfully. All original 51 build files matched. |
 | F32 RiverNets poster | site-builder | done | 1 | [Independent verification](checks/F32/attempt-1.md) | PASS_WITH_NOTES. The original PDF opened from all three pages and the research summary worked without JavaScript. The browser requested a missing icon. F32a covers it. The full browser suite passed on unchanged rerun after a fixture cleanup error. |
 | F31 Portfolio redesign | site-builder, viz-builder | done | 2 | [Independent verification](checks/F31/attempt-2.md) | PASS. Checked the new RiverNets wording, three featured projects, all 11 pages and both water views. Legacy terrain redirects require JavaScript. Physical device checks remain separate. |

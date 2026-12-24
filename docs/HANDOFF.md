@@ -1,6 +1,26 @@
 # Handoff
 
-**Last updated** 2026-12-23 21:42 EST by Codex (Control)
+**Last updated** 2026-12-24 02:34 EST by Codex (Control)
+
+## F33 Shared link preview
+
+| Feature | State | Last verdict | Commit |
+| --- | --- | --- | --- |
+| F33 Shared link preview | Checked | [PASS](checks/F33/attempt-1.md) | Pending |
+
+**Current task** Control reviewed the new river sunset preview in wide and square formats. The independent checker verified all 12 HTML files on the default, production and subpath builds. Only the card and its URL and alt text changed in the generated site.
+
+**Uncommitted work** The checked F33 work covers the PNG, its offline generator, shared SEO tags, browser tests, Sharp development dependency, reports and project records. Earlier changes to AGENTS.md, the local December issue records and unrelated untracked evidence remain separate.
+
+**Open items** Issues #8 and #12 need physical devices. #100 awaits Andrew’s wording decision. None affects F33.
+
+**Next actions**
+
+1. Commit only the checked F33 work.
+2. Push the commit to main and verify the remote revision.
+3. Check the live link preview, page metadata and GitHub CI.
+
+**WIP branch** `main`
 
 ## F32 RiverNets poster
 

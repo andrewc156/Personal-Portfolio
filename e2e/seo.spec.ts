@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import sharp from 'sharp';
 import { AREAS, RIVERNETS_POSTER } from './content';
 
 /**
@@ -21,6 +22,8 @@ const PAGES = [
 
 const OG_WIDTH = 1200;
 const OG_HEIGHT = 630;
+const OG_PATH = '/og/social-card.png';
+const OG_VERSIONED_PATH = `${OG_PATH}?v=river`;
 
 async function content(page: Page, selector: string): Promise<string[]> {
   return page
@@ -52,10 +55,7 @@ async function locs(request: APIRequestContext, origin: string, path: string): P
 
 test.describe('page metadata', () => {
   for (const path of PAGES) {
-    test(`${path} has canonical, description, Open Graph and Twitter tags`, async ({
-      page,
-      request,
-    }) => {
+    test(`${path} has canonical, description, Open Graph and Twitter tags`, async ({ page }) => {
       const res = await page.goto(path);
       expect(res?.status()).toBe(200);
       const origin = new URL(page.url()).origin;
@@ -79,26 +79,49 @@ test.describe('page metadata', () => {
       expect(await one(page, 'meta[property="og:url"]')).toBe(expected);
       await one(page, 'meta[property="og:site_name"]');
       await one(page, 'meta[property="og:locale"]');
-      await one(page, 'meta[property="og:image:alt"]');
+      const imageAlt = await one(page, 'meta[property="og:image:alt"]');
+      expect(imageAlt).toContain('Andrew Chincea — Mathematics × Data Science');
+      expect(imageAlt).toContain('winding river');
+      expect(await one(page, 'meta[property="og:image:type"]')).toBe('image/png');
       expect(await one(page, 'meta[property="og:image:width"]')).toBe(String(OG_WIDTH));
       expect(await one(page, 'meta[property="og:image:height"]')).toBe(String(OG_HEIGHT));
 
       expect(await one(page, 'meta[name="twitter:card"]')).toBe('summary_large_image');
       expect(await one(page, 'meta[name="twitter:title"]')).toBe(title);
       expect(await one(page, 'meta[name="twitter:description"]')).toBe(description);
-      await one(page, 'meta[name="twitter:image:alt"]');
+      expect(await one(page, 'meta[name="twitter:image:alt"]')).toBe(imageAlt);
 
       const image = await one(page, 'meta[property="og:image"]');
       expect(await one(page, 'meta[name="twitter:image"]')).toBe(image);
-      const imageUrl = new URL(image);
-      expect(imageUrl.origin, 'og:image is absolute on the site origin').toBe(origin);
-
-      const img = await request.get(image);
-      expect(img.status(), image).toBe(200);
-      expect(img.headers()['content-type']).toContain('image/png');
-      expect(pngSize(await img.body())).toEqual({ width: OG_WIDTH, height: OG_HEIGHT });
+      expect(image).toBe(new URL(OG_VERSIONED_PATH, origin).href);
     });
   }
+});
+
+test('the original and versioned card URLs both serve the river sunset', async ({ request }) => {
+  const original = await request.get(OG_PATH);
+  const versioned = await request.get(OG_VERSIONED_PATH);
+  for (const image of [original, versioned]) {
+    expect(image.status(), image.url()).toBe(200);
+    expect(image.headers()['content-type']).toContain('image/png');
+  }
+  const card = await versioned.body();
+  expect(card.equals(await original.body())).toBe(true);
+  expect(pngSize(card)).toEqual({ width: OG_WIDTH, height: OG_HEIGHT });
+
+  // The old terrain chart had the same dimensions. Check the palette without pinning pixels.
+  const pixels = await sharp(card).removeAlpha().raw().toBuffer();
+  let sky = 0;
+  let sunset = 0;
+  for (let i = 0; i < pixels.length; i += 3) {
+    const r = pixels[i];
+    const g = pixels[i + 1];
+    const b = pixels[i + 2];
+    if (r < 20 && g < 50 && b > g && b < 80) sky++;
+    if (r > 220 && g > 100 && g < 200 && b < 120) sunset++;
+  }
+  expect(sky).toBeGreaterThan(OG_WIDTH * OG_HEIGHT * 0.3);
+  expect(sunset).toBeGreaterThan(OG_WIDTH * OG_HEIGHT * 0.01);
 });
 
 test('standalone documents such as the RiverNets PDF have a fallback icon', async ({ request }) => {

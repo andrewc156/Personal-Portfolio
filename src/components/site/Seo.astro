@@ -46,12 +46,12 @@ const canonical = new URL(path, site).href;
 
 const desc = clampDescription(description);
 
-/** Social card: a static frame from the generated terrain (scripts/og-image.mjs). */
+/** A versioned URL lets crawlers refresh the shared card when the artwork changes. */
 const image = {
-  url: new URL(withBase('/og/social-card.png'), site).href,
+  url: new URL(withBase('/og/social-card.png?v=river'), site).href,
   width: 1200,
   height: 630,
-  alt: `${displayName}: water rising over a generated landscape, with each lake in its own color.`,
+  alt: `${displayName} — Mathematics × Data Science. An orange sun reflects in a winding river between teal hills.`,
 };
 ---
 
