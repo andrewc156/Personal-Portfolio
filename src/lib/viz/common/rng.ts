@@ -32,6 +32,11 @@ export function normalizeSeed(value: unknown): number {
   return Math.min(MAX_SEED, Math.max(0, n));
 }
 
+export function optionalSeed(raw: string | null): number | undefined {
+  const seed = raw?.trim();
+  return seed ? normalizeSeed(seed) : undefined;
+}
+
 /** A fresh seed for "New terrain". `random` is injectable for tests. */
 export function randomSeed(random: () => number = Math.random): number {
   return Math.floor(random() * (MAX_SEED + 1));

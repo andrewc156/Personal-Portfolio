@@ -217,7 +217,7 @@ export function initSettingsPanel(): void {
     ?.addEventListener('click', () => setSettingsOpen(false));
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isSettingsOpen()) {
+    if (e.key === 'Escape' && !e.defaultPrevented && isSettingsOpen()) {
       e.preventDefault();
       setSettingsOpen(false);
       return;

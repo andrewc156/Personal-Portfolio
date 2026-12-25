@@ -1,0 +1,335 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const terrain = '/rising-water/terrain/?seed=42';
+test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+
+async function openTerrain(page: Page, url = terrain) {
+  await page.goto(url);
+  const hero = page.locator('[data-hero-ready]');
+  await expect(hero).toBeVisible();
+  return hero;
+}
+
+async function freezeClock(page: Page) {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:05Z'));
+}
+
+for (const action of ['enter seed', 'new terrain']) {
+  test(`Back and Forward restore the terrain after ${action}`, async ({ page }) => {
+    const url = terrain + '&from=a&from=b';
+    const hero = await openTerrain(page, url);
+    const seed = page.locator('#hero-seed');
+    const summary = page.locator('[data-hero-summary]');
+    const length = await page.evaluate(() => history.length);
+    await page.locator('.skip-link').press('Enter');
+    await expect(page).toHaveURL(url + '#main');
+    await page.locator('[data-settings-toggle]').click();
+    if (action === 'enter seed') {
+      await seed.fill('777');
+      await seed.press('Enter');
+    } else {
+      await page.evaluate(() => {
+        Math.random = () => 0.0007775;
+      });
+      await hero.locator('[data-hero-new]').click();
+    }
+
+    const check = async (value: string, lakes: number, fragment: string) => {
+      await expect(page).toHaveURL(url.replace('42', value) + fragment);
+      await expect(hero).toHaveAttribute('data-seed', value);
+      await expect(seed).toHaveValue(value);
+      await expect(summary).toContainText('Paused. Terrain ' + value + '.');
+      await expect(summary).toContainText(`${lakes} lakes are present`);
+      await expect(page.locator('[data-hero-readout]')).toHaveText(`Level 450 m · ${lakes} lakes`);
+      expect(await page.evaluate(() => history.length)).toBe(length + 1);
+    };
+    await check('777', 5, '#main');
+    await page.goBack();
+    await check('42', 2, '');
+    await page.goForward();
+    await check('777', 5, '#main');
+  });
+}
+
+async function playIntoHold(page: Page) {
+  await freezeClock(page);
+  const hero = await openTerrain(page);
+  await page.locator('[data-settings-toggle]').click();
+  const level = page.locator('#hero-level');
+  await level.press('End');
+  await level.press('ArrowLeft');
+  await page.locator('#hero-settings [data-hero-play]').press('Enter');
+  await page.clock.runFor(400);
+  expect(await hero.evaluate((el) => (el as HTMLElement).__hero!.progress)).toBe(1);
+  await expect(level).toHaveValue('100');
+  await expect(hero).toHaveAttribute('data-running', 'true');
+  return hero;
+}
+
+test('a seed submitted during the hold gets a full rise', async ({ page }) => {
+  const hero = await playIntoHold(page);
+  const seed = page.locator('#hero-seed');
+  await seed.fill('777');
+  await seed.press('Enter');
+  await page.clock.runFor(3000);
+  await expect(page).toHaveURL(terrain.replace('42', '777'));
+  await expect(hero).toHaveAttribute('data-seed', '777');
+  await expect(seed).toHaveValue('777');
+  await expect(page.locator('[data-hero-summary]')).toContainText('Playing. Terrain 777.');
+  const progress = await hero.evaluate((el) => (el as HTMLElement).__hero!.progress);
+  expect(progress).toBeGreaterThan(0.2);
+  expect(progress).toBeLessThan(0.22);
+});
+
+for (const edited of [false, true]) {
+  test(`looping with a focused ${edited ? 'edited' : 'untouched'} seed`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const hero = await playIntoHold(page);
+    const seed = page.locator('#hero-seed');
+    await seed.focus();
+    if (edited) await seed.fill('777');
+    await page.evaluate(() => {
+      Math.random = () => 0.0001235;
+    });
+    await page.clock.runFor(3000);
+    await expect(hero).toHaveAttribute('data-seed', '123');
+    await expect(page).toHaveURL(terrain.replace('42', '123'));
+    await expect(seed).toBeFocused();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(hero).toHaveAttribute('data-state', 'paused');
+    if (edited) await expect(seed).toHaveValue('777');
+    await page.keyboard.press('Tab');
+    await page.clock.runFor(400);
+    const active = edited ? '777' : '123';
+    await expect(seed).toHaveValue(active);
+    await expect(hero).toHaveAttribute('data-seed', active);
+    await expect(page.locator('[data-hero-summary]')).toContainText(
+      'Paused. Terrain ' + active + '.',
+    );
+  });
+}
+
+test('keyboard inspection replaces a stationary pointer until the mouse moves again', async ({
+  page,
+}) => {
+  const hero = await openTerrain(page);
+  const map = page.locator('[data-hero-map]');
+  const readout = page.locator('[data-hero-readout]');
+  await map.click();
+  await expect(hero).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(readout).toHaveText(/^Lake 2 · born/);
+  await expect(page.locator('[data-hero-summary]')).toHaveText(/^Selected Lake 2:/);
+  expect(await hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow)).toBe(2);
+  await map.hover({ position: { x: 60, y: 40 } });
+  await expect(readout).toHaveText(/^Height .*Lake 1$/);
+});
+
+test('hover cannot replace a pending selection or leave it announced after exit', async ({
+  page,
+}) => {
+  await freezeClock(page);
+  const hero = await openTerrain(page);
+  await hero.press('End');
+  await page.clock.runFor(400);
+  const strip = page.locator('[data-hero-strip]');
+  const summary = page.locator('[data-hero-summary]');
+  const first = { position: { x: 120, y: 9 } };
+  await strip.click(first);
+  await strip.hover({ position: { x: 50, y: 16 } });
+  await page.clock.runFor(300);
+  await expect(summary).toHaveText(/^Selected Lake 1:/);
+  await strip.click(first);
+  await page.clock.runFor(400);
+  await expect(summary).toHaveText(/^Selected Lake 1:/);
+  await page.mouse.move(5, 5);
+  await page.clock.runFor(300);
+  await expect(summary).toHaveText(/^Paused\./);
+  await expect(summary).not.toContainText('Selected');
+  await strip.hover(first);
+  await page.clock.runFor(300);
+  await expect(page.locator('[data-hero-readout]')).toHaveText(/^Lake 1 · born/);
+  await expect(summary).not.toContainText('Selected');
+});
+
+test('Escape clears a selection before closing desktop settings', async ({ page }) => {
+  const hero = await openTerrain(page);
+  const settings = page.locator('[data-settings-toggle]');
+  await settings.click();
+  await hero.press('End');
+  await hero.press('ArrowDown');
+  await expect(page.locator('[data-hero-readout]')).toHaveText(/^Lake 1 · born/);
+  await page.keyboard.press('Escape');
+  await expect(hero).toBeFocused();
+  await expect(settings).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('[data-hero-readout]')).toHaveText(/^Level /);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-hero-summary]')).toHaveText(/^Selected Lake 1:/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
+  await expect(settings).toBeFocused();
+});
+
+test.describe('touch selection', () => {
+  test.use({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 3,
+  });
+
+  for (const target of ['map', 'strip']) {
+    test(`a canceled ${target} swipe leaves the selection unchanged and a tap toggles it`, async ({
+      page,
+    }) => {
+      const hero = await openTerrain(page);
+      const canvas = page.locator(`[data-hero-${target}]`);
+      const summary = page.locator('[data-hero-summary]');
+      const cdp = await page.context().newCDPSession(page);
+      await hero.press('End');
+      await expect(summary).toContainText('100% through playback');
+      const touchPoint = async () => {
+        const box = (await canvas.boundingBox())!;
+        return {
+          x: box.x + box.width / 2,
+          y: box.y + (target === 'map' ? box.height / 2 : 9),
+        };
+      };
+      const tap = async () => {
+        const { x, y } = await touchPoint();
+        await page.touchscreen.tap(x, y);
+      };
+      const swipe = async (row: number) => {
+        const before = await summary.textContent();
+        const canceled = await canvas.evaluateHandle((el) => {
+          const events: string[] = [];
+          el.addEventListener('pointercancel', (event) => events.push(event.type), { once: true });
+          return events;
+        });
+        const { x, y } = await touchPoint();
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (const dy of [40, 90, 150]) {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x, y: y - dy }],
+          });
+        }
+        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.evaluate(async () => {
+          let last = scrollY;
+          let stableSince = performance.now();
+          while (performance.now() - stableSince < 300) {
+            await new Promise(requestAnimationFrame);
+            if (scrollY !== last) {
+              last = scrollY;
+              stableSince = performance.now();
+            }
+          }
+        });
+        expect(await canceled.jsonValue()).toEqual(['pointercancel']);
+        await canceled.dispose();
+        expect(await hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow)).toBe(row);
+        expect(await summary.textContent()).toBe(before);
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+      };
+
+      await swipe(-1);
+      await tap();
+      await expect(summary).toHaveText(/^Selected Lake 1:/);
+      await tap();
+      await expect(summary).toHaveText(/^Paused\./);
+      await hero.press('ArrowDown');
+      await hero.press('ArrowDown');
+      await expect(summary).toHaveText(/^Selected Lake (?!1:)/);
+      await swipe(1);
+    });
+  }
+});
+
+for (const showStrip of [true, false]) {
+  test(`playback stops beyond the last canvas with the strip ${showStrip ? 'visible' : 'hidden'}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 630 });
+    const hero = await openTerrain(page);
+    if (!showStrip) {
+      await page.locator('[data-settings-toggle]').click();
+      await page.locator('#hero-show-barcode').uncheck();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-hero-strip]')).toBeHidden();
+    }
+    await page.evaluate(() => {
+      document.querySelector('main')!.style.paddingBottom = '120vh';
+    });
+    const scrollPast = async (selector: string, offset: number) => {
+      await page.locator(selector).evaluate((el, dy) => {
+        scrollBy({ top: el.getBoundingClientRect().bottom + dy, behavior: 'instant' });
+      }, offset);
+    };
+    const state = () =>
+      hero.evaluate((el) => {
+        const { frames, progress } = (el as HTMLElement).__hero!;
+        return { frames, progress };
+      });
+    await hero.press('Space');
+    await expect(hero).toHaveAttribute('data-running', 'true');
+    if (showStrip) {
+      await scrollPast('[data-hero-map]', 5);
+      await expect(page.locator('[data-hero-strip]')).toBeInViewport();
+      const before = await state();
+      await expect.poll(async () => (await state()).progress).toBeGreaterThan(before.progress);
+    }
+    await scrollPast('[data-hero]', -5);
+    await expect(hero).toBeInViewport();
+    await expect(hero).toHaveAttribute('data-running', 'false');
+    const stopped = await state();
+    await page.waitForTimeout(350);
+    expect(await state()).toEqual(stopped);
+    await scrollPast('[data-hero]', 10);
+    await expect(hero).not.toBeInViewport();
+    await page.waitForTimeout(350);
+    expect(await state()).toEqual(stopped);
+    const firstProgress = await hero.evaluate(
+      (el) =>
+        new Promise<number>((resolve) => {
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            resolve((el as HTMLElement).__hero!.progress);
+          });
+          observer.observe(el, { attributes: true, attributeFilter: ['data-running'] });
+          scrollTo({ top: 0, behavior: 'instant' });
+        }),
+    );
+    expect(firstProgress).toBe(stopped.progress);
+    await expect.poll(async () => (await state()).progress).toBeGreaterThan(stopped.progress);
+    await hero.press('Space');
+    await expect(hero).toHaveAttribute('data-state', 'paused');
+    await scrollPast('[data-hero]', -5);
+    await expect(page.locator('[data-hero-map]')).not.toBeInViewport();
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(page.locator('[data-hero-map]')).toBeInViewport();
+    await expect(hero).toHaveAttribute('data-running', 'false');
+  });
+}
+
+test('destroy releases the history and playback listeners', async ({ page }) => {
+  const hero = await openTerrain(page);
+  await page.locator('.skip-link').press('Enter');
+  await expect(page).toHaveURL(terrain + '#main');
+  await hero.press('n');
+  const seed = await hero.getAttribute('data-seed');
+  await hero.evaluate((el) => (el as HTMLElement).__hero!.destroy());
+  await page.goBack();
+  await expect(page).toHaveURL(terrain);
+  await hero.press('Space');
+  await expect(hero).toHaveAttribute('data-state', 'paused');
+  await hero.locator('[data-hero-play]').click();
+  await expect(hero).toHaveAttribute('data-state', 'paused');
+  await expect(hero).toHaveAttribute('data-seed', seed!);
+});
