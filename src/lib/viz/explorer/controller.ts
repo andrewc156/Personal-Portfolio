@@ -39,6 +39,7 @@ import {
   length,
   NBSP,
   readouts,
+  selectionHelp,
   stripLabel,
   summaryText,
   type InfoCard,
@@ -97,6 +98,7 @@ export interface ExplorerElements {
   cellLive?: HTMLElement | null;
   cardTitle: HTMLElement;
   cardText: HTMLElement;
+  selectionMark: HTMLElement;
   summary: HTMLElement;
 }
 
@@ -628,7 +630,10 @@ export class ExplorerController {
   }
 
   private labelStrip(): void {
-    this.els.strip.setAttribute('aria-label', stripLabel(this.settings.view));
+    const view = this.settings.view;
+    this.els.strip.setAttribute('aria-label', stripLabel(view));
+    this.els.selectionMark.textContent = selectionHelp[view].keys;
+    if (!this.selected) this.updateCard();
   }
 
   private updateCard(): void {
@@ -636,7 +641,7 @@ export class ExplorerController {
     const title = card ? card.title : 'No lake selected';
     const text = card
       ? card.text + this.basinNote(this.selected!.birthCell, 'card')
-      : 'Click a bar, or use a button in the “Longest-lived lakes” table, to see where a lake is born and where it spills.';
+      : selectionHelp[this.settings.view].hint;
     if (this.els.cardTitle.textContent !== title) this.els.cardTitle.textContent = title;
     if (this.els.cardText.textContent !== text) this.els.cardText.textContent = text;
     this.els.root.dataset.selected = this.selected ? String(this.selected.birthCell) : '';
