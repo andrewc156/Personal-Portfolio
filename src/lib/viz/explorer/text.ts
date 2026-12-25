@@ -197,6 +197,17 @@ export function lakeRows(index: LakeIndex, g: GridGeo, n: number, units: Units):
   return out;
 }
 
+export const selectionHelp = {
+  barcode: {
+    hint: 'Click a bar in the barcode to see where a lake forms and spills. You can also choose “Show” in the “Longest-lived lakes” table.',
+    keys: 'bar in the barcode',
+  },
+  diagram: {
+    hint: 'Click a filled dot or hollow ring in the diagram to see where a lake forms and spills. You can also choose “Show” in the “Longest-lived lakes” table.',
+    keys: 'point in the diagram',
+  },
+} satisfies Record<StripView, { hint: string; keys: string }>;
+
 /** Accessible name of the strip canvas for the current view (§6.6 items 3–5). */
 export function stripLabel(view: StripView): string {
   return view === 'diagram'

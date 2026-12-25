@@ -77,11 +77,6 @@ function makeFocusable(stage: HTMLElement): void {
   stage.addEventListener('blur', () => delete stage.dataset.focusRing);
 }
 
-/**
- * Error state: besides the status message, drop everything that implies the map is interactive:
- * the "Point at or tap the map…" hint (emptied and hidden by CSS, keeping its box so nothing
- * shifts), the crosshair cursor, and the map's focus stop and keyboard shortcuts.
- */
 function markInert(root: HTMLElement): void {
   const hint = root.querySelector<HTMLElement>('[data-ex-hover]');
   if (hint) hint.textContent = '';
@@ -163,8 +158,10 @@ async function load(root: HTMLElement): Promise<void> {
     cellLive: root.querySelector<HTMLElement>('[data-ex-cell-live]'),
     cardTitle: q(root, '[data-ex-card-title]'),
     cardText: q(root, '[data-ex-card-text]'),
+    selectionMark: q(root, '[data-ex-selection-mark]'),
     summary: q(root, '[data-ex-summary]'),
   };
+  root.dataset.match = 'true';
   const ex = new ExplorerController(els, { meta, heights, result }, readSettings(root));
   root.dataset.setupMs = (performance.now() - t1).toFixed(1);
   try {
@@ -177,7 +174,6 @@ async function load(root: HTMLElement): Promise<void> {
     throw error;
   }
   root.__explorer = ex;
-  root.dataset.match = 'true';
   setStatus(
     root,
     `Computed in your browser in ${fmt(computeMs, 0)}\u00a0ms: the live barcode matches barcode.json (${match.identical} of ${match.file} bars identical).`,
@@ -190,6 +186,9 @@ async function load(root: HTMLElement): Promise<void> {
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lake-cell]')) {
     button.disabled = false;
+  }
+  for (const action of document.querySelectorAll<HTMLElement>('[data-lake-action]')) {
+    action.hidden = false;
   }
   els.map.removeAttribute('aria-hidden');
   root.dataset.ready = 'true';
@@ -271,7 +270,6 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
   const sync = () => {
     const label = ex.playing ? 'Pause' : 'Play';
     if (play.textContent !== label) play.textContent = label;
-    play.setAttribute('aria-pressed', String(ex.playing));
     syncLevel();
   };
   ex.onUi = sync;
@@ -485,7 +483,7 @@ function fail(root: HTMLElement, err: unknown): void {
   );
 }
 
-async function init(): Promise<void> {
+function init(): void {
   const root = document.querySelector<HTMLElement>('[data-explorer]');
   if (!root) return;
   // The controls form never submits (no inline handler: the CSP has no 'unsafe-hashes', #62).
@@ -496,13 +494,11 @@ async function init(): Promise<void> {
     load(root).catch((e) => fail(root, e));
   };
   const shade = root.querySelector<HTMLImageElement>('[data-ex-shade]');
-  try {
-    await shade?.decode();
-  } catch {
-    // The water and barcode still work if the hillshade is unavailable.
-  }
-  // Allow the decoded hillshade to paint before requesting the grid.
+  shade?.decode().catch(() => {
+    shade.hidden = true;
+    q(root, '[data-ex-relief-status]').textContent = 'The shaded relief could not be loaded.';
+  });
   requestAnimationFrame(() => requestAnimationFrame(() => idle(start)));
 }
 
-void init();
+init();

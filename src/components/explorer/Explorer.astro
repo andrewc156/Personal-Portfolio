@@ -1,17 +1,11 @@
 ---
-/**
- * The Colorado explorer (spec §6.4): portrait map (hillshade + live water overlay) beside a column
- * with playback controls, readouts, the barcode / diagram strip and selection details. Every box has its
- * size before hydration so nothing shifts. Behaviour: explorer-client.ts →
- * src/lib/viz/explorer/controller.ts. Controls start disabled until the data are verified.
- */
 import { EXPLORER_DEFAULTS } from '../../lib/viz/explorer/controller';
 import { displayAspect, gridGeo } from '../../lib/viz/explorer/geo';
 import { IDENTITY, NEUTRAL_WATER } from '../../lib/viz/explorer/palette';
 import type { BasinMaskFile, ColoradoMeta } from '../../lib/viz/explorer/types';
 import { regionsLabel } from '../../lib/viz/explorer/basin';
 import type { PlaceLabelsFile } from '../../lib/viz/explorer/labels';
-import { length, stripLabel } from '../../lib/viz/explorer/text';
+import { length } from '../../lib/viz/explorer/text';
 import { withBase } from '../../lib/url';
 import PlaceLabels from './PlaceLabels.astro';
 
@@ -86,12 +80,13 @@ const inlineCss =
           data-ex-map
           role="img"
           aria-hidden="true"
-          aria-label="Water at or below the current level, drawn over the shaded relief. Lakes appear in valleys and merge as the water spills over passes. Use the readouts, the info card and the Longest-lived lakes table for the numbers."
+          aria-label="Water at or below the current level in the study area. Lakes appear in valleys and merge as the water spills over passes. Use the readouts, the info card and the Longest-lived lakes table for the numbers."
         ></canvas>
         {places && <PlaceLabels places={places} geo={geo} />}
       </div>
     </div>
     <p class="ex-caption">{meta.label}</p>
+    <p class="ex-relief-status" data-ex-relief-status role="status"></p>
     <p class="ex-hover" data-ex-hover data-default={hoverHint}>
       {hoverHint}
     </p>
@@ -109,35 +104,28 @@ const inlineCss =
   </div>
 
   <div class="explorer__side">
-    <noscript>
-      <div class="ex-noscript">
+    <div class="ex-noscript">
+      <noscript>
         <p>
-          <strong>The interactive map and barcode need JavaScript, which is turned off.</strong> The
-          shaded relief shows the study area. The lake table gives birth and spill elevations.
+          <strong>The interactive map and barcode need JavaScript, which is turned off.</strong>
         </p>
-        <ul>
-          <li>
-            <a href="#lakes">Longest-lived lakes</a>
-          </li>
-          <li>
-            <a href="#how-to-read">How to read the barcode</a>
-          </li>
-          <li>
-            <a href="#about-data">About the data</a>
-          </li>
-        </ul>
-      </div>
-    </noscript>
+      </noscript>
+      <p>The lake table lists birth and spill elevations and coordinates for the study area.</p>
+      <ul>
+        <li>
+          <a href="#lakes">Longest-lived lakes</a>
+        </li>
+        <li>
+          <a href="#how-to-read">How to read the barcode</a>
+        </li>
+        <li>
+          <a href="#about-data">About the data</a>
+        </li>
+      </ul>
+    </div>
     <form class="ex-controls" aria-label="Explorer controls" data-ex-controls>
       <div class="ex-row">
-        <button
-          type="button"
-          class="btn ex-play"
-          data-ex-play
-          data-ex-control
-          disabled
-          aria-pressed="false"
-        >
+        <button type="button" class="btn ex-play" data-ex-play data-ex-control disabled>
           Play
         </button>
         <label class="ex-inline">
@@ -207,22 +195,12 @@ const inlineCss =
     </dl>
 
     <div class="ex-strip">
-      <canvas
-        class="ex-strip__canvas"
-        data-ex-strip
-        role="img"
-        aria-label={stripLabel('barcode')}
-      ></canvas>
+      <canvas class="ex-strip__canvas" data-ex-strip role="img"></canvas>
     </div>
 
     <div class="ex-card" data-ex-card>
-      <p class="ex-card__title" id="ex-card-title" data-ex-card-title>
-        No lake selected
-      </p>
-      <p class="ex-card__text" id="ex-card-text" data-ex-card-text>
-        Click a bar, or use a button in the “Longest-lived lakes” table, to see where a lake is born
-        and where it spills.
-      </p>
+      <p class="ex-card__title" id="ex-card-title" data-ex-card-title></p>
+      <p class="ex-card__text" id="ex-card-text" data-ex-card-text></p>
     </div>
 
     <div class="ex-options" role="group" aria-label="Display options">
@@ -358,18 +336,16 @@ const inlineCss =
         </div>
       )}
     </div>
-    <p class="ex-status" data-ex-status data-kind="loading" role="status">
-      Loading the elevation grid…
-    </p>
+    <p class="ex-status" data-ex-status role="status"></p>
   </div>
 
   <p id="ex-keys" class="visually-hidden">
     With the map focused: Space plays or pauses, Left and Right arrows move the water level (with
     Shift, in bigger steps), Home and End jump to the bottom and top, Up and Down select the
-    previous or next bar, and Escape clears the selection. Enter turns on a cell cursor: then the
-    arrow keys move it one cell (with Shift, ten), Page Up and Page Down move it 50 rows, Home and
-    End go to the ends of the row, and the cell’s elevation and coordinates are read out. Enter or
-    Escape turns the cursor off.
+    previous or next <span data-ex-selection-mark></span>, and Escape clears the selection. Enter
+    turns on a cell cursor: then the arrow keys move it one cell (with Shift, ten), Page Up and Page
+    Down move it 50 rows, Home and End go to the ends of the row, and the cell’s elevation and
+    coordinates are read out. Enter or Escape turns the cursor off.
   </p>
   <p class="visually-hidden" aria-live="polite" data-ex-summary></p>
   <p class="visually-hidden" aria-live="polite" data-ex-cell-live></p>
@@ -439,6 +415,7 @@ const inlineCss =
     }
 
     .ex-noscript {
+      grid-row: 2;
       margin-top: var(--space-5);
     }
 
@@ -505,6 +482,33 @@ const inlineCss =
     font-weight: var(--fw-semibold);
   }
 
+  .ex-map__shade[hidden],
+  .ex-status:empty,
+  .ex-relief-status:empty,
+  .explorer[data-match='true'] .ex-noscript,
+  .explorer:not([data-match='true'])
+    :is(
+      .ex-hover,
+      .ex-legend,
+      .ex-controls,
+      .ex-readouts,
+      .ex-strip,
+      .ex-card,
+      .ex-options,
+      #ex-keys
+    ) {
+    display: none;
+  }
+
+  .ex-map__water[aria-hidden='true'] {
+    visibility: hidden;
+  }
+
+  .ex-relief-status {
+    margin: var(--space-2) 0 0;
+    font-size: var(--fs-small);
+  }
+
   .ex-hover {
     margin: var(--space-2) 0 0;
     min-height: 4.2em;
@@ -533,11 +537,6 @@ const inlineCss =
   .ex-noscript ul {
     margin-top: var(--space-2);
     padding-left: 1.2em;
-  }
-
-  /* Error state (explorer-client.ts markInert): nothing suggests the map can be used. */
-  .explorer[data-inert='true'] .ex-hover {
-    visibility: hidden;
   }
 
   .explorer[data-inert='true'] .ex-map__water {
@@ -575,6 +574,18 @@ const inlineCss =
   @media (prefers-color-scheme: dark) {
     :global(:root:not([data-theme='light'])) .ex-swatch {
       background: var(--sw-d);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ex-seg .btn[aria-pressed='true'] {
+      text-decoration: underline 0.15em;
+      text-underline-offset: 0.15em;
+    }
+
+    .ex-swatch {
+      forced-color-adjust: none;
+      outline: 1px solid CanvasText;
     }
   }
 
@@ -686,19 +697,16 @@ const inlineCss =
     gap: var(--space-2) var(--space-4);
   }
 
-  .ex-play {
+  .btn.ex-play {
     min-width: 5rem;
     font-weight: var(--fw-semibold);
-  }
-
-  .ex-play[aria-pressed] {
     background: var(--color-accent);
     color: var(--color-on-accent);
     border-color: var(--color-accent);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .ex-play[aria-pressed]:hover {
+    .btn.ex-play:hover {
       background: var(--color-accent-hover);
     }
   }
@@ -814,20 +822,7 @@ const inlineCss =
     padding-left: var(--space-2);
   }
 
-  /* No JavaScript (QA-10): drop the loading message and everything that only works when the
-     explorer runs; the <noscript> note points to the static table and sections instead. */
   @media (scripting: none) {
-    .ex-hover,
-    .ex-legend,
-    .ex-status,
-    .ex-readouts,
-    .ex-strip,
-    .ex-card,
-    .ex-controls,
-    .ex-options {
-      display: none;
-    }
-
     .ex-map__water {
       cursor: default;
     }
