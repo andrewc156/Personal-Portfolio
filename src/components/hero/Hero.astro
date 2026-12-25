@@ -1,6 +1,9 @@
 ---
+import { terrainHelp } from '../../lib/viz/hero/text';
 import TerrainArt from '../site/TerrainArt.astro';
 import { withBase } from '../../lib/url';
+
+const help = terrainHelp('barcode', true);
 ---
 
 <figure class="hero__figure" aria-labelledby="hero-title">
@@ -49,18 +52,15 @@ import { withBase } from '../../lib/url';
         Settings
       </button>
       <p class="hero__readout" data-hero-readout>
-        A still picture. The animation needs JavaScript.
+        A still picture. <noscript>The animation needs JavaScript.</noscript>
       </p>
     </div>
     <p class="visually-hidden" aria-live="polite" data-hero-summary></p>
   </div>
   <figcaption class="hero__caption">
     <h2>How it works</h2>
-    <p data-hero-caption>
-      Water rises over a random landscape. Lakes form in the valleys, and when two meet, the older
-      one carries on. The barcode gives each lake a bar from the level where it forms to the level
-      where it merges.
-    </p>
+    <p class="hero__still">{terrainHelp('barcode', false).caption}</p>
+    <p data-hero-caption>{help.caption}</p>
     <a href={withBase('/rising-water/')}>Explore the Colorado River Basin&nbsp;→</a>
     <div id="hero-keys" class="hero__keys">
       <h2>Keyboard controls</h2>
@@ -84,7 +84,7 @@ import { withBase } from '../../lib/url';
             <kbd aria-hidden="true">↑ ↓</kbd>
             <span class="visually-hidden">Up and down arrows</span>
           </dt>
-          <dd>Select a bar</dd>
+          <dd data-hero-select>{help.select}</dd>
         </div>
         <div>
           <dt>
@@ -109,11 +109,27 @@ import { withBase } from '../../lib/url';
   </figcaption>
 </figure>
 
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    const art = document.querySelector(
+      '[data-hero]:not([data-hero-ready], [data-hero-unavailable])',
+    );
+    if (!art) return;
+    art.dataset.heroUnavailable = '';
+    art.querySelector('[data-hero-readout]').textContent =
+      'A still picture. The interactive terrain could not load.';
+  });
+</script>
+
 <script>
   import './hero-client';
 </script>
 
 <style>
+  :global(.terrain) {
+    container: terrain / inline-size;
+  }
+
   .hero__figure {
     display: grid;
     gap: var(--space-5);
@@ -122,7 +138,7 @@ import { withBase } from '../../lib/url';
     margin: 0;
   }
 
-  @media (width >= 54rem) {
+  @container terrain (width >= 46rem) {
     .hero__figure {
       grid-template-columns: minmax(0, 1fr) 16rem;
       gap: var(--space-6);
@@ -173,9 +189,10 @@ import { withBase } from '../../lib/url';
     border-top: 1px solid var(--color-border);
   }
 
-  :global(:root:not(.js)) :is(.hero__strip, .hero__btn),
-  :global(:root:not(.js)) .hero__keys,
-  [data-hero-unavailable] + .hero__caption .hero__keys,
+  :global(:root.js) .hero__art:not([data-hero-unavailable]) + .hero__caption .hero__still,
+  :global(:root:not(.js))
+    :is(.hero__strip, .hero__btn, .hero__canvas, .hero__keys, [data-hero-caption]),
+  [data-hero-unavailable] + .hero__caption :is(.hero__keys, [data-hero-caption]),
   [data-hero-unavailable] :is(.hero__strip, .hero__btn, .hero__canvas),
   .hero__strip[hidden] {
     display: none;
@@ -185,7 +202,7 @@ import { withBase } from '../../lib/url';
     touch-action: manipulation;
   }
 
-  /* Reserve the guide's space while the canvas loads. */
+  .hero__art:not([data-hero-ready]) .hero__btn,
   .hero__art:not([data-hero-ready]) + .hero__caption .hero__keys {
     visibility: hidden;
   }

@@ -7,7 +7,7 @@ import ButtonRow from '../site/ButtonRow.astro';
 import { PALETTES } from '../../lib/viz/common/palettes';
 import { MAX_SEED } from '../../lib/viz/common/rng';
 import { HERO_DEFAULTS as D } from '../../lib/viz/hero/controller';
-import { ISLANDS_EXPLAINER } from '../../lib/viz/hero/text';
+import { terrainHelp } from '../../lib/viz/hero/text';
 import { ROUGHNESS_RANGE, SCALE_RANGE } from '../../lib/viz/hero/terrain';
 
 const palettes = PALETTES.map((p) => ({ value: p.name, label: p.label }));
@@ -77,7 +77,7 @@ const palettes = PALETTES.map((p) => ({ value: p.name, label: p.label }));
       max={100}
       step={0.5}
       value={0}
-      decimals={0}
+      decimals={1}
       unit="%"
     />
     <SelectRow
@@ -115,7 +115,7 @@ const palettes = PALETTES.map((p) => ({ value: p.name, label: p.label }));
       ]}
     />
     <p id="hero-islands-explainer" class="hero-settings__note" data-hero-islands-copy hidden>
-      {ISLANDS_EXPLAINER}
+      {terrainHelp('islands', true).caption}
     </p>
   </SettingsGroup>
 
@@ -145,6 +145,13 @@ const palettes = PALETTES.map((p) => ({ value: p.name, label: p.label }));
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+
+  @container (width < 12rem) {
+    .hero-settings :global(#hero-view) {
+      padding-inline: 4px;
+      font-size: clamp(16px, 8cqi, 1rem);
+    }
   }
 
   .hero-settings__note[hidden] {

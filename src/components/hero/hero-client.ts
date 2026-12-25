@@ -10,7 +10,7 @@ import {
 import type { BarcodeView } from '../../lib/viz/hero/barcode';
 import type { Pacing } from '../../lib/viz/hero/model';
 import type { ColorBy } from '../../lib/viz/hero/render-map';
-import { ISLANDS_EXPLAINER } from '../../lib/viz/hero/text';
+import { terrainHelp } from '../../lib/viz/hero/text';
 import { heroHref } from '../../lib/viz/hero/url';
 
 declare global {
@@ -85,7 +85,7 @@ function init(): void {
   )
     return;
 
-  const risingCaption = caption.textContent;
+  const selectHint = document.querySelector<HTMLElement>('[data-hero-select]');
   const params = new URLSearchParams(location.search);
   const param = params.get('seed');
   const seed = param !== null && param.trim() !== '' ? normalizeSeed(param) : randomSeed();
@@ -96,8 +96,12 @@ function init(): void {
   const settings = readForm(seed);
   stripBox.hidden = !settings.showBarcode;
   const showCaption = ({ showBarcode, view }: HeroSettings) => {
-    const text = showBarcode && view === 'islands' ? ISLANDS_EXPLAINER : risingCaption;
-    if (caption.textContent !== text) caption.textContent = text;
+    const help = terrainHelp(view, showBarcode);
+    if (caption.textContent !== help.caption) caption.textContent = help.caption;
+    if (selectHint && selectHint.textContent !== help.select) selectHint.textContent = help.select;
+    if (view === 'islands' && islandsCopy && islandsCopy.textContent !== help.caption) {
+      islandsCopy.textContent = help.caption;
+    }
   };
   let hero: HeroController;
   try {
