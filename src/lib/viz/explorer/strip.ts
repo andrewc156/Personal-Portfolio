@@ -2,13 +2,6 @@ import type { Bar } from '../../tda/index.ts';
 import { isAlive, type StripView, type Units } from './model.ts';
 import { fmt, M_PER_FT, NBSP } from './text.ts';
 
-/**
- * The explorer's barcode strip and persistence diagram. Geometry and hit testing are pure; the
- * draw functions take any object with the 2-D canvas methods they use, so tests can record what
- * is drawn. Coordinates are device pixels. Each row is an engine Bar object, drawn from birth to
- * min(death, level); a thin rule marks the full selectable lifetime.
- */
-
 export interface StripLayout {
   w: number;
   h: number;

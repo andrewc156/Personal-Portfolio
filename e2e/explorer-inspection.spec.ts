@@ -94,6 +94,63 @@ test('the stationary cursor announces the current water, units and basin only at
 
 test.describe('touch inspection', () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 812 } });
+  test('pen hover previews silently and only a completed tap replaces the pin', async ({
+    page,
+  }) => {
+    const map = page.locator('[data-ex-map]');
+    const hover = page.locator('[data-ex-hover]');
+    const live = page.locator('[data-ex-cell-live]');
+    await map.tap();
+    await expect(hover).toContainText('Elevation');
+    const pinned = await hover.innerText();
+    await expect(live).toHaveText(pinned);
+    const box = (await map.boundingBox())!;
+    const pen = {
+      pointerType: 'pen',
+      pointerId: 8,
+      isPrimary: true,
+      clientX: box.x + box.width / 3,
+      clientY: box.y + box.height / 3,
+    };
+    await map.dispatchEvent('pointermove', { ...pen, buttons: 0 });
+    await expect(hover).toContainText('Elevation');
+    await expect(hover).not.toHaveText(pinned);
+    const preview = await hover.innerText();
+    await expect(live).toHaveText(pinned);
+    await map.dispatchEvent('pointerleave', pen);
+    await expect(hover).toHaveText(pinned);
+
+    await map.dispatchEvent('pointerdown', { ...pen, buttons: 1 });
+    await map.dispatchEvent('pointermove', { ...pen, buttons: 1 });
+    await map.dispatchEvent('pointercancel', pen);
+    await expect(hover).toHaveText(pinned);
+    await expect(live).toHaveText(pinned);
+
+    await map.dispatchEvent('pointerdown', { ...pen, buttons: 1 });
+    await map.dispatchEvent('pointerup', { ...pen, button: 0 });
+    await map.dispatchEvent('pointerleave', pen);
+    await expect(hover).toHaveText(preview);
+    await expect(live).toHaveText(preview);
+  });
+
+  test('keyboard changes keep the tapped reading until an outside click', async ({ page }) => {
+    const hover = page.locator('[data-ex-hover]');
+    const live = page.locator('[data-ex-cell-live]');
+    await page.locator('[data-ex-map]').tap();
+    await expect(hover).toContainText('Elevation');
+    const pinned = await hover.innerText();
+    await expect(live).toHaveText(pinned);
+    await page.locator('[data-ex-units=ft]').press('Enter');
+    await expect(hover).toContainText('ft (');
+    await expect(live).toHaveText(await hover.innerText());
+    await page.locator('[data-ex-units=m]').press('Space');
+    await expect(hover).toHaveText(pinned);
+    await expect(live).toHaveText(pinned);
+    await page.locator('h1').click();
+    await expect(hover).toContainText('Point or tap');
+    await expect(live).toBeEmpty();
+  });
+
   test('swiping on or off the map leaves the tapped cell and announcement alone', async ({
     page,
     browserName,

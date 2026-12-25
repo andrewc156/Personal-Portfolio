@@ -1392,7 +1392,8 @@ export class ExplorerController {
     });
 
     on(map, 'pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
+      const penHover = e.pointerType === 'pen' && e.buttons === 0;
+      if (e.pointerType !== 'mouse' && !penHover) return;
       this.hoverCell = this.mapCell(e);
       this.refreshInspect();
     });
@@ -1402,11 +1403,12 @@ export class ExplorerController {
       if (cell >= 0) this.pin(cell);
     });
     on(map, 'pointerleave', (e) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       this.hoverCell = -1;
       this.refreshInspect();
     });
     const outside = (e: MouseEvent) => {
+      if (e.detail === 0) return;
       if (this.pinnedCell >= 0 && !(e.target instanceof Node && map.contains(e.target))) {
         this.clearPinned();
       }
