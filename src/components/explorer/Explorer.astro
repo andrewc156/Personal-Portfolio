@@ -515,6 +515,31 @@ const inlineCss =
     font-variant-numeric: tabular-nums;
   }
 
+  .explorer[data-cursor='on'] .ex-stage:focus ~ .ex-hover {
+    position: sticky;
+    bottom: var(--space-2);
+    z-index: 1;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  @media (width < 56rem) {
+    .explorer[data-cursor='on'] .ex-stage:focus,
+    .explorer[data-cursor='on'] .ex-stage:focus ~ .ex-hover {
+      grid-area: 1 / 1;
+    }
+
+    .explorer[data-cursor='on'] .ex-stage:focus {
+      margin-bottom: 7rem;
+    }
+
+    .explorer[data-cursor='on'] .ex-stage:focus ~ .ex-hover {
+      align-self: end;
+    }
+  }
+
   .ex-noscript {
     padding: var(--space-3);
     border: 1px solid var(--color-border);
