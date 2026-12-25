@@ -1,12 +1,3 @@
-/**
- * Garden filters (spec §4.1, §5). Progressive enhancement: without JS every row is
- * shown and each chip is a plain link. With JS, chips filter in place and keep
- * `?type=` / `?tag=` in the URL so filtered views can be shared and go back/forward.
- *
- * Types with no listed work have no visible chip. A deep link to one of them (QA-17)
- * reveals its chip as the active filter, with a clear action and a plain empty state.
- * Unknown values are ignored and dropped from the address bar.
- */
 import {
   gardenQuery,
   normalizedGardenSearch,
@@ -86,6 +77,7 @@ export function initGarden(root: HTMLElement): void {
     history.replaceState(history.state, '', `${location.pathname}${normal}${location.hash}`);
   }
   apply(state);
+  root.querySelector('.garden-filters')?.removeAttribute('inert');
 
   root.addEventListener('click', (ev) => {
     const target = ev.target as Element | null;

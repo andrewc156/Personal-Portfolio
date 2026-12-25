@@ -53,7 +53,7 @@ const description = typeList
       </p>
     </header>
 
-    <nav class="garden-filters" aria-label="Filter work">
+    <nav class="garden-filters" aria-label="Filter work" inert>
       <div class="filter-group" role="group" aria-labelledby="filter-type-label">
         <span id="filter-type-label" class="filter-group__label">
           Type
@@ -162,11 +162,11 @@ const description = typeList
       </a>
     </p>
   </div>
-</BaseLayout>
 
-<script>
-  import '../../components/content/garden-client';
-</script>
+  <script>
+    import '../../components/content/garden-client';
+  </script>
+</BaseLayout>
 
 <style>
   .garden {
@@ -189,6 +189,10 @@ const description = typeList
 
   :global(html:not(.js)) .garden-filters {
     display: none;
+  }
+
+  .garden-filters[inert] {
+    visibility: hidden;
   }
 
   .garden-filters {
