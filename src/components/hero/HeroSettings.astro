@@ -150,7 +150,7 @@ const palettes = PALETTES.map((p) => ({ value: p.name, label: p.label }));
   @container (width < 12rem) {
     .hero-settings :global(#hero-view) {
       padding-inline: 4px;
-      font-size: clamp(16px, 8cqi, 1rem);
+      font-size: clamp(16px, min(8cqi, 12.5cqi - 16px), 1rem);
     }
   }
 
