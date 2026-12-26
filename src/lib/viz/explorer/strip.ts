@@ -2,13 +2,6 @@ import type { Bar } from '../../tda/index.ts';
 import { isAlive, type StripView, type Units } from './model.ts';
 import { fmt, M_PER_FT, NBSP } from './text.ts';
 
-/**
- * The explorer's barcode strip and persistence diagram. Geometry and hit testing are pure; the
- * draw functions take any object with the 2-D canvas methods they use, so tests can record what
- * is drawn. Coordinates are device pixels. Each row is an engine Bar object, drawn from birth to
- * min(death, level); the full lifetime is drawn faintly behind it so every lake can be clicked.
- */
-
 export interface StripLayout {
   w: number;
   h: number;
@@ -155,11 +148,12 @@ export function drawBarcode(ctx: StripCtx, s: StripState): void {
     ctx.globalAlpha = GHOST_ALPHA;
     ctx.fillRect(x0, y, xEnd - x0, thick);
     ctx.globalAlpha = 1;
-    if (level >= b.birth) {
-      const top = Math.min(b.death, level);
-      const x1 =
-        !Number.isFinite(b.death) && level >= maxH ? L.right : levelToX(top, minH, maxH, L);
-      ctx.fillRect(x0, y, x1 - x0, thick);
+    const x1 = levelToX(Math.max(b.birth, Math.min(b.death, level)), minH, maxH, L);
+    if (level >= b.birth) ctx.fillRect(x0, y, x1 - x0, thick);
+    if (x1 < xEnd) {
+      const rule = Math.min(thick, 2 * L.dpr);
+      ctx.fillStyle = colors.text;
+      ctx.fillRect(x1, y + (thick - rule) / 2, xEnd - x1, rule);
     }
     if (k === s.selected) {
       ctx.strokeStyle = colors.highlight;

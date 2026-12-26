@@ -165,3 +165,74 @@ test('the mask status identifies the WBD regions used for the cell count', async
     'fall within USGS Watershed Boundary Dataset regions 14–15',
   );
 });
+
+for (const [rank, width, height, place] of [
+  [6, 1280, 800, 'Salt Lake City'],
+  [14, 375, 812, 'Mount Graham'],
+] as const) {
+  test(`Lake ${rank} takes priority over ${place} and releases it on clear`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.getByRole('checkbox', { name: 'Place labels' }).check();
+    await page.evaluate(() => document.fonts.ready);
+    const label = page.locator('[data-place-id]').filter({ hasText: place });
+    await expect(label).toBeVisible();
+    await page.locator('#lakes summary').click();
+    await page.getByRole('button', { name: `Show lake ${rank} on the map` }).click();
+    const root = page.locator('[data-explorer]');
+    const level = await root.evaluate((el: HTMLElement) => el.__explorer!.level);
+    await expect(label).toBeHidden();
+    await expect(page.locator('[data-place-id][data-placed]').first()).toBeVisible();
+    await page.setViewportSize({ width: width === 375 ? 1280 : 375, height });
+    await expect(label).toBeHidden();
+    await page.setViewportSize({ width, height });
+    await expect(label).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(label).toBeVisible();
+    expect(await root.evaluate((el: HTMLElement) => el.__explorer!.level)).toBe(level);
+  });
+}
+
+for (const width of [375, 1280]) {
+  test(`adjacent, separated and edge markers have distinct rendered centres at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.locator('#lakes summary').click();
+    for (const rank of [6, 14, 3, 1]) {
+      await page.getByRole('button', { name: `Show lake ${rank} on the map` }).click();
+      const marks = await page.locator('[data-explorer]').evaluate(async (root: HTMLElement) => {
+        const e = root.__explorer!;
+        const { map } = e.els;
+        const ctx = map.getContext('2d')!;
+        const d = Math.min(2, devicePixelRatio);
+        const dots: { x: number; y: number }[] = [];
+        const arc = ctx.arc.bind(ctx);
+        ctx.arc = (x, y, r, ...angles) => {
+          if (r === 2 * d) dots.push({ x, y });
+          arc(x, y, r, ...angles);
+        };
+        try {
+          e.update({});
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        } finally {
+          ctx.arc = arc;
+        }
+        const pixel = (x: number, y: number) =>
+          Array.from(ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data);
+        const [a, b] = dots;
+        return {
+          distance: Math.hypot(a.x - b.x, a.y - b.y) / d,
+          symbols: [a, b].map(({ x, y }) => ({
+            center: pixel(x, y),
+            inset: pixel(x + (x > map.width / 2 ? -3 : 3) * d, y),
+          })),
+        };
+      });
+      expect(marks.distance).toBeGreaterThanOrEqual(13);
+      for (const { center, inset } of marks.symbols) {
+        expect(center[3]).toBe(255);
+        expect(center).not.toEqual(inset);
+      }
+    }
+  });
+}

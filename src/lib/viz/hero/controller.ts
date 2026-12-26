@@ -162,7 +162,7 @@ export class HeroController {
   private raf = 0;
   private last = -1;
   private dirty = true;
-  private onscreen = true;
+  private onscreen = false;
   private visible = true;
   private running = false;
   /** Map cell under the pointer (−1 = none); its readout wins over the level readout. */
@@ -178,8 +178,7 @@ export class HeroController {
   /** Last announced playback milestone (progressMilestone) and when the summary last changed. */
   private milestone = 0;
   private lastSummaryAt = -Infinity;
-  /** The next summary leads with the explicitly selected bar (keyboard, click, tap). */
-  private announceSelection = false;
+  private selection?: { bar: Bar | IslandBar; pending: boolean };
   private theme: ThemeName = 'light';
   private colors = {
     text: '#142d3b',
@@ -196,8 +195,9 @@ export class HeroController {
   private mapCss = { w: 0, h: 0 };
   private stripCss = { w: 0, h: 0 };
   private resizeTimer = 0;
+  private readonly events = new AbortController();
+  readonly signal = this.events.signal;
   private cleanup: (() => void)[] = [];
-  private destroyed = false;
   /** Pass-marker position scratch (reused every highlight frame). */
   private passPt: Point = { x: 0, y: 0 };
 
@@ -253,12 +253,7 @@ export class HeroController {
   // ---- public controls -------------------------------------------------------------------
 
   setPlaying(on: boolean): void {
-    if (on && this.progress >= 1) {
-      // Replay from the bottom after the end.
-      this.progress = 0;
-      this.holdLeft = 0;
-      this.milestone = 0;
-    }
+    if (on && this.progress >= 1) this.restartRise();
     if (this.playing === on) return;
     this.playing = on;
     this.last = -1;
@@ -293,8 +288,16 @@ export class HeroController {
     this.scrubTo(this.progress + dp);
   }
 
-  /** New terrain with `seed` (random if omitted). Keeps the water level. */
+  private restartRise(): void {
+    this.progress = 0;
+    this.holdLeft = 0;
+    this.milestone = 0;
+    this.last = -1;
+  }
+
+  /** Keep the current level except during the hold at the end of a playing sweep. */
   newTerrain(seed?: number): void {
+    if (this.playing && this.progress >= 1) this.restartRise();
     this.settings.seed = normalizeSeed(seed ?? randomSeed());
     this.build();
     this.dirty = true;
@@ -310,7 +313,7 @@ export class HeroController {
     const s = this.settings;
     const viewChanged = s.view !== prev.view;
     const rowsChanged = s.minPersistence !== prev.minPersistence || s.maxBars !== prev.maxBars;
-    if (viewChanged) this.highlight = -1;
+    if (viewChanged) this.highlightRow(-1);
     const terrainChanged =
       s.seed !== prev.seed || s.scale !== prev.scale || s.roughness !== prev.roughness;
     if (s.showBarcode !== prev.showBarcode) {
@@ -340,8 +343,11 @@ export class HeroController {
 
   /** Highlight the barcode row k (−1 clears). */
   highlightRow(k: number): void {
+    const hadCell = this.hoverCell >= 0;
+    this.hoverCell = -1;
     this.followMapHover = false;
     this.mapPicked = false;
+    if (hadCell && this.highlight === k) this.updateReadout(true);
     this.setHighlight(k);
   }
 
@@ -349,6 +355,10 @@ export class HeroController {
     const next = k >= 0 && k < this.stripRows.length ? k : -1;
     if (next === this.highlight) return;
     this.highlight = next;
+    if (next < 0 && this.selection) {
+      this.selection = undefined;
+      this.queueSummary(150);
+    }
     this.highlightMaskFor = -1;
     if (!repaint) return;
     this.dirty = true;
@@ -366,8 +376,7 @@ export class HeroController {
     for (let step = 0; step < n; step++) {
       k = k < 0 ? (dir > 0 ? 0 : n - 1) : (k + dir + n) % n;
       if (rows[k].birth <= level) {
-        this.highlightRow(k);
-        this.announceSelected();
+        this.selectRow(k);
         return;
       }
     }
@@ -378,7 +387,7 @@ export class HeroController {
    * selected bar, debounced so holding an arrow key announces only where it stops (QA-09).
    */
   private announceSelected(): void {
-    this.announceSelection = this.highlight >= 0;
+    this.selection = { bar: this.stripRows[this.highlight], pending: true };
     this.queueSummary(150);
   }
 
@@ -388,8 +397,8 @@ export class HeroController {
    * the controller don't schedule anything.
    */
   destroy(): void {
-    if (this.destroyed) return;
-    this.destroyed = true;
+    if (this.signal.aborted) return;
+    this.events.abort();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     clearTimeout(this.resizeTimer);
@@ -499,7 +508,7 @@ export class HeroController {
     this.hoverCell = -1;
     this.followMapHover = false;
     this.mapPicked = false;
-    this.holdLeft = 0;
+    this.selection = undefined;
     this.islandBars = null;
     this.islandRows = [];
     this.ticks.length = 0;
@@ -526,6 +535,7 @@ export class HeroController {
       );
     }
     this.highlight = prev ? this.stripRows.indexOf(prev) : -1;
+    if (this.selection && !this.stripRows.includes(this.selection.bar)) this.selection = undefined;
     this.highlightMaskFor = -1;
     this.refreshFills();
   }
@@ -611,7 +621,7 @@ export class HeroController {
   }
 
   private onResize = (): void => {
-    if (this.destroyed) return;
+    if (this.signal.aborted) return;
     this.measure();
     this.schedule();
     // Rebuild the grid (same seed) only once the size settles.
@@ -630,19 +640,15 @@ export class HeroController {
 
   // ---- animation loop --------------------------------------------------------------------
 
-  private shouldRun(): boolean {
-    return this.playing && this.onscreen && this.visible;
-  }
-
   private schedule(): void {
-    if (this.destroyed) return;
-    if (!this.raf && (this.dirty || this.shouldRun())) this.raf = requestAnimationFrame(this.frame);
+    if (this.signal.aborted || !this.onscreen || !this.visible) return;
+    if (!this.raf && (this.dirty || this.playing)) this.raf = requestAnimationFrame(this.frame);
   }
 
   private frame = (now: number): void => {
     this.raf = 0;
-    const run = this.shouldRun();
-    if (run) {
+    if (!this.onscreen || !this.visible) return;
+    if (this.playing) {
       const dt = this.last >= 0 ? Math.min(100, now - this.last) : 0;
       this.last = now;
       this.advance(dt);
@@ -654,8 +660,8 @@ export class HeroController {
       this.render();
       this.dirty = false;
     }
-    this.setRunning(run && this.playing);
-    if (run && this.playing) this.schedule();
+    this.setRunning(this.playing);
+    if (this.playing) this.schedule();
   };
 
   private advance(dt: number): void {
@@ -664,13 +670,11 @@ export class HeroController {
       if (this.holdLeft > 0) return;
       if (this.settings.loop) {
         this.newTerrain();
-        this.progress = 0;
-        this.milestone = 0;
-      } else {
-        this.playing = false;
-        this.syncState();
-        this.queueSummary(0);
+        return;
       }
+      this.playing = false;
+      this.syncState();
+      this.queueSummary(0);
       this.emitUi(true);
       return;
     }
@@ -687,7 +691,7 @@ export class HeroController {
         this.queueSummary(0);
       }
     }
-    this.emitUi(false);
+    this.emitUi(this.progress === 1);
   }
 
   private setRunning(on: boolean): void {
@@ -881,7 +885,7 @@ export class HeroController {
     if (!force && this.playing) {
       const wait = 150 - (now - this.lastReadoutAt);
       if (wait > 0) {
-        if (!this.readoutTimer && !this.destroyed) {
+        if (!this.readoutTimer && !this.signal.aborted) {
           this.readoutTimer = window.setTimeout(() => {
             this.readoutTimer = 0;
             this.updateReadout(true);
@@ -940,7 +944,7 @@ export class HeroController {
 
   private queueSummary(delay: number): void {
     clearTimeout(this.summaryTimer);
-    if (this.destroyed) return;
+    if (this.signal.aborted) return;
     this.summaryTimer = window.setTimeout(() => {
       this.summaryTimer = 0;
       this.updateSummary();
@@ -949,20 +953,16 @@ export class HeroController {
 
   private updateSummary(): void {
     const text = this.summaryNow();
-    this.announceSelection = false;
+    if (this.selection) this.selection.pending = false;
     this.lastSummaryAt = performance.now();
     if (this.els.summary.textContent !== text) this.els.summary.textContent = text;
   }
 
   /** Live-region text for the explicitly selected bar, or null. */
   private selectedText(level: number): string | null {
-    if (this.highlight < 0) return null;
-    if (this.settings.view === 'islands') {
-      const island = this.islandRows[this.highlight];
-      return island && island.birth <= level ? selectedIslandText(island) : null;
-    }
-    const hl = this.rows[this.highlight];
+    const hl = this.selection?.bar;
     if (!hl || hl.birth > level) return null;
+    if ('peakCell' in hl) return selectedIslandText(hl);
     const t = this.t;
     return selectedLakeText(
       hl,
@@ -976,7 +976,7 @@ export class HeroController {
     const selected = this.selectedText(level);
     // An explicit selection is announced on its own; later pause/scrub summaries mention it
     // at the end. Playback milestones leave it out so they stay short.
-    if (this.announceSelection && selected) return selected;
+    if (this.selection?.pending && selected) return selected;
     const tail = this.playing ? null : selected;
     if (this.settings.view === 'islands') {
       let shown = 0;
@@ -1033,18 +1033,29 @@ export class HeroController {
       type: K,
       fn: (e: HTMLElementEventMap[K]) => void,
     ) => {
-      el.addEventListener(type, fn);
-      this.cleanup.push(() => el.removeEventListener(type, fn));
+      el.addEventListener(type, fn, { signal: this.signal });
     };
 
-    const io = new IntersectionObserver((entries) => {
-      const e = entries[entries.length - 1];
-      this.onscreen = e.isIntersecting;
-      this.last = -1;
-      if (!this.onscreen) this.setRunning(false);
-      this.schedule();
-    });
-    io.observe(root);
+    let mapVisible = false;
+    let stripVisible = false;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const visible = entry.intersectionRatio > 0;
+          if (entry.target === map) mapVisible = visible;
+          else stripVisible = visible;
+        }
+        const onscreen = mapVisible || stripVisible;
+        if (this.onscreen === onscreen) return;
+        this.onscreen = onscreen;
+        this.last = -1;
+        if (!onscreen) this.setRunning(false);
+        this.schedule();
+      },
+      { threshold: Number.EPSILON },
+    );
+    io.observe(map);
+    io.observe(strip);
     this.cleanup.push(() => io.disconnect());
 
     const onVis = () => {
@@ -1053,8 +1064,7 @@ export class HeroController {
       if (!this.visible) this.setRunning(false);
       this.schedule();
     };
-    document.addEventListener('visibilitychange', onVis);
-    this.cleanup.push(() => document.removeEventListener('visibilitychange', onVis));
+    document.addEventListener('visibilitychange', onVis, { signal: this.signal });
     onVis();
 
     const ro = new ResizeObserver(() => this.onResize());
@@ -1066,8 +1076,7 @@ export class HeroController {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     this.cleanup.push(() => mo.disconnect());
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', this.onThemeChange);
-    this.cleanup.push(() => mq.removeEventListener('change', this.onThemeChange));
+    mq.addEventListener('change', this.onThemeChange, { signal: this.signal });
 
     // Keyboard, scoped to the focused hero so it never hijacks form controls or page scrolling.
     on(root, 'keydown', (e) => {
@@ -1099,7 +1108,6 @@ export class HeroController {
         case 'Escape':
           if (this.highlight < 0 && !this.followMapHover) return;
           this.highlightRow(-1);
-          this.announceSelected();
           break;
         case 'n':
         case 'N':
@@ -1111,39 +1119,41 @@ export class HeroController {
       e.preventDefault();
     });
 
-    // Map: height and lake id under the pointer.
-    // Pointing at a lake also highlights its bar, the map-to-barcode half of the link (the
-    // strip handles barcode-to-map). Mouse: while hovering. Touch: a tap picks or clears it.
-    on(map, 'pointermove', (e) => this.mapHover(e, e.pointerType !== 'touch'));
-    on(map, 'pointerdown', (e) => {
-      this.mapHover(e, true);
-      // A click or tap on a lake is an explicit selection: announce it (hover is not).
-      if (this.mapPicked && this.highlight >= 0) this.announceSelected();
+    on(map, 'pointermove', (e) => {
+      if (e.pointerType !== 'touch') this.mapHover(e);
+    });
+    on(map, 'pointerup', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      if (e.pointerType === 'touch') {
+        if (this.settings.view !== 'islands') this.selectRow(this.lakeRowAt(this.mapCell(e)), true);
+      } else {
+        this.mapHover(e);
+        if (this.mapPicked) this.announceSelected();
+      }
     });
     on(map, 'pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
       this.hoverCell = -1;
       this.followMapHover = false;
-      if (e.pointerType !== 'touch' && this.mapPicked) {
-        this.highlightRow(-1);
-      }
+      if (this.mapPicked) this.highlightRow(-1);
       this.updateReadout(true);
     });
 
-    // Barcode: hover (mouse/pen) or tap (touch) a bar to highlight its lake.
     on(strip, 'pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      this.highlightRow(this.stripHit(e));
+      if (e.pointerType !== 'touch') this.highlightRow(this.stripHit(e));
     });
-    on(strip, 'pointerdown', (e) => {
-      const k = this.stripHit(e);
-      const before = this.highlight;
-      this.highlightRow(e.pointerType === 'touch' && k === this.highlight ? -1 : k);
-      // Announce a click/tap selection; clearing in blank space only refreshes the summary.
-      if (this.highlight >= 0 || before >= 0) this.announceSelected();
+    on(strip, 'pointerup', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      this.selectRow(this.stripHit(e), e.pointerType === 'touch');
     });
     on(strip, 'pointerleave', (e) => {
       if (e.pointerType !== 'touch') this.highlightRow(-1);
     });
+  }
+
+  private selectRow(k: number, toggle = false): void {
+    this.highlightRow(toggle && k === this.highlight ? -1 : k);
+    if (this.highlight >= 0) this.announceSelected();
   }
 
   private stripHit(e: PointerEvent): number {
@@ -1157,15 +1167,18 @@ export class HeroController {
     return barcodeHit(x, y, this.stripRows, level, this.t.minH, this.t.maxH, this.L);
   }
 
-  private mapHover(e: PointerEvent, pick: boolean): void {
+  private mapCell(e: PointerEvent): number {
     const r = this.els.map.getBoundingClientRect();
     const t = this.t;
     const gx = Math.floor(((e.clientX - r.left) / r.width) * t.W);
     const gy = Math.floor(((e.clientY - r.top) / r.height) * t.H);
-    if (gx < 0 || gy < 0 || gx >= t.W || gy >= t.H) return;
-    this.hoverCell = gy * t.W + gx;
-    if (pick && this.settings.view !== 'islands') {
-      this.followMapHover = e.pointerType !== 'touch';
+    return gx < 0 || gy < 0 || gx >= t.W || gy >= t.H ? -1 : gy * t.W + gx;
+  }
+
+  private mapHover(e: PointerEvent): void {
+    this.hoverCell = this.mapCell(e);
+    if (this.settings.view !== 'islands') {
+      this.followMapHover = true;
       this.pickMapRow(this.lakeRowAt(this.hoverCell), true);
     }
     this.updateReadout(true);

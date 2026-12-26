@@ -28,6 +28,7 @@ import {
   MINUS,
   NBSP,
   readouts,
+  selectionHelp,
   stripLabel,
   summaryText,
   toFeet,
@@ -135,6 +136,14 @@ describe('table rows, hover, summary, labels', () => {
     expect(s).toMatch(/^Paused\. Water level 100\.0/);
     expect(s).toContain('1 lake;');
     expect(s).toContain('Selected: Lake 3.');
+  });
+
+  it('names the selectable marks in each view and keeps the table alternative', () => {
+    expect(selectionHelp.barcode.hint).toMatch(/bar.*Show/);
+    expect(selectionHelp.barcode.keys).toContain('bar');
+    expect(selectionHelp.diagram.hint).toMatch(/filled dot.*hollow ring.*Show/);
+    expect(selectionHelp.diagram.keys).toContain('point');
+    expect(selectionHelp.diagram.hint).not.toMatch(/\bbar\b/);
   });
 
   it('strip label follows the view', () => {

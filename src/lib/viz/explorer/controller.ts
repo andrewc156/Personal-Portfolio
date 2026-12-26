@@ -4,6 +4,7 @@ import type { ThemeName } from '../common/palettes.ts';
 import { axisEdges, paintHatch, screenAxes, type BasinMask } from './basin.ts';
 import { cellPosition, isCursorKey, moveCursor, startCell, type CursorKey } from './cursor.ts';
 import { cellAreas, cellAtFraction, cellEdges, gridGeo, type GridGeo } from './geo.ts';
+import type { Bounds } from './labels.ts';
 import { basinMask, lakeMask, traceOutline, WaterPainter } from './map.ts';
 import {
   identitySlots,
@@ -38,6 +39,7 @@ import {
   length,
   NBSP,
   readouts,
+  selectionHelp,
   stripLabel,
   summaryText,
   type InfoCard,
@@ -96,6 +98,7 @@ export interface ExplorerElements {
   cellLive?: HTMLElement | null;
   cardTitle: HTMLElement;
   cardText: HTMLElement;
+  selectionMark: HTMLElement;
   summary: HTMLElement;
 }
 
@@ -183,7 +186,6 @@ export class ExplorerController {
   /** Where the cursor was when last turned off (it comes back there). */
   private lastCursor = -1;
   private announceTimer = 0;
-  private pendingAnnounce = '';
   private lastReadoutAt = -Infinity;
   private readoutTimer = 0;
   private summaryTimer = 0;
@@ -194,8 +196,9 @@ export class ExplorerController {
   /** Outline drawing state (bound once so frames don't allocate closures). */
   private segScaleX = 1;
   private segScaleY = 1;
-  private readonly labelBoxes = new Float64Array(4 * (IDENTITY_K + 4));
+  private readonly labelBoxes = new Float64Array(4 * (IDENTITY_K + 6));
   private labelCount = 0;
+  private readonly selectionBounds: Bounds[] = [];
   private readonly dash = [5, 4];
   /** Basin mask (F12b): display-only; null until the client has loaded and verified it. */
   private basin: BasinMask | null = null;
@@ -375,6 +378,7 @@ export class ExplorerController {
     this.dirty = true;
     this.updateCard();
     this.refreshInspect();
+    this.syncAnnouncement();
     this.queueSummary(0);
     this.schedule();
   }
@@ -498,16 +502,16 @@ export class ExplorerController {
         this.geo.H,
       );
       this.pinnedCell = -1;
+      this.hoverCell = -1;
     } else {
       this.lastCursor = this.cursorCell;
       this.cursorCell = -1;
     }
     this.els.root.dataset.cursor = on ? 'on' : 'off';
     this.refreshInspect();
+    if (on) this.revealCursor();
     this.announce(
-      on
-        ? `Cell cursor on. ${this.inspectText(this.cursorCell)}`
-        : 'Cell cursor off. The arrow keys move the water level again.',
+      on ? 'Cell cursor on. ' : 'Cell cursor off. The arrow keys move the water level again.',
       0,
     );
     this.dirty = true;
@@ -523,11 +527,21 @@ export class ExplorerController {
     this.hoverCell = -1;
     this.cursorCell = next;
     this.refreshInspect();
-    const reading = this.inspectText(next);
-    this.announce(atEdge ? `Edge of the grid. ${reading}` : reading, ANNOUNCE_MS);
+    this.revealCursor();
+    this.announce(atEdge ? 'Edge of the grid. ' : '', ANNOUNCE_MS);
     if (atEdge) return;
     this.dirty = true;
     this.schedule();
+  }
+
+  private revealCursor(): void {
+    const { map, hover } = this.els;
+    const box = map.getBoundingClientRect();
+    const y = box.top + (this.cellY(this.cursorCell) * box.height) / map.height;
+    const margin = CURSOR_MIN_CSS;
+    const bottom = window.innerHeight - hover.getBoundingClientRect().height - 2 * margin;
+    const target = Math.max(margin, Math.min(y, bottom));
+    if (target !== y) window.scrollBy({ top: y - target, behavior: 'instant' });
   }
 
   /** Forget the tapped cell (tap elsewhere / Escape). Returns whether anything was cleared. */
@@ -535,6 +549,7 @@ export class ExplorerController {
     if (this.pinnedCell < 0) return false;
     this.pinnedCell = -1;
     this.refreshInspect();
+    this.announce('', 0);
     return true;
   }
 
@@ -559,15 +574,24 @@ export class ExplorerController {
   }
 
   /** Polite, debounced announcement (keyboard and touch only; mouse hover never speaks). */
-  private announce(text: string, delay: number): void {
+  private announce(prefix: string, delay: number): void {
     const live = this.els.cellLive;
     if (!live) return;
-    this.pendingAnnounce = text;
     clearTimeout(this.announceTimer);
     this.announceTimer = window.setTimeout(() => {
       this.announceTimer = 0;
-      set(live, this.pendingAnnounce);
+      const cell = this.cursorCell >= 0 ? this.cursorCell : this.pinnedCell;
+      this.flood.advanceTo(this.level);
+      set(live, cell < 0 ? prefix : prefix + this.inspectText(cell));
     }, delay);
+  }
+
+  private syncAnnouncement(): void {
+    const live = this.els.cellLive;
+    const cell = this.cursorCell >= 0 ? this.cursorCell : this.pinnedCell;
+    if (!live || cell < 0 || this.announceTimer) return;
+    const reading = this.hoverCell < 0 ? this.els.hover.textContent! : this.inspectText(cell);
+    if (!live.textContent?.endsWith(reading)) set(live, this.playing ? '' : reading);
   }
 
   // ---- internals: state ----------------------------------------------------------------------
@@ -606,7 +630,10 @@ export class ExplorerController {
   }
 
   private labelStrip(): void {
-    this.els.strip.setAttribute('aria-label', stripLabel(this.settings.view));
+    const view = this.settings.view;
+    this.els.strip.setAttribute('aria-label', stripLabel(view));
+    this.els.selectionMark.textContent = selectionHelp[view].keys;
+    if (!this.selected) this.updateCard();
   }
 
   private updateCard(): void {
@@ -614,7 +641,7 @@ export class ExplorerController {
     const title = card ? card.title : 'No lake selected';
     const text = card
       ? card.text + this.basinNote(this.selected!.birthCell, 'card')
-      : 'Click a bar, or use a button in the “Longest-lived lakes” table, to see where a lake is born and where it spills.';
+      : selectionHelp[this.settings.view].hint;
     if (this.els.cardTitle.textContent !== title) this.els.cardTitle.textContent = title;
     if (this.els.cardText.textContent !== text) this.els.cardText.textContent = text;
     this.els.root.dataset.selected = this.selected ? String(this.selected.birthCell) : '';
@@ -802,6 +829,7 @@ export class ExplorerController {
     if (this.basinOn) this.drawBasin(cw, ch);
     this.labelCount = 0;
     if (this.selected) this.drawSelected(this.selected);
+    this.syncSelectionBounds();
     this.drawLakeLabels();
     if (this.cursorCell >= 0) this.drawCursor(this.cursorCell);
 
@@ -962,13 +990,13 @@ export class ExplorerController {
     const finite = !isEssential(bar);
     const qx = finite ? this.cellX(bar.deathCell) : 0;
     const qy = finite ? this.cellY(bar.deathCell) : 0;
-    // Only labels move in from the map edge. Both symbols stay on their actual cell centres.
+    const close = finite && Math.hypot(px - qx, py - qy) < pitR + passR + 2 * d;
     this.reserveBox(px - pitR, py - pitR, 2 * pitR, 2 * pitR);
     if (finite) this.reserveBox(qx - passR, qy - passR, 2 * passR, 2 * passR);
     const rank = this.index.rankOf.get(bar.birthCell);
     const name = rank === 0 ? 'Lowest lake' : `Lake ${rank ?? ''}`;
     ctx.font = `600 ${12 * d}px "IBM Plex Sans", system-ui, sans-serif`;
-    this.placeLabel(`${name} · pit`, px, py, pitR + 6 * d, 16 * d);
+    this.placeLabel(`${name} · pit`, px, py, pitR + 6 * d, 16 * d, 'pit', close);
     if (finite) {
       this.placeLabel(
         level >= bar.death ? 'pass' : 'pass (spills here)',
@@ -976,35 +1004,73 @@ export class ExplorerController {
         qy,
         passR + 6 * d,
         16 * d,
+        'pass',
+        close,
       );
+      if (close) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(qx, qy);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 8 * d;
+        ctx.strokeStyle = this.colors.bg;
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
+      this.drawMarker(qx, qy, close ? 0 : passR, 'pass');
+    }
+    this.drawMarker(px, py, close ? 0 : pitR, 'pit');
+  }
+
+  private drawMarker(x: number, y: number, radius: number, kind: 'pit' | 'pass'): void {
+    const ctx = this.mapCtx;
+    if (radius) {
       ctx.beginPath();
-      ctx.moveTo(qx, qy - passR);
-      ctx.lineTo(qx + passR, qy);
-      ctx.lineTo(qx, qy + passR);
-      ctx.lineTo(qx - passR, qy);
-      ctx.closePath();
+      if (kind === 'pass') {
+        ctx.moveTo(x, y - radius);
+        ctx.lineTo(x + radius, y);
+        ctx.lineTo(x, y + radius);
+        ctx.lineTo(x - radius, y);
+        ctx.closePath();
+      } else {
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+      }
       ctx.fillStyle = this.colors.bg;
       ctx.fill();
-      ctx.lineWidth = 2 * d;
+      ctx.lineWidth = 2 * this.dpr;
       ctx.strokeStyle = this.colors.text;
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(qx, qy, 2 * d, 0, Math.PI * 2);
-      ctx.fillStyle = this.colors.text;
-      ctx.fill();
     }
-    // Pit drawn last so it is never hidden by an adjacent pass.
     ctx.beginPath();
-    ctx.arc(px, py, pitR, 0, Math.PI * 2);
-    ctx.fillStyle = this.colors.bg;
-    ctx.fill();
-    ctx.lineWidth = 2 * d;
-    ctx.strokeStyle = this.colors.text;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(px, py, 2 * d, 0, Math.PI * 2);
+    ctx.arc(x, y, 2 * this.dpr, 0, Math.PI * 2);
     ctx.fillStyle = this.colors.text;
     ctx.fill();
+  }
+
+  private syncSelectionBounds(): void {
+    const boxes = this.labelBoxes;
+    const bounds = this.selectionBounds;
+    let changed = bounds.length !== this.labelCount;
+    bounds.length = this.labelCount;
+    for (let k = 0; k < this.labelCount; k++) {
+      const left = boxes[4 * k] / this.dpr;
+      const top = boxes[4 * k + 1] / this.dpr;
+      const width = boxes[4 * k + 2] / this.dpr;
+      const height = boxes[4 * k + 3] / this.dpr;
+      const old = bounds[k];
+      if (
+        old &&
+        old.left === left &&
+        old.top === top &&
+        old.width === width &&
+        old.height === height
+      )
+        continue;
+      bounds[k] = { left, top, width, height };
+      changed = true;
+    }
+    if (changed)
+      this.els.root.dispatchEvent(new CustomEvent('selectionbounds', { detail: bounds }));
   }
 
   /**
@@ -1056,12 +1122,21 @@ export class ExplorerController {
    * Draw `text` next to (x, y), inside the canvas and clear of earlier labels where possible
    * (right, left, above, below). The box list is preallocated.
    */
-  private placeLabel(text: string, x: number, y: number, r: number, lh: number): void {
+  private placeLabel(
+    text: string,
+    x: number,
+    y: number,
+    r: number,
+    lh: number,
+    kind?: 'pit' | 'pass',
+    close = false,
+  ): void {
     const ctx = this.mapCtx;
     const d = this.dpr;
     const cw = this.els.map.width;
     const chh = this.els.map.height;
-    const w = ctx.measureText(text).width + 4 * d;
+    const icon = close ? 16 * d : 0;
+    const w = ctx.measureText(text).width + 4 * d + icon;
     let bx = 0;
     let by = 0;
     for (let c = 0; c < 12; c++) {
@@ -1078,6 +1153,14 @@ export class ExplorerController {
     this.reserveBox(bx, by, w, lh);
     const tipX = Math.max(bx, Math.min(x, bx + w));
     const tipY = Math.max(by, Math.min(y, by + lh));
+    if (kind) {
+      this.reserveBox(
+        Math.min(x, tipX) - 2 * d,
+        Math.min(y, tipY) - 2 * d,
+        Math.abs(x - tipX) + 4 * d,
+        Math.abs(y - tipY) + 4 * d,
+      );
+    }
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(tipX, tipY);
@@ -1087,14 +1170,20 @@ export class ExplorerController {
     ctx.strokeStyle = this.colors.text;
     ctx.lineWidth = d;
     ctx.stroke();
+    const iconRight = x > bx + w;
+    if (kind && close) {
+      const cx = iconRight ? bx + w - icon / 2 : bx + icon / 2;
+      this.drawMarker(cx, by + lh / 2, (kind === 'pit' ? 5 : 6) * d, kind);
+    }
+    const textX = bx + (iconRight ? 0 : icon) + 2 * d;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 4 * d;
     ctx.strokeStyle = this.colors.bg;
-    ctx.strokeText(text, bx + 2 * d, by + lh / 2);
+    ctx.strokeText(text, textX, by + lh / 2);
     ctx.fillStyle = this.colors.text;
-    ctx.fillText(text, bx + 2 * d, by + lh / 2);
+    ctx.fillText(text, textX, by + lh / 2);
   }
 
   private reserveBox(x: number, y: number, w: number, h: number): void {
@@ -1155,7 +1244,10 @@ export class ExplorerController {
     set(e.percentile, r.percentile);
     set(e.lakes, r.lakes);
     set(e.area, r.area);
-    if (this.shownCell() >= 0) this.refreshInspect();
+    if (this.shownCell() >= 0) {
+      this.refreshInspect();
+      this.syncAnnouncement();
+    }
   }
 
   private hoverReadout(cell: number): string {
@@ -1304,35 +1396,63 @@ export class ExplorerController {
       e.preventDefault();
     });
 
-    on(map, 'pointermove', (e) => this.mapHover(e));
-    on(map, 'pointerdown', (e) => {
-      this.mapHover(e);
-      // Touch and pen: keep the tapped cell's readout after release (QA-07).
-      if (e.pointerType !== 'mouse' && this.hoverCell >= 0) this.pin(this.hoverCell);
+    on(map, 'pointermove', (e) => {
+      const penHover = e.pointerType === 'pen' && e.buttons === 0;
+      if (e.pointerType !== 'mouse' && !penHover) return;
+      this.hoverCell = this.mapCell(e);
+      this.refreshInspect();
     });
-    on(map, 'pointerleave', () => {
+    on(map, 'pointerup', (e) => {
+      if (!e.isPrimary || e.button !== 0 || e.pointerType === 'mouse') return;
+      const cell = this.mapCell(e);
+      if (cell >= 0) this.pin(cell);
+    });
+    on(map, 'pointerleave', (e) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       this.hoverCell = -1;
       this.refreshInspect();
     });
-    // A tap or click anywhere else dismisses a tapped readout.
-    const outside = (e: PointerEvent) => {
+    const outside = (e: MouseEvent) => {
+      if (e.detail === 0) return;
       if (this.pinnedCell >= 0 && !(e.target instanceof Node && map.contains(e.target))) {
         this.clearPinned();
       }
     };
-    document.addEventListener('pointerdown', outside);
-    this.cleanup.push(() => document.removeEventListener('pointerdown', outside));
+    document.addEventListener('click', outside);
+    this.cleanup.push(() => document.removeEventListener('click', outside));
 
     on(strip, 'pointermove', (e) => {
       strip.style.cursor = this.stripHit(e) >= 0 ? 'pointer' : 'default';
     });
-    on(strip, 'click', (e) => {
-      const k = this.stripHit(e);
-      if (k >= 0) this.select(this.rows[k]);
+    let press: PointerEvent | null = null;
+    let hit: Bar | undefined;
+    on(strip, 'pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      press = e;
+      hit = this.rows[this.stripHit(e)];
+    });
+    on(strip, 'pointercancel', () => {
+      press = null;
+      hit = undefined;
+    });
+    on(strip, 'pointerup', (e) => {
+      if (press?.pointerId !== e.pointerId) return;
+      if (
+        this.settings.view === 'barcode' ||
+        e.clientX !== press.clientX ||
+        e.clientY !== press.clientY
+      ) {
+        hit = this.rows[this.stripHit(e)];
+      }
+      press = null;
+    });
+    on(strip, 'click', () => {
+      if (hit && !press) this.select(hit);
+      hit = undefined;
     });
   }
 
-  private stripHit(e: MouseEvent): number {
+  private stripHit(e: PointerEvent): number {
     const r = this.els.strip.getBoundingClientRect();
     const x = (e.clientX - r.left) * this.dpr;
     const y = (e.clientY - r.top) * this.dpr;
@@ -1342,19 +1462,13 @@ export class ExplorerController {
     return barcodeHit(x, y, this.stripState);
   }
 
-  private mapHover(e: PointerEvent): void {
+  private mapCell(e: PointerEvent): number {
     const r = this.els.map.getBoundingClientRect();
-    const cell = cellAtFraction(
-      (e.clientX - r.left) / r.width,
-      (e.clientY - r.top) / r.height,
-      this.geo,
-    );
-    if (cell < 0) return;
-    this.hoverCell = cell;
-    this.refreshInspect();
+    return this.cellAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   }
 
   private pin(cell: number): void {
+    this.hoverCell = -1;
     if (this.cursorCell >= 0) {
       // Keyboard cursor on: the tap moves it, so the arrow keys continue from there.
       this.cursorCell = cell;
@@ -1365,7 +1479,7 @@ export class ExplorerController {
       this.pinnedCell = cell;
     }
     this.refreshInspect();
-    this.announce(this.inspectText(cell), 0);
+    this.announce('', 0);
   }
 
   /** Row index under a strip point in CSS px (for tests). */

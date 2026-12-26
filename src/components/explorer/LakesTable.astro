@@ -41,9 +41,11 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
       The lowest lake has an infinite bar. The remaining lakes are ranked by spill elevation minus
       birth elevation in the <a href={DATA_BASE + meta.barcode.file}>reference barcode</a>.
       Coordinates mark cell centres.{' '}
-      {basin &&
-        'With the mask on, “Pit in WBD mask” shows whether the birth cell is in either mapped region. '}
-      <span class="lakes__action">Choose “Show” to find a lake on the map.</span>
+      <span data-lake-action hidden>
+        {basin &&
+          'With the mask on, “Pit in WBD mask” shows whether the birth cell is in either mapped region. '}
+        Choose “Show” to find a lake on the map.
+      </span>
     </p>
     <div
       class="lakes__scroll"
@@ -55,7 +57,7 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
         <thead>
           <tr>
             <th scope="col">Lake</th>
-            <th scope="col" class="lakes__action">
+            <th scope="col" data-lake-action hidden>
               <span class="visually-hidden">Select</span>
             </th>
             <th scope="col">Persistence</th>
@@ -78,7 +80,7 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
             return (
               <tr data-lake-row={r.birthCell}>
                 <th scope="row">{name}</th>
-                <td class="lakes__action">
+                <td data-lake-action hidden>
                   <button
                     type="button"
                     class="btn lakes__btn"
@@ -191,12 +193,6 @@ const edgeCount = topFinite.filter((b) => edgeOf(b.birthCell, geo.W, geo.H) !== 
 
   .lakes__basin {
     white-space: nowrap;
-  }
-
-  @media (scripting: none) {
-    .lakes__action {
-      display: none;
-    }
   }
 
   .lakes__btn {

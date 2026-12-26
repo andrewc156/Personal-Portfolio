@@ -504,44 +504,77 @@ test('islands barcode shares the strip and supports keyboard inspection', async 
   await expect(strip).toHaveAttribute('aria-label', /^Barcode:/);
 });
 
-test('islands barcode caption follows the visible strip across settings changes', async ({
+test('terrain caption and keyboard guide follow the visible view with the drawer open and closed', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(URL);
   await waitForHero(page);
   const caption = page.locator('[data-hero-caption]');
+  const hint = page.locator('[data-hero-select]');
   const link = page.locator('.hero__caption').getByRole('link');
   const islands =
-    'An island appears when rising water cuts a hill off from land connected to the edge of the grid. It disappears when its last dry cell goes underwater. Each bar spans those two water levels.';
+    'An island appears when rising water cuts a hill off from land connected to the edge of the grid. A new island can also form when water splits an existing island in two. An island disappears when its last dry cell goes underwater.';
+  const islandBars = `${islands} Each bar spans the water levels where one island appears and disappears.`;
   const settings = page.getByRole('button', { name: 'Art settings', exact: true });
   const panel = page.locator('#settings-panel');
   const view = panel.getByLabel('View', { exact: true });
   const show = panel.getByLabel('Show barcode', { exact: true });
+  const note = panel.locator('[data-hero-islands-copy]');
+  const lakes =
+    'Water rises over a random landscape. Lakes form in the valleys, and when two meet, the older one carries on.';
   await expect(caption).toHaveText(RISING_CAPTION);
-
-  await settings.click();
-  await view.selectOption('islands');
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
-  await expect(caption).toBeVisible();
-  await expect(caption).toHaveText(islands);
+  for (const [mode, visible, text, action] of [
+    ['diagram', true, /dot.*persistence diagram.*ring/i, 'Select a dot'],
+    ['diagram', false, lakes, 'Select a lake'],
+    ['barcode', false, lakes, 'Select a lake'],
+    ['barcode', true, RISING_CAPTION, 'Select a lake bar'],
+    ['islands', true, islandBars, 'Select an island bar'],
+    ['islands', false, islands, 'Select an island'],
+  ] as const) {
+    await settings.click();
+    await view.selectOption(mode);
+    await show.setChecked(visible);
+    await expect(caption).toHaveText(text);
+    await expect(hint).toHaveText(action);
+    if (mode === 'islands') {
+      await expect(note).toBeVisible();
+      await expect(note).toHaveText(text);
+    } else await expect(note).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(caption).toBeVisible();
+    await expect(caption).toHaveText(text);
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(action);
+    await expect(page.locator('[data-hero-strip]')).toBeVisible({ visible });
+  }
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', /\/rising-water\/$/);
-
+  const hero = page.locator('[data-hero]');
+  await hero.press('End');
+  await hero.press('ArrowDown');
+  await expect(page.locator('[data-hero-summary]')).toContainText('Selected island');
+  await expect(page.locator('[data-hero-readout]')).toContainText('Island');
   await settings.click();
-  await show.uncheck();
-  await expect(caption).toHaveText(RISING_CAPTION);
   await show.check();
-  await expect(caption).toHaveText(islands);
+  await expect(caption).toHaveText(islandBars);
+  await expect(note).toHaveText(islandBars);
   await view.selectOption('diagram');
-  await expect(caption).toHaveText(RISING_CAPTION);
-  await view.selectOption('barcode');
-  await expect(caption).toHaveText(RISING_CAPTION);
+  await expect(caption).toContainText('persistence diagram');
+  await expect(hint).toHaveText('Select a dot');
   await view.selectOption('islands');
+  await show.uncheck();
   await panel.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(view).toHaveValue('barcode');
+  await expect(show).toBeChecked();
   await expect(caption).toHaveText(RISING_CAPTION);
+  await expect(hint).toHaveText('Select a lake bar');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(caption).toHaveText(RISING_CAPTION);
+  await expect(hint).toHaveText('Select a lake bar');
 });
 
 test.describe('readout', () => {
@@ -909,7 +942,7 @@ test.describe('F26 playback and accessibility', () => {
       .poll(
         async () => {
           const t = (await summary.textContent()) ?? '';
-          const pct = Number(/(\d+)% through playback/.exec(t)?.[1] ?? -1);
+          const pct = Number(/(\d+(?:\.5)?)% through playback/.exec(t)?.[1] ?? -1);
           return t.startsWith('Playing.') && pct >= 25;
         },
         { timeout: 10_000 },
@@ -1141,8 +1174,13 @@ for (const fallback of ['no JavaScript', 'no canvas'] as const) {
     await expect(
       figure.getByRole('img', { name: 'Still illustration of hills and water.' }),
     ).toBeVisible();
-    await expect(figure.locator('[data-hero-readout]')).toContainText(
-      fallback === 'no JavaScript' ? 'needs JavaScript' : 'canvas is unavailable',
+    const readout = figure.locator('[data-hero-readout]');
+    await expect(readout).toBeVisible();
+    await expect(readout).toHaveText(
+      fallback === 'no JavaScript'
+        ? 'A still picture. The animation needs JavaScript.'
+        : 'A still picture. The interactive canvas is unavailable.',
+      { useInnerText: true },
     );
     await expect(figure.locator('[data-hero-strip-box]')).toBeHidden();
     await expect(figure.locator('#hero-keys')).toBeHidden();
@@ -1181,6 +1219,9 @@ test('paused terrain rebuilds update the counts and rewinding clears the unborn 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(URL);
   await waitForHero(page);
+  const hero = page.locator('[data-hero]');
+  const gridSize = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid);
+  const closedGrid = await gridSize();
   await page.getByRole('button', { name: 'Art settings', exact: true }).click();
   const summary = page.locator('[data-hero-summary]');
   for (const [field, value] of [
@@ -1188,13 +1229,11 @@ test('paused terrain rebuilds update the counts and rewinding clears the unborn 
     ['#hero-roughness', '0.75'],
   ]) {
     await page.locator(field).fill(value);
-    const n = await page
-      .locator('[data-hero]')
-      .evaluate((el) => (el as HTMLElement).__hero!.lakeCount);
+    const n = await hero.evaluate((el) => (el as HTMLElement).__hero!.lakeCount);
     await expect(summary).toContainText(n === 1 ? '1 lake is present' : `${n} lakes are present`);
   }
   await page.keyboard.press('Escape');
-  const hero = page.locator('[data-hero]');
+  await expect.poll(gridSize).toEqual(closedGrid);
   await hero.focus();
   await hero.press('Home');
   const readout = page.locator('[data-hero-readout]');

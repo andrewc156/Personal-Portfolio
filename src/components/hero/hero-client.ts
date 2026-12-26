@@ -1,5 +1,5 @@
 import { syncSliderOutput } from '../site/settings';
-import { normalizeSeed, randomSeed } from '../../lib/viz/common/rng';
+import { normalizeSeed, optionalSeed, randomSeed } from '../../lib/viz/common/rng';
 import type { PaletteName } from '../../lib/viz/common/palettes';
 import {
   HERO_DEFAULTS,
@@ -10,7 +10,7 @@ import {
 import type { BarcodeView } from '../../lib/viz/hero/barcode';
 import type { Pacing } from '../../lib/viz/hero/model';
 import type { ColorBy } from '../../lib/viz/hero/render-map';
-import { ISLANDS_EXPLAINER } from '../../lib/viz/hero/text';
+import { terrainHelp } from '../../lib/viz/hero/text';
 import { heroHref } from '../../lib/viz/hero/url';
 
 declare global {
@@ -85,10 +85,9 @@ function init(): void {
   )
     return;
 
-  const risingCaption = caption.textContent;
+  const selectHint = document.querySelector<HTMLElement>('[data-hero-select]');
   const params = new URLSearchParams(location.search);
-  const param = params.get('seed');
-  const seed = param !== null && param.trim() !== '' ? normalizeSeed(param) : randomSeed();
+  const seed = optionalSeed(params.get('seed')) ?? randomSeed();
   if (params.has('mode')) replaceHeroUrl();
   seedInput.value = String(seed);
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,8 +95,12 @@ function init(): void {
   const settings = readForm(seed);
   stripBox.hidden = !settings.showBarcode;
   const showCaption = ({ showBarcode, view }: HeroSettings) => {
-    const text = showBarcode && view === 'islands' ? ISLANDS_EXPLAINER : risingCaption;
-    if (caption.textContent !== text) caption.textContent = text;
+    const help = terrainHelp(view, showBarcode);
+    if (caption.textContent !== help.caption) caption.textContent = help.caption;
+    if (selectHint && selectHint.textContent !== help.select) selectHint.textContent = help.select;
+    if (view === 'islands' && islandsCopy && islandsCopy.textContent !== help.caption) {
+      islandsCopy.textContent = help.caption;
+    }
   };
   let hero: HeroController;
   try {
@@ -124,17 +127,19 @@ function init(): void {
   root.tabIndex = 0;
   root.__hero = hero;
 
+  const { signal } = hero;
   const playButtons = document.querySelectorAll<HTMLButtonElement>('[data-hero-play]');
   for (const button of playButtons) {
     button.disabled = false;
-    button.addEventListener('click', () => hero.togglePlay());
+    button.addEventListener('click', () => hero.togglePlay(), { signal });
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-hero-new]')) {
     button.disabled = false;
-    button.addEventListener('click', () => hero.newTerrain());
+    button.addEventListener('click', () => hero.newTerrain(), { signal });
   }
 
   let urlSeed = seed;
+  let editingSeed = false;
   const sync = (s: HeroUiState) => {
     if (s.seed !== urlSeed) {
       urlSeed = s.seed;
@@ -142,7 +147,7 @@ function init(): void {
     }
     const label = s.playing ? 'Pause' : 'Play';
     for (const button of playButtons) if (button.textContent !== label) button.textContent = label;
-    if (document.activeElement !== seedInput && seedInput.value !== String(s.seed)) {
+    if (!editingSeed && seedInput.value !== String(s.seed)) {
       seedInput.value = String(s.seed);
     }
     if (!panel.hidden && !levelInput.matches(':active')) {
@@ -156,34 +161,69 @@ function init(): void {
   const syncNow = () =>
     sync({ playing: hero.playing, progress: hero.progress, seed: hero.settings.seed });
   hero.onUi = sync;
-  panel.addEventListener('settings:toggle', syncNow);
-  motion.addEventListener('change', (event) => {
-    if (event.matches) hero.setPlaying(false);
-  });
+  panel.addEventListener('settings:toggle', syncNow, { signal });
+  window.addEventListener(
+    'popstate',
+    () => {
+      const params = new URLSearchParams(location.search);
+      const restored = optionalSeed(params.get('seed')) ?? seed;
+      if (restored === hero.settings.seed) return;
+      editingSeed = false;
+      urlSeed = restored;
+      hero.newTerrain(restored);
+    },
+    { signal },
+  );
+  motion.addEventListener(
+    'change',
+    (event) => {
+      if (event.matches) hero.setPlaying(false);
+    },
+    { signal },
+  );
 
   const updateSettings = () => {
     hero.update(readForm(hero.settings.seed));
     showCaption(hero.settings);
   };
-  form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('input', (event) => {
-    if (event.target === seedInput) return;
-    if (event.target === levelInput) hero.scrubTo(levelInput.valueAsNumber / 100);
-    else updateSettings();
-  });
-  seedInput.addEventListener('change', () => {
-    const value = normalizeSeed(seedInput.value);
-    seedInput.value = String(value);
-    hero.newTerrain(value);
-  });
-  form.addEventListener('reset', () => {
-    // Form defaults take effect after the reset event; retain the current terrain seed.
-    setTimeout(() => {
-      seedInput.value = String(hero.settings.seed);
-      updateSettings();
+  form.addEventListener('submit', (event) => event.preventDefault(), { signal });
+  form.addEventListener(
+    'input',
+    (event) => {
+      if (event.target === seedInput) editingSeed = true;
+      else if (event.target === levelInput) hero.scrubTo(levelInput.valueAsNumber / 100);
+      else updateSettings();
+    },
+    { signal },
+  );
+  seedInput.addEventListener(
+    'change',
+    () => {
+      editingSeed = false;
+      hero.newTerrain(normalizeSeed(seedInput.value));
+    },
+    { signal },
+  );
+  seedInput.addEventListener(
+    'blur',
+    () => {
+      editingSeed = false;
       syncNow();
-    }, 0);
-  });
+    },
+    { signal },
+  );
+  form.addEventListener(
+    'reset',
+    () => {
+      setTimeout(() => {
+        if (signal.aborted) return;
+        editingSeed = false;
+        updateSettings();
+        syncNow();
+      }, 0);
+    },
+    { signal },
+  );
   syncNow();
   root.dataset.heroReady = '';
   document.dispatchEvent(new Event('hero:ready'));

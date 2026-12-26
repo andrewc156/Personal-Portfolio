@@ -297,9 +297,12 @@ test.describe('explorer: corrupted data are rejected', () => {
       for (const el of await page.locator('[data-ex-control]').all())
         await expect(el).toBeDisabled();
       await lakeTableSummary(page).click();
-      await expect(
-        page.getByRole('button', { name: 'Show lake 1 on the map', exact: true }),
-      ).toBeDisabled();
+      await expect(page.locator('[data-lake-cell]:disabled')).toHaveCount(21);
+      await expect(page.locator('#lakes').getByRole('button')).toHaveCount(0);
+      await expect(page.locator('[data-ex-strip]')).toBeHidden();
+      expect(await page.locator('[data-explorer]').ariaSnapshot()).not.toMatch(
+        /With the map focused|No lake selected|img "Barcode/,
+      );
       for (const sel of ['[data-ro-level]', '[data-ro-pct]', '[data-ro-lakes]', '[data-ro-area]']) {
         await expect(page.locator(sel)).toHaveText('–');
       }
@@ -537,7 +540,7 @@ test.describe('explorer: motion and pausing', () => {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(play).toHaveText('Play');
-    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await expect(play).not.toHaveAttribute('aria-pressed');
     await expect(summary).toContainText('Paused. Water level');
     const paused = await state(page);
     expect(paused.state).toBe('paused');
@@ -1602,17 +1605,24 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     });
     const page = await ctx.newPage();
     await page.goto(URL);
-    const note = page.locator('.ex-noscript');
+    const note = page.locator('[data-explorer] .ex-noscript');
     await expect(note).toBeVisible();
-    await expect(note).toContainText('need JavaScript, which is turned off');
-    await expect(note.getByRole('link', { name: 'Longest-lived lakes' })).toHaveAttribute(
-      'href',
-      '#lakes',
+    await expect(note).toContainText(
+      'The interactive map and barcode need JavaScript, which is turned off.',
+      { useInnerText: true },
     );
-    await expect(note.getByRole('link', { name: 'About the data' })).toHaveAttribute(
-      'href',
-      '#about-data',
+    expect(await page.locator('[data-explorer]').ariaSnapshot()).not.toMatch(
+      /With the map focused|No lake selected|img "Barcode/,
     );
+    const tableLink = note.getByRole('link', { name: 'Longest-lived lakes', exact: true });
+    const guideLink = note.getByRole('link', { name: 'How to read the barcode', exact: true });
+    const dataLink = note.getByRole('link', { name: 'About the data', exact: true });
+    await expect(tableLink).toBeVisible();
+    await expect(tableLink).toHaveAttribute('href', '#lakes');
+    await expect(guideLink).toBeVisible();
+    await expect(guideLink).toHaveAttribute('href', '#how-to-read');
+    await expect(dataLink).toBeVisible();
+    await expect(dataLink).toHaveAttribute('href', '#about-data');
     await expect(page.getByText('Loading the elevation grid')).toBeHidden();
     await expect(page.locator('[data-ex-controls]')).toBeHidden();
     await expect(page.locator('#ex-minp')).toBeHidden();
@@ -1629,7 +1639,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(page.getByRole('img', { name: /Water at or below/ })).toHaveCount(0);
 
     // The fragment leads to a native disclosure. Every row is in the HTML before it opens.
-    await note.getByRole('link', { name: 'Longest-lived lakes' }).click();
+    await tableLink.click();
     await expect(page).toHaveURL(/#lakes$/);
     const summary = lakeTableSummary(page);
     const table = page.locator('#lakes table');
@@ -1655,6 +1665,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(rows.last()).toBeVisible();
     await expect(rows.first()).toContainText('infinite');
     await expect(table.getByRole('button', { name: /Show/ })).toHaveCount(0);
+    await expect(table.locator('[data-lake-cell]:disabled')).toHaveCount(21);
     await page.keyboard.press('Enter');
     await expect(table).toBeHidden();
 
@@ -1697,7 +1708,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
   test('F27 QA-10: with JavaScript the no-script note is not shown', async ({ page }) => {
     await page.goto(URL);
     await ready(page);
-    await expect(page.locator('.ex-noscript')).toHaveCount(0);
+    await expect(page.locator('.ex-noscript')).toBeHidden();
     await expect(page.locator('[data-ex-stage]')).toHaveAttribute('tabindex', '0');
     await expect(page.locator('[data-ex-map]')).toHaveRole('img');
     await expect(page.locator('[data-ex-map]')).not.toHaveAttribute('aria-hidden', 'true');

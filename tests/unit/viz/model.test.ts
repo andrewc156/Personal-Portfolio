@@ -48,7 +48,7 @@ function terrain(seed: number, W = 96, H = 48) {
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string }[] = [];
   const arcs: { x: number; y: number }[] = [];
-  const labels: { text: string; x: number }[] = [];
+  const labels: { text: string; x: number; left: number; right: number }[] = [];
   const ctx: StripCtx = {
     fillStyle: '',
     strokeStyle: '',
@@ -69,8 +69,14 @@ function recorder() {
     },
     stroke() {},
     fill() {},
+    measureText(text: string) {
+      return { width: text.length * parseFloat(ctx.font) * 0.6 };
+    },
     fillText(text, x) {
-      labels.push({ text, x });
+      const { width } = ctx.measureText(text);
+      const left =
+        x - (ctx.textAlign === 'right' ? width : ctx.textAlign === 'center' ? width / 2 : 0);
+      labels.push({ text, x, left, right: left + width });
     },
     setLineDash() {},
   };
@@ -94,6 +100,39 @@ function state(rows: (Bar | IslandBar)[], level: number, minH: number, maxH: num
     font: stripFont(2),
   };
 }
+
+describe('barcode elevation labels', () => {
+  for (const width of [341, 606]) {
+    it(`keeps the live elevation clear of every aligned tick across a ${width}px strip`, () => {
+      for (const dpr of [1, 2]) {
+        const s = state([], 0, 0, 1000);
+        s.L = stripLayout(width, 104, dpr);
+        s.font = stripFont(dpr);
+        s.ticks = [0, 500, 1000];
+        s.tickText = ['0 m', '500 m', '1000 m'];
+        const { ctx, labels } = recorder();
+        for (let level = 0; level <= 1000; level += 5) {
+          s.level = level;
+          s.levelText = `${level} m`;
+          labels.length = 0;
+          drawBarcode(ctx, s);
+          const live = labels.filter((label) => label.text === s.levelText);
+          expect(live).toHaveLength(1);
+          expect(live[0].left).toBeGreaterThanOrEqual(0);
+          expect(live[0].right).toBeLessThanOrEqual(s.L.w);
+          expect(labels.length).toBeGreaterThanOrEqual(3);
+          for (const label of labels) {
+            if (label === live[0]) continue;
+            expect(
+              label.right < live[0].left || label.left > live[0].right,
+              `${label.text} overlaps ${s.levelText}`,
+            ).toBe(true);
+          }
+        }
+      }
+    });
+  }
+});
 
 describe('island barcode', () => {
   it('draws the exact intervals from the H1 engine for the same terrain and level', () => {
