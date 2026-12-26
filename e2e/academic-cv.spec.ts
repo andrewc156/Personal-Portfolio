@@ -25,6 +25,27 @@ test('the CV heading and contact links fit a 320px screen with doubled text', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('research roles and dates wrap with doubled text and wide letter spacing', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/cv/#cv-research');
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    for (const element of document.querySelectorAll<HTMLElement>('main *')) {
+      element.style.letterSpacing = '.12em';
+    }
+    await document.fonts.ready;
+  });
+  const roles = page.locator('[data-cv-position] h3');
+  await expect(roles).toHaveCount(3);
+  for (const role of await roles.all()) {
+    await expect(role).toContainText('Undergraduate');
+    expect(await role.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 for (const theme of ['dark', 'light']) {
   test(`printing the CV keeps contact details and omits site controls with a saved ${theme} theme`, async ({
     page,
@@ -96,11 +117,15 @@ test.describe('RiverNets results without JavaScript', () => {
     await page.getByRole('link', { name: 'See results' }).click();
     await expect(page).toHaveURL(/#topic-results$/);
     await expect(page.locator('#topic-results')).toBeInViewport();
+    const holdouts = 'repeated 20% station holdouts';
+    await expect(page.locator('[aria-labelledby="topic-methods"]')).toContainText(holdouts);
     const result =
       'In nested leave-one-station-out validation, the graph model reached R² = 0.38 for specific conductance, compared with 0.02 for the spline GAM. For pH, the graph model reached R² = 0.12, compared with 0.02 for Elastic Net.';
     await expect(page.locator('[aria-labelledby="topic-results"]')).toContainText(result);
     await page.goto('/cv/');
-    await expect(page.locator('[data-cv-position="water-quality"]')).toContainText(result);
+    const position = page.locator('[data-cv-position="water-quality"]');
+    await expect(position).toContainText(result);
+    await expect(position).toContainText(holdouts);
 
     await page.goto('/research/number-theory/');
     await expect(page.locator('a[href="#topic-results"]')).toHaveCount(0);

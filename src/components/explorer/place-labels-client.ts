@@ -1,4 +1,9 @@
-import { LABEL_TEXT_PAD, labelAttachment, placeLabelBoxes } from '../../lib/viz/explorer/labels.ts';
+import {
+  type Bounds,
+  LABEL_TEXT_PAD,
+  labelAttachment,
+  placeLabelBoxes,
+} from '../../lib/viz/explorer/labels.ts';
 
 // Must match the placard text rule in PlaceLabels.astro (family from --font-sans).
 const LABEL_FONT = "600 11px 'IBM Plex Sans'";
@@ -21,6 +26,7 @@ export function wirePlaceLabels(root: HTMLElement): void {
       group,
     ]),
   );
+  let occupied: readonly Bounds[] = [];
   const layout = () => {
     const { width, height } = layer.getBoundingClientRect();
     if (!width || !height) return;
@@ -32,7 +38,9 @@ export function wirePlaceLabels(root: HTMLElement): void {
       y: Number(group.dataset.y) * height,
       textWidth: group.querySelector('text')!.getComputedTextLength(),
     }));
-    const boxes = new Map(placeLabelBoxes(candidates, width, height).map((box) => [box.id, box]));
+    const boxes = new Map(
+      placeLabelBoxes(candidates, width, height, occupied).map((box) => [box.id, box]),
+    );
 
     for (const { id, x, y } of candidates) {
       const group = groups.get(id)!;
@@ -70,6 +78,12 @@ export function wirePlaceLabels(root: HTMLElement): void {
   const relayout = () => {
     if (checkbox.checked) layout();
   };
+  root.addEventListener('selectionbounds', (event) => {
+    if (event instanceof CustomEvent) {
+      occupied = event.detail;
+      relayout();
+    }
+  });
   const fontsReady = () => {
     fonts?.load(LABEL_FONT).then(relayout, () => {});
     fonts?.ready.then(relayout, () => {});

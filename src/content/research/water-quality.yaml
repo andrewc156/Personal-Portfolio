@@ -12,7 +12,7 @@ methods:
   - Hourly USGS continuous water-quality records from 28 Colorado River Basin stations, cleaned and audited for completeness by station and variable.
   - River-network graphs built in NetworkX from MERIT Hydro 90 m flow directions (67,401 nodes for the Colorado basin, compressed to 67), plus graphs for the Chattahoochee basin.
   - Kron (Schur-complement) reduction that collapses the network exactly onto the station nodes, matching the full Laplacian to within 10⁻⁸ while running about 150× faster.
-  - Benchmarks against OLS, Ridge, Elastic Net, a spline GAM, random forest and gradient boosting under nested leave-one-station-out validation, plus three-station and whole-subbasin holdouts.
+  - Benchmarks against OLS, Ridge, Elastic Net, a spline GAM, random forest and gradient boosting under nested leave-one-station-out validation, plus repeated 20% station holdouts and whole-subbasin holdouts.
 results:
   - &stationResults >-
     In nested leave-one-station-out validation, the graph model reached R² = 0.38 for specific
@@ -30,7 +30,7 @@ position:
     - Downloaded, cleaned, and audited hourly USGS continuous water-quality records from 28 Colorado River Basin stations, tracking data completeness by station and variable.
     - Built river-network graphs in NetworkX from MERIT Hydro 90 m flow directions (67,401 nodes for the Colorado basin, compressed to 67), along with graphs for the Chattahoochee basin.
     - Applied Kron (Schur-complement) reduction to collapse the network exactly onto the station nodes, matching the full Laplacian to within 10⁻⁸ while running about 150× faster.
-    - Benchmarked against OLS, Ridge, Elastic Net, a spline GAM, random forest, and gradient boosting using nested leave-one-station-out validation, three-station holdouts, and whole-subbasin holdouts.
+    - Benchmarked against OLS, Ridge, Elastic Net, a spline GAM, random forest, and gradient boosting using nested leave-one-station-out validation, repeated 20% station holdouts, and whole-subbasin holdouts.
     - *stationResults
     - Found feature-selection leakage that had overstated R² by up to 0.13 and moved all selection inside the inner validation loop.
     - Ran paired, station-bootstrapped experiments on six new features and models; ERA5-Land air temperature raised water-temperature R² from 0.863 to 0.892, and a graph–gradient-boosting blend became the best dissolved-oxygen model (R² = 0.748).

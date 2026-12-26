@@ -20,8 +20,33 @@ export function lakesText(n: number): string {
   return n === 1 ? '1 lake' : `${n} lakes`;
 }
 
-export const ISLANDS_EXPLAINER =
-  'An island appears when rising water cuts a hill off from land connected to the edge of the grid. It disappears when its last dry cell goes underwater. Each bar spans those two water levels.';
+const lakes =
+  'Water rises over a random landscape. Lakes form in the valleys, and when two meet, the older one carries on.';
+const islands =
+  'An island appears when rising water cuts a hill off from land connected to the edge of the grid. A new island can also form when water splits an existing island in two. An island disappears when its last dry cell goes underwater.';
+
+const chartHelp = {
+  barcode: {
+    caption: `${lakes} The barcode gives each lake a bar from the level where it forms to the level where it merges.`,
+    select: 'Select a lake bar',
+  },
+  diagram: {
+    caption:
+      'Each dot in the persistence diagram marks a lake. Read across for the level where it forms and up for the level where it merges. A hollow ring tracks the water level until the merger. The lowest lake never merges into another lake, so its dot stays on the infinity line.',
+    select: 'Select a dot',
+  },
+  islands: {
+    caption: `${islands} Each bar spans the water levels where one island appears and disappears.`,
+    select: 'Select an island bar',
+  },
+};
+
+export function terrainHelp(view: BarcodeView, showBarcode: boolean) {
+  if (showBarcode) return chartHelp[view];
+  return view === 'islands'
+    ? { caption: islands, select: 'Select an island' }
+    : { caption: lakes, select: 'Select a lake' };
+}
 
 /** Accessible name of the barcode strip canvas for the current view. */
 export function stripLabel(view: BarcodeView): string {
@@ -54,7 +79,7 @@ export function cellReadout(height: number, label: number): string {
 /** Readout for a highlighted bar. */
 export function barReadout(bar: Bar, label: number, intoLabel: number): string {
   if (isEssential(bar)) {
-    return `Lake ${label} · born ${metres(bar.birth)} · never dies (the lowest lake, infinite bar)`;
+    return `Lake ${label} · born ${metres(bar.birth)} · never dies (the lowest lake)`;
   }
   return `Lake ${label} · born ${metres(bar.birth)} · spills into Lake ${intoLabel} at ${metres(
     bar.death,
@@ -79,7 +104,7 @@ export interface SummaryInput {
 }
 
 function summaryStart(s: Pick<SummaryInput, 'playing' | 'seed' | 'level' | 'progress'>): string {
-  const pct = Math.round(s.progress * 100);
+  const pct = Math.round(s.progress * 200) / 2;
   return `${s.playing ? 'Playing' : 'Paused'}. Terrain ${s.seed}. Water level ${metres(s.level)}, ${pct}% through playback.`;
 }
 
@@ -109,10 +134,12 @@ export function summaryText(s: SummaryInput): string {
     parts.push(`The barcode shows ${s.shown} of ${s.rows} bars so far.`);
   }
   if (s.longest && view !== null) {
+    const lead =
+      view === 'diagram'
+        ? 'The merged lake with the greatest persistence shown is'
+        : 'The longest completed bar shown is';
     parts.push(
-      `The longest completed bar shown is Lake ${s.longest.label}, persistence ${metres(
-        persistence(s.longest.bar),
-      )}.`,
+      `${lead} Lake ${s.longest.label}, persistence ${metres(persistence(s.longest.bar))}.`,
     );
   }
   if (s.selected) parts.push(s.selected);
@@ -122,7 +149,7 @@ export function summaryText(s: SummaryInput): string {
 /** Live-region text for an explicitly selected lake bar (keyboard, click or tap). */
 export function selectedLakeText(bar: Bar, label: number, intoLabel: number): string {
   if (isEssential(bar)) {
-    return `Selected Lake ${label}: born at ${metres(bar.birth)}, never dies. It is the lowest lake, so its bar is infinite.`;
+    return `Selected Lake ${label}: born at ${metres(bar.birth)}, never dies. It is the lowest lake.`;
   }
   return `Selected Lake ${label}: born at ${metres(bar.birth)}, spills into Lake ${intoLabel} at ${metres(
     bar.death,

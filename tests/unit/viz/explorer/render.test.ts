@@ -196,6 +196,20 @@ describe('barcode strip draws the engine bars', () => {
     font: '',
   });
 
+  it('shows each future interval as a solid thin rule, distinct from the progress fill', () => {
+    const s = state(minH, 'barcode');
+    const { ctx, rects } = recorder();
+    drawStrip(ctx, s);
+    const future = rects.filter((r) => r.alpha === 1 && r.w > 0);
+    expect(future).toHaveLength(rows.length);
+    for (const r of future) expect(r).toMatchObject({ fill: s.colors.text, alpha: 1 });
+    const complete = recorder();
+    drawStrip(complete.ctx, state(maxH, 'barcode'));
+    expect(complete.rects.find((r) => r.alpha === 1 && r.fill === fills[0])!.h).toBeGreaterThan(
+      future[0].h,
+    );
+  });
+
   it('each born row is drawn from birth to min(death, level); ghosts span the whole lifetime', () => {
     const level = 1800;
     const { ctx, rects } = recorder();

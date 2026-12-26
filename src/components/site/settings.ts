@@ -162,10 +162,10 @@ export function setSettingsOpen(open: boolean, moveFocus = true): void {
   panel.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE_EVENT, { detail: { open }, bubbles: true }));
 }
 
-/** Format a slider value with a fixed number of decimals and an optional unit. */
 export function formatSliderValue(value: number, decimals = 0, unit = ''): string {
   if (!Number.isFinite(value)) return '';
-  return `${value.toFixed(Math.max(0, decimals))}${unit}`;
+  const digits = unit === '%' && Number.isInteger(value) ? 0 : Math.max(0, decimals);
+  return `${value.toFixed(digits)}${unit}`;
 }
 
 /** Update the mono readout next to a SliderRow input. Call after setting `input.value` from code. */
@@ -217,7 +217,7 @@ export function initSettingsPanel(): void {
     ?.addEventListener('click', () => setSettingsOpen(false));
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isSettingsOpen()) {
+    if (e.key === 'Escape' && !e.defaultPrevented && isSettingsOpen()) {
       e.preventDefault();
       setSettingsOpen(false);
       return;

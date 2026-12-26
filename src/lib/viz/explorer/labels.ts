@@ -95,8 +95,11 @@ export interface LabelCandidate {
   textWidth: number;
 }
 
-export interface LabelBox {
+export interface LabelBox extends Bounds {
   id: number;
+}
+
+export interface Bounds {
   left: number;
   top: number;
   width: number;
@@ -134,12 +137,12 @@ export function labelAttachment({ x, y }: Point, box: LabelBox): Point {
 }
 
 interface Leader {
-  from: Point;
+  from: LabelCandidate;
   to: Point;
 }
 
 /** Clip the segment to a rectangle expanded by the width of the leader stroke. */
-function leaderHits({ from, to }: Leader, box: LabelBox): boolean {
+function leaderHits({ from, to }: Leader, box: Bounds): boolean {
   let start = 0;
   let end = 1;
   for (const [p, delta, low, high] of [
@@ -159,7 +162,7 @@ function leaderHits({ from, to }: Leader, box: LabelBox): boolean {
   return true;
 }
 
-function overlaps(a: LabelBox, b: LabelBox): boolean {
+function overlaps(a: Bounds, b: Bounds): boolean {
   return (
     a.left < b.left + b.width + GAP &&
     b.left < a.left + a.width + GAP &&
@@ -363,6 +366,7 @@ export function placeLabelBoxes(
   candidates: readonly LabelCandidate[],
   width: number,
   height: number,
+  occupied: readonly Bounds[] = [],
 ): LabelBox[] {
   const sorted = [...candidates].sort((a, b) => a.priority - b.priority || a.id - b.id);
   const top = sorted.filter((p) => p.priority === 1);
@@ -398,5 +402,13 @@ export function placeLabelBoxes(
     if (candidate.priority !== 1) placeOne(candidate, width, height, layout, []);
   }
   const rank = new Map(sorted.map((candidate, k) => [candidate.id, k]));
-  return layout.placements.map(({ box }) => box).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+  return layout.placements
+    .filter(({ box, leader }) => {
+      const marker = markerBox(leader.from);
+      return !occupied.some(
+        (area) => overlaps(box, area) || overlaps(marker, area) || leaderHits(leader, area),
+      );
+    })
+    .map(({ box }) => box)
+    .sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
 }

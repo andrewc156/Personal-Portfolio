@@ -49,6 +49,20 @@ describe('explorer place labels', () => {
     expect(placeLabelBoxes(candidates, 50, 32)).toEqual([]);
   });
 
+  it('hides just the placards whose text, marker or leader crosses the selection', () => {
+    const points = [
+      { id: 1, x: 15, y: 30, priority: 1, textWidth: 40 },
+      { id: 2, x: 120, y: 30, priority: 2, textWidth: 40 },
+    ];
+    const initial = placeLabelBoxes(points, 250, 120);
+    expect(initial).toHaveLength(2);
+    for (const left of [14, 20, 60]) {
+      const occupied = [{ left, top: 28, width: 2, height: 4 }];
+      expect(placeLabelBoxes(points, 250, 120, occupied)).toEqual([initial[1]]);
+    }
+    expect(placeLabelBoxes(points, 250, 120, [])).toEqual(initial);
+  });
+
   it('omits a lower-priority point when its marker would land inside another placard', () => {
     const candidates = [
       { id: 90, x: 20, y: 30, priority: 1, textWidth: 40 },

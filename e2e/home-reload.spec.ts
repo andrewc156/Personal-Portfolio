@@ -167,7 +167,11 @@ test.describe('without JavaScript', () => {
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL('/rising-water/terrain/');
       await expect(page.getByRole('img', { name: /Still illustration/ })).toBeVisible();
-      await expect(page.getByText(/animation needs JavaScript/)).toBeVisible();
+      const readout = page.locator('[data-hero-readout]');
+      await expect(readout).toBeVisible();
+      await expect(readout).toHaveText('A still picture. The animation needs JavaScript.', {
+        useInnerText: true,
+      });
       await page.goBack();
       await expect(page).toHaveURL(shared);
       await expect(link).toBeVisible();
