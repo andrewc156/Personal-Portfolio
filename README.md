@@ -1,60 +1,74 @@
-# Andrew Chincea — personal site
+<div align="center">
 
-Source for [andrewchincea.com](https://andrewchincea.com), the academic site of Andrew Chincea, an undergraduate at Kennesaw State University studying mathematics (statistics concentration) and data science and analytics.
+<a href="https://andrewchincea.com/">
+  <img src="public/og/social-card.png" width="640" alt="Andrew Chincea · Mathematics × Data Science. A sunset over a winding river.">
+</a>
 
-The homepage introduces Andrew’s research on river networks and links to selected projects. The [work archive](https://andrewchincea.com/garden/) collects the full list of papers, posters, talks and projects.
+# [andrewchincea.com](https://andrewchincea.com/)
 
-**Rising water** lets you explore what happens when lakes merge. The [Colorado explorer](https://andrewchincea.com/rising-water/) uses Copernicus DEM GLO-90 elevation data for the rectangular RiverNets study area. You can also [generate your own terrain](https://andrewchincea.com/rising-water/terrain/). Both views let you change the water level and inspect a lake barcode or a persistence diagram.
+[Research](https://andrewchincea.com/research/) · [Work archive](https://andrewchincea.com/garden/) · [CV](https://andrewchincea.com/cv/) · [About](https://andrewchincea.com/about/)
 
-A finite bar runs from a lake’s birth elevation to the elevation where it merges into an older lake. The lowest lake survives every merger. This is zero-dimensional persistent homology (H0). The generated terrain also offers an islands barcode (H1).
+<p align="center">
+  <a href="https://github.com/andrewc156/Personal-Portfolio/actions/workflows/ci.yml"><img src="https://github.com/andrewc156/Personal-Portfolio/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
+  <img src="https://img.shields.io/badge/Astro-BC52EE.svg?style=flat-square&amp;logo=Astro&amp;logoColor=white" alt="Astro">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6.svg?style=flat-square&amp;logo=TypeScript&amp;logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Python-3776AB.svg?style=flat-square&amp;logo=Python&amp;logoColor=white" alt="Python">
+</p>
 
-## Pages
+</div>
 
-| Path | What it is |
-|---|---|
-| `/` | Introduction, contact links, selected work, research and open science |
-| `/research/` and `/research/<slug>/` | Research areas |
-| `/garden/` | Filterable list of all work (papers, posters, talks, projects) |
-| `/rising-water/` | Persistent-homology explorer on the rectangular RiverNets study area |
-| `/rising-water/terrain/` | Generated landscapes, lake and island barcodes, and terrain settings |
-| `/cv/` | CV (printable) |
-| `/about/` | About |
+## Overview
 
-## Choosing projects for the homepage
+I'm Andrew Chincea, a mathematics and data science student at Kennesaw State University. This repository contains the source for my academic site.
 
-Add a `featured` section to a published work entry in [src/content/work](src/content/work). Set an integer order and a summary of up to 160 characters. Smaller order numbers appear first. You can also supply a shorter title for the homepage. Each row links to the same destination as its entry in the archive.
+In **[RiverNets](https://andrewchincea.com/research/water-quality/)**, we use monitoring station readings to predict water quality at river sites without sensors. Our model accounts for how the river network connects those sites. [Read the accessible poster](https://andrewchincea.com/research/water-quality/poster/) or [download the PDF](https://andrewchincea.com/posters/rivernets-analytics-day-2026.pdf).
 
-```yaml
-featured:
-  order: 3
-  title: NYC subway delays
-  summary: How well do weather and ridership explain a decade of subway disruptions?
-```
+**[Rising water](https://andrewchincea.com/rising-water/)** lets you raise the water level over Colorado River Basin terrain. Watch the barcode as two lakes merge. The younger lake's bar ends at the elevation where the lakes meet. You can also [generate your own terrain](https://andrewchincea.com/rising-water/terrain/) and track islands.
 
-Remove the section to take a project off the homepage while keeping it in the archive.
-
-## Stack
-
-- [Astro](https://astro.build/) + TypeScript (strict), plain CSS with design tokens and locally hosted Source Serif 4, IBM Plex Sans and IBM Plex Mono
-- Canvas visualizations in `src/lib/viz/`; persistence engine in `src/lib/tda/`
-- Python data pipeline in `pipeline/` that builds `public/data/colorado/`
-- Tests: Vitest (unit), Playwright (e2e, accessibility, layout shift), pytest (pipeline), Lighthouse CI
-- Hosting: Cloudflare Workers (static assets plus a small Worker in `worker/` for redirects and headers)
-
-No runtime third-party requests apart from Cloudflare Web Analytics.
+[Getting started](#getting-started) · [Testing](#testing) · [Project structure](#project-structure) · [Updating the homepage](#updating-the-homepage) · [Data and deployment](#data-and-deployment)
 
 ## Getting started
 
-Use the Node.js version in `.nvmrc`. To start the site locally, run these commands from the repository root.
+Use the Node.js version in [`.nvmrc`](.nvmrc). The repository includes the Colorado data, so you can run the site without Python or raw elevation tiles.
 
 ```sh
+git clone https://github.com/andrewc156/Personal-Portfolio.git
+cd Personal-Portfolio
 npm ci
-npm run dev          # http://localhost:4321
+npm run dev
 ```
+
+Open [localhost:4321](http://localhost:4321/). Stop the development server before running the test suite.
+
+## Testing
+
+`npm run verify` checks types, runs ESLint and Prettier, tests the code and data pipeline, and builds the site. It then runs Playwright, checks links, and measures performance with Lighthouse.
+
+The [CI workflow](.github/workflows/ci.yml) also tests the Cloudflare Worker with and without the `dist/_headers` file.
+
+<details>
+<summary>View individual commands</summary>
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Check Astro and TypeScript types |
+| `npm run lint` | Run ESLint and Prettier |
+| `npm test` | Run unit tests with Vitest |
+| `npm run pytest` | Test the Python pipeline |
+| `npm run build` | Build the site in `dist/` and generate `dist/_headers` |
+| `npm run preview` | Serve the built site |
+| `npm run e2e` | Run Playwright against the build |
+| `npm run links` | Check links in the build |
+| `npm run lhci` | Check Lighthouse budgets using the median of three mobile runs per page |
+| `npm run check:prod` | Check live URLs, redirects, error pages, and response headers |
+
+To check a subset of pages locally, run `LHCI_URLS=/,/cv/ npm run lhci` after building the site.
+
+</details>
 
 ### Verify a clean checkout
 
-Use Node.js from `.nvmrc` and Python 3.13 with venv support. From the repository root on macOS or Linux, run the following commands with port 4321 free. On Linux, Playwright may request administrator privileges to install system libraries.
+Use Node.js from `.nvmrc` and Python 3.13 with venv support. Run these commands from the repository root on macOS or Linux with port 4321 free. On Linux, Playwright may request administrator privileges to install system libraries.
 
 ```sh
 npm ci
@@ -69,53 +83,53 @@ The end-to-end tests use Chromium and WebKit, Lighthouse uses Chromium, and the 
 
 ### Rebuild the Colorado data (optional)
 
-To regenerate the Colorado data from raw elevation tiles, set up the Python environment above and run `npm run data`. See the [data pipeline guide](docs/data.md) for the inputs and processing steps.
+With an empty cache, the pipeline downloads about 0.8 GB of elevation, watershed, and place name data. After setting up Python, run `npm run data` to regenerate [the Colorado files](public/data/colorado/). See the [pipeline guide](docs/data.md) for the inputs and verification steps.
 
-## Commands
+## Project structure
 
-| Command | Does |
-|---|---|
-| `npm run dev` | Dev server |
-| `npm run build` | Static build to `dist/`, then generates `dist/_headers` (CSP hashes, cache rules) |
-| `npm run preview` | Serve the build |
-| `npm run check` | `astro check` (types) |
-| `npm run lint` | ESLint + Prettier |
-| `npm run test` | Unit tests (Vitest) |
-| `npm run pytest` | Pipeline tests |
-| `npm run e2e` | Playwright end-to-end tests |
-| `npm run links` | Link check on the build |
-| `npm run lhci` | Lighthouse budgets on every built page, median of three mobile runs (`LHCI_URLS=/,/cv/` narrows a local run) |
-| `npm run verify` | Type checks, lint, unit and pipeline tests, build, end-to-end tests, link check, and Lighthouse |
-| `npm run check:prod` | Read-only smoke check of the live site (URLs, redirects, 404, headers) |
-| `npm run data` | Rebuild the Colorado data |
-
-## Repository layout
-
-```
-src/
-  pages/          routes
-  assets/         homepage artwork
-  components/     site shell, content, generated terrain and Colorado explorer
-  content/        research areas and work items (YAML)
-  data/           profile, CV, copy, teaching, open science (YAML)
-  lib/tda/        persistent homology (H0/H1, flooding)
-  lib/viz/        generated terrain and Colorado explorer renderers
-pipeline/         Python pipeline for the Colorado elevation data
-public/data/      generated data served to the explorer
-worker/           Cloudflare Worker: http/www redirects, headers on every response
-scripts/          build helpers, link check, production smoke check
-tests/ e2e/       unit and end-to-end tests
-docs/             decisions, status, data provenance, deploy guide, build and check reports
+```text
+Personal-Portfolio/
+├── src/
+│   ├── pages/          Astro routes
+│   ├── components/     Site layout, research, projects, and interactive views
+│   ├── content/        Research areas and work entries in YAML
+│   ├── data/           Profile, CV, and site copy
+│   └── lib/
+│       ├── tda/        Persistent homology for lakes and islands
+│       └── viz/        Canvas rendering and interaction
+├── pipeline/           Python scripts for Colorado elevation data
+├── public/             Data files, posters, and the social preview image
+├── worker/             Redirects, response headers, and 404 handling
+├── scripts/            Build and verification tools
+├── tests/              Unit tests and fixtures
+├── e2e/                Browser and Worker tests
+└── docs/               Methods, setup guides, and verification reports
 ```
 
-## Deployment
+The [persistence engine](docs/tda.md) computes lake lifetimes in both views using zero-dimensional persistent homology (H₀). The generated terrain also has an islands barcode (H₁).
 
-Pushes to `main` deploy through Cloudflare Workers Builds using `wrangler.jsonc`. See [`docs/deploy.md`](docs/deploy.md) for the setup, the headers and CSP, and the post-deploy checks.
+## Updating the homepage
 
-## Data and attribution
+Add a `featured` block to a published entry in [`src/content/work/`](src/content/work/). Lower numbers appear first. The shorter title is optional. Keep the summary to 160 characters or fewer.
 
-Elevation data: Copernicus DEM GLO-90. Provenance, processing and verification are in [`docs/data.md`](docs/data.md); the required attribution is in [`public/data/colorado/ATTRIBUTION.md`](public/data/colorado/ATTRIBUTION.md).
+```yaml
+featured:
+  order: 3
+  title: NYC subway delays
+  summary: How do snowfall and ridership relate to subway disruptions?
+```
 
-## How this repo is worked on
+Remove the block to take a project off the homepage and keep it in the archive.
 
-Development follows a builder/checker process: each change is built against [`portfolio-megaprompt.md`](portfolio-megaprompt.md), independently verified, and only committed after a passing check. See [`CLAUDE.md`](CLAUDE.md), [`docs/DECISIONS.md`](docs/DECISIONS.md), [`docs/STATUS.md`](docs/STATUS.md) and [`docs/HANDOFF.md`](docs/HANDOFF.md).
+## Data and deployment
+
+Rising water uses Copernicus DEM GLO-90 elevation data for the rectangular RiverNets study area. See the [data sources and processing steps](docs/data.md) and [required attribution](public/data/colorado/ATTRIBUTION.md).
+
+Cloudflare Workers Builds deploys the site on pushes to `main`. The [deployment guide](docs/deploy.md) covers the domain, caching, security headers, and production checks. The site hosts its own fonts and uses Cloudflare Web Analytics.
+
+<details>
+<summary>Development workflow</summary>
+
+A builder implements each change against the [project specification](portfolio-megaprompt.md). A checker verifies it independently before commit. See the [project rules](CLAUDE.md), [decisions](docs/DECISIONS.md), [status](docs/STATUS.md), and [handoff](docs/HANDOFF.md).
+
+</details>
