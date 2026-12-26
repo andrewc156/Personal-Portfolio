@@ -88,6 +88,117 @@ test.describe('reading the full poster without JavaScript', () => {
     }
   });
 
+  test('copied scores keep cell boundaries while readers hear both signs', async ({ page }) => {
+    await page.goto(RIVERNETS_POSTER);
+    const models = page.getByRole('table').first();
+    await expect(models.getByRole('row').last()).toMatchAriaSnapshot(`
+      - row:
+        - rowheader "Graph lead"
+        - cell "0.00"
+        - cell "minus 0.03"
+        - cell "plus 0.36"
+        - cell "plus 0.09"
+    `);
+    const text = await models.locator('tbody').evaluate((body) => {
+      const selection = window.getSelection()!;
+      selection.selectAllChildren(body);
+      return selection.toString();
+    });
+    expect(text.trim().split('\n').slice(-2)).toEqual([
+      'Gradient boosting\t0.83\t0.73\t−0.09\t−0.17',
+      'Graph lead\t0.00\t−0.03\t+0.36\t+0.09',
+    ]);
+  });
+
+  for (const width of [320, 375]) {
+    for (const [size, spacing] of [
+      ['100%', 'normal'],
+      ['200%', 'normal'],
+      ['200%', '.12em'],
+    ]) {
+      test(`poster labels and scores fit at both edges at ${width}px with ${size} text and ${spacing} spacing`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 568 });
+        await page.goto(RIVERNETS_POSTER);
+        await page.evaluate(
+          async ({ size, spacing }) => {
+            document.documentElement.style.fontSize = size;
+            for (const element of document.querySelectorAll<HTMLElement>('main *')) {
+              element.style.letterSpacing = spacing;
+            }
+            await document.fonts.ready;
+          },
+          { size, spacing },
+        );
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        const regions = page.getByRole('region').filter({ has: page.getByRole('table') });
+        await expect(regions).toHaveCount(4);
+        for (const region of await regions.all()) {
+          const errors = await region.evaluate(
+            (box, maxLines) => {
+              const bounds = box.getBoundingClientRect();
+              const errors: string[] = [];
+              const range = document.createRange();
+              function checkText(element: Element) {
+                range.selectNodeContents(element);
+                const text = range.getBoundingClientRect();
+                const cell = element.getBoundingClientRect();
+                if (
+                  !element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
+                  !text.width ||
+                  text.left < Math.max(bounds.left, cell.left) - 1 ||
+                  text.right > Math.min(bounds.right, cell.right) + 1
+                )
+                  errors.push(`Clipped text: ${range.toString()}`);
+                return text;
+              }
+              for (const edge of ['left', 'right']) {
+                box.scrollLeft = edge === 'left' ? 0 : box.scrollWidth;
+                checkText(box.querySelector('caption')!);
+                for (const row of box.querySelectorAll('tr')) {
+                  const label = row.cells[0];
+                  const score = row.cells[edge === 'left' ? 1 : row.cells.length - 1];
+                  const name = checkText(label);
+                  const lines = Math.round(
+                    name.height / parseFloat(getComputedStyle(label).lineHeight),
+                  );
+                  if (lines > maxLines) errors.push(`${lines} lines: ${label.innerText}`);
+                  checkText(score);
+                  const first = label.getBoundingClientRect();
+                  const value = score.getBoundingClientRect();
+                  if (
+                    first.left < bounds.left - 1 ||
+                    first.right > value.left + 1 ||
+                    value.right > bounds.right + 1
+                  )
+                    errors.push(`${edge}: ${row.innerText}`);
+                }
+              }
+              return errors;
+            },
+            size === '100%' ? 4 : 8,
+          );
+          expect(errors).toEqual([]);
+        }
+      });
+    }
+  }
+
+  test('the poster fits all columns in print', async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    await page.goto(RIVERNETS_POSTER);
+    const tables = page.getByRole('table');
+    await expect(tables).toHaveCount(4);
+    for (const table of await tables.all()) {
+      await expect(table).toBeVisible();
+      expect(await table.evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth)).toBe(
+        true,
+      );
+    }
+  });
+
   test('the reading version keeps the poster scope, model, plots and map in text', async ({
     page,
   }) => {
@@ -105,6 +216,12 @@ test.describe('reading the full poster without JavaScript', () => {
       'Coefficient penalty',
       'River network penalty',
       'R² (R squared)',
+      '20 random samples, each with about 20% of the stations',
+      'five stations for water temperature, five for specific conductance and four for pH',
+      'The poster labels the middle point on each line “3”',
+      'mean of the held-out observations, with equal weight for each station',
+      'A score of zero means the model has the same squared error as that prediction.',
+      'A negative score means it has more squared error.',
       'lower error at 20 stations and higher error at 4',
       'Flaming Gorge Dam, Glen Canyon Dam and Hoover Dam',
     ])
@@ -113,6 +230,11 @@ test.describe('reading the full poster without JavaScript', () => {
     await expect(article.locator('.sources li')).toHaveCount(8);
 
     const tables = article.getByRole('table');
+    const holdouts = tables.nth(1);
+    await expect(holdouts).toHaveAccessibleName(
+      /five stations for water temperature and specific conductance and four for pH/,
+    );
+    await expect(holdouts.getByRole('columnheader').nth(2)).toHaveText('Repeated 20%');
     for (const [index, columns, rows] of [
       [0, 5, 8],
       [1, 4, 9],
