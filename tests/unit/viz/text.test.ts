@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatSliderValue } from '../../../src/components/site/settings.ts';
 import {
   barReadout,
   cellReadout,
@@ -9,9 +10,29 @@ import {
   selectedLakeText,
   stripLabel,
   summaryText,
+  terrainHelp,
 } from '../../../src/lib/viz/hero/text.ts';
 
 describe('hero text', () => {
+  it('keeps half percentages distinct and whole percentages compact', () => {
+    for (const value of [0, 0.5, 1, 99.5, 100]) {
+      expect(formatSliderValue(value, 1, '%')).toBe(`${value}%`);
+    }
+    expect(formatSliderValue(1, 2, '×')).toBe('1.00×');
+  });
+
+  it('explains the marks visitors can select, including both ways an island appears', () => {
+    expect(terrainHelp('barcode', true).caption).toContain('each lake a bar');
+    expect(terrainHelp('diagram', true).caption).toMatch(/dot.*ring/i);
+    const islands = terrainHelp('islands', true);
+    expect(islands.caption).toMatch(/edge.*splits.*island.*last dry cell.*bar/i);
+    for (const view of ['barcode', 'diagram', 'islands'] as const) {
+      const help = terrainHelp(view, false);
+      expect(help.caption).not.toMatch(/bar|dot|ring|diagram/i);
+      expect(help.select).toBe(view === 'islands' ? 'Select an island' : 'Select a lake');
+    }
+  });
+
   it('formats readouts', () => {
     expect(metres(411.6)).toBe('412\u00a0m');
     expect(metres(411.6)).toBe(metres(412.2)); // cached string
@@ -73,6 +94,18 @@ describe('hero text', () => {
     expect(summaryText({ ...base, view: 'diagram' })).toContain(
       'The persistence diagram shows 5 of 12 points so far.',
     );
+    const diagram = summaryText({
+      ...base,
+      view: 'diagram',
+      progress: 0.995,
+      longest: {
+        bar: { birth: 10, death: 200, birthCell: 1, deathCell: 2, mergedInto: 0 },
+        label: 2,
+      },
+    });
+    expect(diagram).toContain('99.5% through playback');
+    expect(diagram).toContain('Lake 2, persistence 190\u00a0m');
+    expect(diagram).not.toMatch(/bar/i);
     const hidden = summaryText({ ...base, view: null });
     expect(hidden).not.toMatch(/barcode|diagram/i);
     expect(hidden).toBe(

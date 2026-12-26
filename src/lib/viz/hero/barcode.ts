@@ -18,6 +18,7 @@ export interface StripLayout {
   right: number;
   top: number;
   bottom: number;
+  monoWidths: number[];
 }
 
 /** The subset of CanvasRenderingContext2D the strip uses. */
@@ -37,6 +38,7 @@ export interface StripCtx {
   arc(x: number, y: number, r: number, a0: number, a1: number): void;
   stroke(): void;
   fill(): void;
+  measureText(text: string): Pick<TextMetrics, 'width'>;
   fillText(text: string, x: number, y: number): void;
   setLineDash(segments: number[]): void;
 }
@@ -90,6 +92,7 @@ export function stripLayout(cssW: number, cssH: number, dpr: number): StripLayou
     right: w - PAD.right * dpr,
     top: PAD.top * dpr,
     bottom: h - PAD.bottom * dpr,
+    monoWidths: [],
   };
 }
 
@@ -162,22 +165,25 @@ function drawAxis(ctx: StripCtx, s: StripState): void {
   ctx.fillStyle = colors.text;
   ctx.font = s.font;
   ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
   const xl = levelToX(s.level, minH, maxH, L);
+  const width = (L.monoWidths[s.levelText.length] ??= ctx.measureText(s.levelText).width);
+  const left = Math.max(L.left, Math.min(xl - width / 2, L.right - width));
+  const gap = 4 * L.dpr;
   for (let t = 0; t < s.ticks.length; t++) {
     const x = levelToX(s.ticks[t], minH, maxH, L);
     ctx.beginPath();
     ctx.moveTo(x, L.bottom);
     ctx.lineTo(x, L.bottom + 3 * L.dpr);
     ctx.stroke();
-    // Keep tick text clear of the moving level label.
-    if (Math.abs(x - xl) < 44 * L.dpr) continue;
-    ctx.textAlign = t === 0 ? 'left' : t === s.ticks.length - 1 ? 'right' : 'center';
-    ctx.fillText(s.tickText[t], x, L.bottom + 4 * L.dpr);
+    const text = s.tickText[t];
+    const tickWidth = (L.monoWidths[text.length] ??= ctx.measureText(text).width);
+    const tickLeft = Math.max(L.left, Math.min(x - tickWidth / 2, L.right - tickWidth));
+    if (tickLeft < left + width + gap && tickLeft + tickWidth + gap > left) continue;
+    ctx.fillText(text, tickLeft, L.bottom + 4 * L.dpr);
   }
-  ctx.textAlign =
-    xl > L.right - 30 * L.dpr ? 'right' : xl < L.left + 30 * L.dpr ? 'left' : 'center';
   ctx.fillStyle = colors.level;
-  ctx.fillText(s.levelText, xl, L.bottom + 4 * L.dpr);
+  ctx.fillText(s.levelText, left, L.bottom + 4 * L.dpr);
 }
 
 /** Square plot box of the persistence diagram (device px): [x0, y0, size]. */
