@@ -56,13 +56,14 @@ export function createHandler(rules: HeaderRule[]) {
       }
       const errorDocument =
         (request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/404';
-      let response = await env.ASSETS.fetch(errorDocument ? unconditionalRequest(request) : request);
+      let response = await env.ASSETS.fetch(
+        errorDocument ? unconditionalRequest(request) : request,
+      );
       if (errorDocument && response.ok) {
         response = new Response(response.body, { status: 404, headers: response.headers });
       }
       if (response.status === 304) {
-        // The fallback page has an ETag too. Verify the path exists before caching
-        // this 304, using HEAD to avoid reading the asset on successful validation.
+        // The fallback page has an ETag too.
         const probe = unconditionalRequest(request, 'HEAD');
         const head = await env.ASSETS.fetch(probe);
         if (!head.ok) {
