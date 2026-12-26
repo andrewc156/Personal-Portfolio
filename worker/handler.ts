@@ -1,20 +1,3 @@
-/**
- * Worker fetch handler for andrewchincea.com (F24, DECISIONS #88).
- *
- * wrangler.jsonc sets `assets.run_worker_first: true`, so every request reaches this
- * code first:
- * 1. `http://andrewchincea.com/…` and `http(s)://www.andrewchincea.com/…` get a 301 to
- *    `https://andrewchincea.com/…`, path and query preserved (QA-12). Other hosts
- *    (localhost, *.workers.dev, preview URLs) are never redirected.
- * 2. Everything else is passed to the static-asset binding unchanged (method, headers,
- *    If-None-Match/If-Modified-Since, Range), so HEAD, 304s, trailing-slash 307s and
- *    the branded 404 (`not_found_handling: "404-page"`) keep the asset server's status
- *    and body. A 304 under an asset cache rule is checked below because the binding
- *    can also return 304 for the branded 404.
- * 3. Because Cloudflare does not apply `_headers` to responses that pass through
- *    Worker code, the rules from dist/_headers are applied here (set, not appended, so
- *    the asset server's default Cache-Control is replaced, never joined).
- */
 import { headersForPath, type HeaderRule, type ResolvedHeaders } from './headers';
 
 export const APEX_HOST = 'andrewchincea.com';
@@ -52,6 +35,14 @@ function withHeaders(response: Response, { set, unset }: ResolvedHeaders) {
   return out;
 }
 
+function unconditionalRequest(request: Request, method = request.method) {
+  const copy = new Request(request, { method });
+  copy.headers.delete('If-None-Match');
+  copy.headers.delete('If-Modified-Since');
+  copy.headers.delete('Range');
+  return copy;
+}
+
 export function createHandler(rules: HeaderRule[]) {
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
@@ -63,14 +54,16 @@ export function createHandler(rules: HeaderRule[]) {
         // Security headers too, but no per-path Cache-Control: a redirect is not the asset.
         return withHeaders(redirect, headers);
       }
-      let response = await env.ASSETS.fetch(request);
-      if (response.status === 304 && headers.set.has('cache-control')) {
+      const errorDocument =
+        (request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/404';
+      let response = await env.ASSETS.fetch(errorDocument ? unconditionalRequest(request) : request);
+      if (errorDocument && response.ok) {
+        response = new Response(response.body, { status: 404, headers: response.headers });
+      }
+      if (response.status === 304) {
         // The fallback page has an ETag too. Verify the path exists before caching
         // this 304, using HEAD to avoid reading the asset on successful validation.
-        const probe = new Request(request, { method: 'HEAD' });
-        probe.headers.delete('If-None-Match');
-        probe.headers.delete('If-Modified-Since');
-        probe.headers.delete('Range');
+        const probe = unconditionalRequest(request, 'HEAD');
         const head = await env.ASSETS.fetch(probe);
         if (!head.ok) {
           response =
