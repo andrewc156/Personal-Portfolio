@@ -788,9 +788,25 @@ test.describe('selected work', () => {
       prints.add(await art.innerHTML());
     }
     expect(prints.size).toBe(expected.length);
+    await expect(section.locator('[data-id="project-nyc-subway"] p')).toHaveText(
+      'How do snowfall and ridership relate to subway disruptions?',
+    );
     await section.getByRole('link', { name: 'All work' }).press('Enter');
     await expect(page).toHaveURL('/garden/');
     await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);
+  });
+
+  test('Work and the CV describe project scope on screen and in print', async ({ page }) => {
+    for (const path of ['/garden/', '/cv/']) {
+      await page.goto(path);
+      for (const media of ['screen', 'print'] as const) {
+        await page.emulateMedia({ media });
+        await expect(page.getByText(/prerequisite map for KSU computing programs/)).toBeVisible();
+        await expect(
+          page.getByText(/MTA major-incident records for 2015–2024.*ridership.*from 2020 onward/),
+        ).toBeVisible();
+      }
+    }
   });
 
   test('the homepage keeps project and archive links in keyboard order', async ({ page }) => {
