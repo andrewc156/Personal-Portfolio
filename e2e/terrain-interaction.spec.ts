@@ -158,7 +158,10 @@ test('hover cannot replace a pending selection or leave it announced after exit'
 test('Escape clears a selection before closing desktop settings', async ({ page }) => {
   const hero = await openTerrain(page);
   const settings = page.locator('[data-settings-toggle]');
+  const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
+  const closedGridWidth = await gridWidth();
   await settings.click();
+  await expect.poll(gridWidth).toBeLessThan(closedGridWidth);
   await hero.press('End');
   await hero.press('ArrowDown');
   await expect(page.locator('[data-hero-readout]')).toHaveText(/^Lake 1 · born/);
