@@ -165,6 +165,49 @@ test.describe('response headers', () => {
     }
   });
 
+  test('the error document and its aliases finish at a branded 404', async ({ request }) => {
+    for (const path of ['/404', '/404/', '/404.html', '/404?ref=link']) {
+      for (const method of ['GET', 'HEAD']) {
+        const res = await request.fetch(BASE + path, { method });
+        expect(new URL(res.url()).pathname, path).toBe('/404');
+        expect(res.status(), path).toBe(404);
+        expect(res.headers()['content-type']).toContain('text/html');
+        expectSecurityHeaders(res.headers());
+        if (method === 'HEAD') expect(await res.body()).toHaveLength(0);
+        else {
+          const html = await res.text();
+          expect(html).toContain('This page has gone under water.');
+          expect(html).toMatch(/<a\b[^>]*href="\/"[^>]*>\s*Go to the home page/);
+        }
+      }
+    }
+  });
+
+  test('a matching ETag validates only existing pages and assets', async ({ request }) => {
+    for (const [path, status] of [
+      ['/research/no-such-area/?ref=link', 404],
+      ['/_astro/missing.css', 404],
+      ['/404', 404],
+      ['/research/?ref=/404', 200],
+      ['/favicon.svg?v=1', 200],
+    ] as const) {
+      const url = BASE + path;
+      const first = await request.get(url);
+      expect(first.status(), path).toBe(status);
+      const etag = first.headers()['etag'];
+      expect(etag, path).toBeTruthy();
+      for (const method of ['GET', 'HEAD']) {
+        const res = await request.fetch(url, { method, headers: { 'If-None-Match': etag } });
+        expect(res.status(), path).toBe(status === 404 ? 404 : 304);
+        expectSecurityHeaders(res.headers());
+        if (method === 'GET' && status === 404) {
+          expect(await res.text(), path).toContain('This page has gone under water.');
+          expect(await res.text(), path).toBe(await first.text());
+        } else expect(await res.body(), path).toHaveLength(0);
+      }
+    }
+  });
+
   test('trailing-slash redirect and HEAD/conditional requests still work', async ({ request }) => {
     const bare = await request.get(`${BASE}/rising-water`, { maxRedirects: 0 });
     expect(bare.status()).toBe(307);

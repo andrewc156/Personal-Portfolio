@@ -16,6 +16,8 @@ const NOT_FOUND_BODY =
   '<h1>This page has gone under water.</h1><a href="/">Go to the home page</a>';
 const FILES: Record<string, { body: string; type: string }> = {
   '/': { body: '<h1>Home</h1>', type: 'text/html' },
+  '/404': { body: NOT_FOUND_BODY, type: 'text/html' },
+  '/research/': { body: '<h1>Research</h1>', type: 'text/html' },
   '/rising-water/': { body: '<h1>Rising water</h1>', type: 'text/html' },
   '/_astro/app.abc123.js': { body: 'console.log(1)', type: 'text/javascript' },
   '/data/colorado/meta.json': { body: '{}', type: 'application/json' },
@@ -212,19 +214,32 @@ describe('worker fetch', () => {
     else expect(res.body).toBeNull();
   });
 
+  it.each(['GET', 'HEAD'])('returns the error document with status 404 on %s', async (method) => {
+    const url = 'https://andrewchincea.com/404?ref=link';
+    const { res, calls } = await call(url, { method });
+    expect(res.status).toBe(404);
+    expect(calls).toHaveLength(1);
+    expect(res.headers.get('content-type')).toBe('text/html');
+    expectSecurityHeaders(res);
+    if (method === 'GET') expect(await res.text()).toBe(NOT_FOUND_BODY);
+    else expect(res.body).toBeNull();
+  });
+
   it.each(['GET', 'HEAD'])(
     'preserves the 404 when %s validates the error page ETag',
     async (method) => {
-      const url = 'https://andrewchincea.com/_astro/missing.abc123.css';
-      const first = await call(url);
-      const etag = first.res.headers.get('etag')!;
-      const { res } = await call(url, { method, headers: { 'If-None-Match': etag } });
-      expect(res.status).toBe(404);
-      expect(res.headers.get('cache-control')).toBe('no-store');
-      expect(res.headers.get('etag')).toBe(etag);
-      expectSecurityHeaders(res);
-      if (method === 'GET') expect(await res.text()).toBe(NOT_FOUND_BODY);
-      else expect(res.body).toBeNull();
+      for (const path of ['/_astro/missing.abc123.css', '/research/nope/?ref=1', '/404']) {
+        const url = `https://andrewchincea.com${path}`;
+        const first = await call(url);
+        const etag = first.res.headers.get('etag')!;
+        const { res } = await call(url, { method, headers: { 'If-None-Match': etag } });
+        expect(res.status, path).toBe(404);
+        if (path.startsWith('/_astro/')) expect(res.headers.get('cache-control')).toBe('no-store');
+        expect(res.headers.get('etag')).toBe(etag);
+        expectSecurityHeaders(res);
+        if (method === 'GET') expect(await res.text()).toBe(NOT_FOUND_BODY);
+        else expect(res.body).toBeNull();
+      }
     },
   );
 
@@ -243,17 +258,23 @@ describe('worker fetch', () => {
     expectSecurityHeaders(res);
   });
 
-  it('conditional requests reach the assets and keep the 304', async () => {
-    const first = await call('https://andrewchincea.com/_astro/app.abc123.js');
+  it.each([
+    ['/_astro/app.abc123.js', 'public, max-age=31536000, immutable'],
+    ['/research/?ref=/404', 'public, max-age=0, must-revalidate'],
+  ])('conditional requests for %s reach the assets and keep the 304', async (path, cache) => {
+    const url = `https://andrewchincea.com${path}`;
+    const first = await call(url);
+    expect(first.res.status).toBe(200);
+    expect(first.calls).toHaveLength(1);
     const etag = first.res.headers.get('etag')!;
-    const { res, calls } = await call('https://andrewchincea.com/_astro/app.abc123.js', {
-      headers: { 'If-None-Match': etag },
-    });
-    expect(calls[0].headers.get('if-none-match')).toBe(etag);
-    expect(res.status).toBe(304);
-    expect(res.body).toBeNull();
-    expect(res.headers.get('etag')).toBe(etag);
-    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    for (const method of ['GET', 'HEAD']) {
+      const { res, calls } = await call(url, { method, headers: { 'If-None-Match': etag } });
+      expect(calls[0].headers.get('if-none-match')).toBe(etag);
+      expect(res.status).toBe(304);
+      expect(res.body).toBeNull();
+      expect(res.headers.get('etag')).toBe(etag);
+      expect(res.headers.get('cache-control')).toBe(cache);
+    }
   });
 });
 
