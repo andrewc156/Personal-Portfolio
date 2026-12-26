@@ -127,6 +127,7 @@ const { id, caption, columns, rows } = Astro.props;
     @container (width < 16rem) {
       .scores {
         margin-inline: calc(0.25rem - var(--gutter));
+        scroll-snap-type: x mandatory;
       }
 
       th,
@@ -149,6 +150,7 @@ const { id, caption, columns, rows } = Astro.props;
       th:not(:first-child) {
         min-width: 46cqi;
         max-width: 46cqi;
+        scroll-snap-align: none end;
       }
     }
   }

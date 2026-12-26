@@ -31,6 +31,60 @@ for (const width of [375, 1280]) {
   });
 }
 
+test('arrow keys reveal every whole score beside its row label at 320px with enlarged, spaced text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(RIVERNETS_POSTER);
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    for (const element of document.querySelectorAll<HTMLElement>('main *')) {
+      element.style.letterSpacing = '.12em';
+    }
+    await document.fonts.ready;
+  });
+
+  const regions = page.getByRole('region').filter({ has: page.getByRole('table') });
+  await expect(regions).toHaveCount(4);
+  for (const region of await regions.all()) {
+    await region.scrollIntoViewIfNeeded();
+    await region.focus();
+    let unread: string[] | undefined;
+    for (;;) {
+      const { clipped, atEnd } = await region.evaluate((box) => {
+        const bounds = box.getBoundingClientRect();
+        const range = document.createRange();
+        const clipped: string[] = [];
+        for (const row of box.querySelectorAll('tbody tr')) {
+          const label = row.querySelector('th')!;
+          const left = Math.max(bounds.left, label.getBoundingClientRect().right);
+          for (const cell of row.querySelectorAll('td')) {
+            if (cell.innerText === 'Not reported') continue;
+            range.selectNodeContents(cell);
+            const text = range.getBoundingClientRect();
+            if (!text.width || text.left < left || text.right > bounds.right) {
+              clipped.push(`${label.innerText}, column ${cell.cellIndex}: ${range.toString()}`);
+            }
+          }
+        }
+        return { clipped, atEnd: box.scrollLeft + box.clientWidth >= box.scrollWidth - 1 };
+      });
+      unread = unread?.filter((score) => clipped.includes(score)) ?? clipped;
+      if (atEnd) break;
+
+      const stop = await region.evaluateHandle((box) => ({
+        settled: new Promise<void>((resolve) => {
+          box.addEventListener('scrollend', () => resolve(), { once: true });
+        }),
+      }));
+      await page.keyboard.press('ArrowRight');
+      await stop.evaluate(({ settled }) => settled);
+      await stop.dispose();
+    }
+    expect(unread).toEqual([]);
+  }
+});
+
 test.describe('reading the full poster without JavaScript', () => {
   test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
 
