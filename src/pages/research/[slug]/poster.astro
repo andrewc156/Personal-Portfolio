@@ -142,8 +142,10 @@ const source =
       </p>
       <p>
         We compared the graph model with six alternatives using the same inputs and tuning
-        procedure. We also ran harder tests, holding out three stations together or every station in
-        a subbasin, the area drained by one part of the river network.
+        procedure. In a second test, we drew 20 random samples, each with about 20% of the stations
+        for that measure. Each draw held out five stations for water temperature, five for specific
+        conductance and four for pH. In a third test, we held out every station in a subbasin, the
+        area drained by one part of the river network.
       </p>
     </section>
 
@@ -157,8 +159,13 @@ const source =
       </p>
       <p>
         We scored predictions at the held-out stations using R² (R squared), giving each station
-        equal weight. Higher is better. A score of zero means doing as well as predicting the
-        training mean. A negative score means doing worse.
+        equal weight. Higher is better.
+      </p>
+      <p>
+        <strong>Clarification to the poster.</strong> The reference prediction is the mean of the
+        held-out observations, with equal weight for each station. A score of zero means the model
+        has the same squared error as that prediction. A negative score means it has more squared
+        error. The mean of the training data can differ from this reference.
       </p>
 
       <h3>Which model did best?</h3>
@@ -211,16 +218,19 @@ const source =
 
       <h3>What happens when more stations are missing?</h3>
       <p>
-        The three line plots follow the same models from one missing station to three, then to a
-        whole missing subbasin. For water temperature, the graph and Ridge lines stay close together
-        and nearly level. For conductance, the graph model still leads with three stations missing,
-        but drops below gradient boosting when the entire subbasin is missing. Ridge falls furthest.
-        For pH, Ridge overtakes the graph model in the last test.
+        The poster labels the middle point on each line “3”. It represents the repeated 20%
+        holdouts. The number of stations varied by measure.
+      </p>
+      <p>
+        For water temperature, the graph and Ridge lines stay close together and nearly level. For
+        specific conductance, the graph model still leads with five stations missing, but drops
+        below gradient boosting when the entire subbasin is missing. Ridge falls furthest. For pH,
+        Ridge overtakes the graph model in the last test.
       </p>
       <PosterTable
         id="holdouts"
-        caption="R² as the number of stations held out increases"
-        columns={['Measure and model', 'One station', 'Three stations', 'Whole subbasin']}
+        caption="R² by holdout method. Each 20% draw held out five stations for water temperature and specific conductance and four for pH."
+        columns={['Measure and model', 'One station', 'Repeated 20%', 'Whole subbasin']}
         rows={[
           ['Water temperature, graph', '0.86', '0.86', '0.85'],
           ['Water temperature, Ridge', '0.86', '0.86', '0.85'],

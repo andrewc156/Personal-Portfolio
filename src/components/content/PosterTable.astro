@@ -24,22 +24,15 @@ const { id, caption, columns, rows } = Astro.props;
       {rows.map(([label, ...values]) => (
         <tr>
           <th scope="row">{label}</th>
-          {values.map((value) => (
-            <td>
-              {value === null ? (
-                <span>Not reported</span>
-              ) : /^[+−]/.test(value) ? (
-                <>
-                  <span aria-hidden="true">{value}</span>
-                  <span class="visually-hidden">
-                    {value.startsWith('−') ? 'minus' : 'plus'} {value.slice(1)}
-                  </span>
-                </>
-              ) : (
-                value
-              )}
-            </td>
-          ))}
+          {values.map((value) =>
+            value && /^[+−]/.test(value) ? (
+              <td aria-label={`${value.startsWith('−') ? 'minus' : 'plus'} ${value.slice(1)}`}>
+                <span aria-hidden="true">{value}</span>
+              </td>
+            ) : (
+              <td>{value ?? <span class="missing">Not reported</span>}</td>
+            ),
+          )}
         </tr>
       ))}
     </tbody>
@@ -65,19 +58,6 @@ const { id, caption, columns, rows } = Astro.props;
     text-align: start;
     padding-block-end: var(--space-3);
     font-weight: var(--fw-semibold);
-  }
-
-  /* Keep the caption readable even when the data columns need horizontal scrolling. */
-  @media screen {
-    .scores {
-      container-type: inline-size;
-    }
-
-    caption span {
-      display: block;
-      max-width: 100cqi;
-      overflow-wrap: anywhere;
-    }
   }
 
   th,
@@ -107,9 +87,70 @@ const { id, caption, columns, rows } = Astro.props;
     white-space: nowrap;
   }
 
-  td span:only-child {
+  .missing {
     font-family: var(--font-sans);
     white-space: normal;
+  }
+
+  @media screen {
+    .scores {
+      container-type: inline-size;
+    }
+
+    caption span,
+    th:first-child {
+      position: sticky;
+      inset-inline-start: 0;
+    }
+
+    caption span {
+      display: block;
+      max-width: 100cqi;
+      overflow-wrap: anywhere;
+    }
+
+    tbody th {
+      background: var(--color-bg);
+    }
+
+    @container (width < 36rem) {
+      th,
+      td {
+        padding-inline: min(var(--space-2), 2cqi);
+      }
+
+      th:first-child {
+        min-width: min(8rem, 50cqi);
+      }
+    }
+
+    @container (width < 16rem) {
+      .scores {
+        margin-inline: calc(0.25rem - var(--gutter));
+      }
+
+      th,
+      td {
+        padding-inline: 1cqi;
+      }
+
+      th,
+      .missing {
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+
+      th:first-child {
+        min-width: 53cqi;
+        max-width: 53cqi;
+        padding-inline-start: 0;
+      }
+
+      th:not(:first-child) {
+        min-width: 46cqi;
+        max-width: 46cqi;
+      }
+    }
   }
 
   @media print {
