@@ -9,7 +9,7 @@ Production is a Cloudflare **Worker with static assets**, built and deployed by 
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy --assets ./dist --compatibility-date 2026-11-23` |
 
-The site is still fully static. The Worker (`worker/`) is about 60 lines: it redirects the non-canonical host and scheme and attaches the response headers. Every page and asset, and the 404 page, comes from `dist/` through the asset binding.
+The site is still fully static. The Worker (`worker/`) redirects the non-canonical host and scheme, handles 404 responses and attaches the response headers. Every page and asset, and the 404 page, comes from `dist/` through the asset binding.
 
 Nothing in this repo deploys by itself, and no agent deploys. A push to `main` triggers Workers Builds, and the Cloudflare dashboard belongs to Andrew.
 
@@ -18,7 +18,7 @@ Nothing in this repo deploys by itself, and no agent deploys. A push to `main` t
 | File | Role |
 |---|---|
 | `astro.config.mjs` | Chooses `site`, the origin of every absolute URL ([below](#site_url-build-variables-vs-runtime-variables)). |
-| `scripts/write-headers.mjs` | Second half of `npm run build`. Writes `dist/_headers` (CSP hashes). On Cloudflare's build machines it also fails the build if any public URL is not a production `https://` URL. |
+| `scripts/write-headers.mjs` | Second half of `npm run build`. Writes `dist/_headers` (CSP hashes). On Cloudflare it checks advertised URLs for HTTPS and local addresses. |
 | `public/_headers` | Template for security headers and per-path asset cache lifetimes. |
 | `wrangler.jsonc` | Worker config: `main`, the asset binding, `run_worker_first`, the 404 page, trailing-slash handling. |
 | `worker/index.ts`, `worker/handler.ts`, `worker/headers.ts` | The Worker. |
@@ -40,12 +40,14 @@ At F23 the production pages advertised `http://localhost:4321` (QA-01), even tho
 
 Either way, step 2 now covers it, so **no variable is needed**. If `SITE_URL` is set as a build variable, it wins, so it must be exactly `https://andrewchincea.com`, with no trailing slash.
 
-**Guard:** in a Cloudflare build (`WORKERS_CI` or `CF_PAGES` set), `scripts/write-headers.mjs` exits 1 unless every one of these is an `https://` URL that isn't localhost:
+On Cloudflare builds, `scripts/write-headers.mjs` requires an `https://` prefix and rejects local addresses such as `localhost` and `127.0.0.1`. It checks these URLs:
 - every canonical, `og:url`, `og:image` and `twitter:image` in `dist/**/*.html`;
 - the `Sitemap:` line in `dist/robots.txt`;
 - every `<loc>` in `dist/sitemap*.xml`.
 
-A wrong origin therefore fails the build, and the previous deployment stays live. To run the guard locally, use `node scripts/write-headers.mjs --require-public-urls`. On a local build it fails, which is correct.
+The guard accepts a misspelled public hostname. To run the same guard on an existing build, use `node scripts/write-headers.mjs --require-public-urls`. The default localhost build fails this check.
+
+Before deployment, [build and start the Worker locally](#check-locally-no-login-no-deploy) with `WORKERS_CI=1` set for the build. Compare the generated URLs against the intended domain with `node scripts/check-production.mjs --base http://localhost:8788 --origin https://andrewchincea.com --skip-aliases`. For a custom domain, pass its expected HTTPS origin to `--origin`.
 
 The Worker reads no variables. `wrangler.jsonc` sets `"keep_vars": true`, so deploys no longer delete runtime variables set in the dashboard, which is what `wrangler deploy` does by default.
 
@@ -54,9 +56,9 @@ The Worker reads no variables. `wrangler.jsonc` sets `"keep_vars": true`, so dep
 `npm run build` = `astro build && node scripts/write-headers.mjs`.
 
 1. **`astro build`** writes the pages to `dist/`, including `dist/404.html` from `src/pages/404.astro`, and copies `public/` there.
-2. **`scripts/write-headers.mjs`** runs the public-URL guard (Cloudflare builds only). It then fills the two markers in the `public/_headers` template and writes the result to `dist/_headers`. The markers become the sha256 hashes of every inline `<script>`, `<style>`, `style=""` and `on…=""` in `dist/**/*.html`. You never edit hashes by hand.
+2. **`scripts/write-headers.mjs`** runs the public-URL guard (Cloudflare builds only). It then fills the two markers in the `public/_headers` template and writes the result to `dist/_headers`. The script computes SHA-256 hashes for inline JavaScript and CSS in `<script>` and `<style>` elements across `dist/**/*.html`. It counts inline event handlers and style attributes separately.
    - It exits 1 if a marker is missing, `dist/` has no HTML, or the file breaks Cloudflare's `_headers` limits (100 rules, 2,000 characters per line).
-   - The CSP line is about 959 of 2,000 characters after the analytics allowance (checked in F24). The script prints the exact length on every build.
+   - Read the `write-headers` line in the build log for the hash counts and the current CSP length (`CSP line N/2000 chars`).
 3. **The deploy command** bundles `worker/index.ts`.
    - A `Text` module rule in `wrangler.jsonc` makes it import `dist/_headers` as a string. It then uploads `dist/` as the Worker's assets.
    - `--assets ./dist` only overrides `assets.directory`. Wrangler still reads `binding`, `run_worker_first`, `not_found_handling` and `html_handling` from `wrangler.jsonc` (`resolveAssetOptions` in wrangler 4.167).
@@ -71,17 +73,17 @@ Python is not needed on Cloudflare. The Colorado data in `public/data/colorado/`
 |---|---|
 | `http://andrewchincea.com/…` | `301` to `https://andrewchincea.com/…`, path and query preserved |
 | `https://www.andrewchincea.com/…`, `http://www.andrewchincea.com/…` | `301` to `https://andrewchincea.com/…`, path and query preserved (one hop) |
-| `https://andrewchincea.com/…` | passed unchanged to `env.ASSETS.fetch(request)` |
+| `https://andrewchincea.com/…` | served through `env.ASSETS.fetch` |
 | any other host (`*.workers.dev`, preview URLs, `localhost`) | passed through, never redirected |
 
-- **Pass-through keeps the asset server's behaviour.** The original request goes to the binding unchanged, so HEAD, `If-None-Match`/`If-Modified-Since` (`304`) and `Range` work as before.
-- **404 page:** `not_found_handling: "404-page"` serves `dist/404.html` with status **404** (QA-02). That is the branded page ("This page has gone under water.", "Go to the home page"), not an empty body.
+- The Worker forwards HEAD, conditional and range requests for ordinary pages and assets. When the binding returns `304`, the Worker sends an unconditional HEAD to check whether the path exists. Existing pages and assets keep their `304`.
+- Missing paths and the error page itself (`/404`) return `404`, even with a matching ETag. GET returns the branded `dist/404.html` with a link home. HEAD omits the body. The asset binding redirects `/404/` and `/404.html` to `/404`.
 - **Trailing slashes:** `html_handling: "auto-trailing-slash"` keeps `/rising-water` → `307 /rising-water/`, the same as before.
 - **Headers:** Cloudflare does **not** apply `_headers` to responses that pass through Worker code ([static-assets headers](https://developers.cloudflare.com/workers/static-assets/headers/)). So the Worker applies the rules from the bundled `dist/_headers` itself, with Cloudflare's semantics:
   - every matching rule applies, in file order;
   - `! Name` detaches a header;
   - each header is **set**, never appended, so the asset server's default `Cache-Control` is replaced, never joined;
-  - successful assets receive the configured path lifetime. For a `304` on a path with a cache rule, the Worker uses a HEAD request without the validator to distinguish a real asset from the branded 404. Real assets retain their `304` and cache lifetime. Error responses (4xx or 5xx) on these paths receive `Cache-Control: no-store`. Redirects keep their own cache policy.
+  - successful assets and their `304` responses receive the configured path lifetime. Error responses (4xx or 5xx) on paths with a cache rule receive `Cache-Control: no-store`. Redirects keep their own cache policy.
 - **Fails closed:** if `dist/_headers` still contains a template marker or has no `/*` CSP, the Worker throws at startup. The deploy then fails instead of serving without a CSP. Unsupported `_headers` syntax (absolute-URL or `:placeholder` patterns) also throws.
 - **`dist/_headers` is still deployed.** Cloudflare parses it as configuration and never serves it, so it is harmless. It stays authoritative for any non-Worker serving, such as a Pages project or `wrangler pages dev`. There is no separate rules file and no `.assetsignore` to maintain.
 
@@ -117,7 +119,7 @@ On `/*`, every response also gets these headers:
 - Before this change, the CSP blocked the injected beacon (F23 QA-18).
 - A grep found no site copy that claims the site has no analytics or tracking.
 
-**About `'unsafe-hashes'`:** `/rising-water/` has `style=""` attributes and one `onsubmit="return false"`. Only those exact hashed strings are allowed. The keyword is added only when the build contains such attributes.
+The explorer registers its submit listener in `src/components/explorer/explorer-client.ts`. The current build has zero inline event handlers and zero `style` attributes. Only those attributes would require `'unsafe-hashes'`, so the generated CSP omits it. The hashes for inline script and style elements still apply.
 
 ## Check locally (no login, no deploy)
 
@@ -179,10 +181,11 @@ Optional:
 
 - [ ] `npm run verify` passes.
 - [ ] `docs/QUESTIONS.md` is answered; confirmed copy has `confirmed: true`.
-- [ ] If the name or tagline changed, regenerate the social card:
-  1. `npx astro dev --port 4407`
-  2. `node scripts/og-image.mjs --base http://localhost:4407`
-  3. Commit `public/og/social-card.png`.
+- [ ] If the name, subtitle or artwork changed, refresh the social card from the repository root. The generator runs offline without a development server.
+  1. Check `display_name.text` in `src/data/profile.yaml`. The generator falls back to `full_name`. The subtitle, "Mathematics × Data Science", is in `scripts/og-image.mjs`.
+  2. To compare without replacing the tracked PNG, run `node scripts/og-image.mjs --out /tmp/social-card.png` and `cmp /tmp/social-card.png public/og/social-card.png`.
+  3. Run `node scripts/og-image.mjs` to replace `public/og/social-card.png`.
+  4. Check `image.alt` and the version in `image.url` in `src/components/site/Seo.astro`. When the artwork changes, update the description and change `?v=river` to a new version so crawlers fetch the new image. Commit the PNG with the metadata changes.
 
 ## Alternatives (not used)
 
@@ -194,7 +197,7 @@ Optional:
 
 ## Limits worth knowing (Workers static assets, Free plan)
 
-- 25 MiB per asset. The biggest file here is `grid.f32` at about 0.5 MB.
+- 25 MiB per asset. After a build, list the five largest files in bytes with `find dist -type f -exec wc -c {} \; | sort -rn | head -5`.
 - 20,000 assets per Worker version. `dist/` has about 50 files.
 - `run_worker_first: true` makes every request a Worker invocation, assets included. The Free plan's daily request allowance ([Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)) now applies to every asset request, so check usage if traffic grows.
 
