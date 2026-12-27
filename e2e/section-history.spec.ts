@@ -78,6 +78,20 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
     test.use({ userAgent, viewport: { width: 375, height: 667 } });
     const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
 
+    for (const id of ['research', 'contact']) {
+      test(`reload keeps #${id} but starts Tab at the top`, async ({ page }) => {
+        await page.goto('/#' + id);
+        await expect(page.locator('#' + id)).toBeInViewport();
+        await page.reload();
+        await waitForRestoration(page);
+        await expect(page).toHaveURL('/#' + id);
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+        await page.keyboard.press(tab);
+        await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+      });
+    }
+
     if (browserName === 'webkit') {
       test.describe('mobile WebKit', () => {
         test.use({

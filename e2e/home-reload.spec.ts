@@ -114,6 +114,24 @@ test('a slow reload keeps the masthead visible and honors a new section link dur
   expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
 });
 
+test('Tab during a slow fragment reload starts at the top and keeps its place', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/#research');
+  await expectAnchorInPlace(page, '#research');
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await duringSlowReload(page, async () => {
+    await expectTopToStayVisible(page);
+    await page.keyboard.press(tab);
+    await expect(skip).toBeFocused();
+  });
+  await expect(skip).toBeFocused();
+  await expect(page).toHaveURL('/#research');
+});
+
 test('a wheel scroll during reload survives native scroll restoration', async ({ page }) => {
   await page.goto('/#mission');
   await expectAnchorInPlace(page, '#mission');
