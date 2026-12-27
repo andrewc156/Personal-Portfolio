@@ -209,6 +209,28 @@ for (const hash of ['', '#hero-title']) {
   });
 }
 
+for (const hash of ['#hero%2Dtitle', '#%68ero-title']) {
+  test(`a legacy terrain link decodes ${hash} and keeps repeated query parameters`, async ({
+    page,
+  }) => {
+    const suffix = 'seed=42&from=abc&from=def' + hash;
+    await page.goto('/?mode=pond&' + suffix, { waitUntil: 'commit' });
+    await expect(page).toHaveURL('/rising-water/terrain/?' + suffix);
+    await expect(page.locator('#hero-seed')).toHaveValue('42');
+  });
+}
+
+test('a malformed fragment on a seeded link stays on home without script errors', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.goto('/?seed=42#hero%ZZtitle');
+  await expect(page).toHaveURL('/?seed=42#hero%ZZtitle');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Andrew Chincea');
+  expect(errors).toEqual([]);
+});
+
 test('an old animation link with a section target opens that section on home', async ({ page }) => {
   await page.goto('/?mode=pond&seed=42#research');
   await expectAnchorInPlace(page, '#research');

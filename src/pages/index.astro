@@ -18,10 +18,15 @@ const terrainPath = withBase('/rising-water/terrain/');
 
 <BaseLayout description={description}>
   <script slot="head" is:inline define:vars={{ terrainPath }}>
-    // Shared terrain links predate the dedicated page. Section fragments still belong here.
     const { search, hash } = location;
     const params = new URLSearchParams(search);
-    if ((!hash || hash === '#hero-title') && (params.has('seed') || params.has('mode'))) {
+    let target;
+    try {
+      target = decodeURIComponent(hash);
+    } catch {
+      target = hash;
+    }
+    if ((!target || target === '#hero-title') && (params.has('seed') || params.has('mode'))) {
       location.replace(terrainPath + search + hash);
     }
   </script>
