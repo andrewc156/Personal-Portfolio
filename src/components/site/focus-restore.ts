@@ -44,6 +44,51 @@ function focusAtRoot(): boolean {
   );
 }
 
+function homeReadingControl(offset = 0): HTMLElement | null {
+  const controls = document.querySelectorAll<HTMLElement>(
+    '.site-header a[href], .site-header button, main a[href], main summary, .site-footer a[href]',
+  );
+  const visible: HTMLElement[] = [];
+  const skip = window.scrollY <= 1 ? document.querySelector<HTMLElement>('.skip-link') : null;
+  if (skip) visible.push(skip);
+  const fragment = skip ? null : fragmentTarget(location.hash);
+  let partial: { control: HTMLElement; pixels: number } | undefined;
+  let below: { control: HTMLElement; top: number } | undefined;
+  for (const control of controls) {
+    if (
+      control.tabIndex < 0 ||
+      control.matches(':disabled') ||
+      control.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]') ||
+      (control.checkVisibility
+        ? !control.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+        : getComputedStyle(control).visibility !== 'visible')
+    )
+      continue;
+
+    const rect = control.getBoundingClientRect();
+    const top = Math.round(rect.top);
+    const bottom = Math.round(rect.bottom);
+    if (bottom <= 0 || bottom <= top || rect.right <= 0 || rect.left >= window.innerWidth) continue;
+    if (top >= window.innerHeight) {
+      if (!below || top < below.top) below = { control, top };
+      continue;
+    }
+
+    if (top >= 0 && bottom <= window.innerHeight) {
+      visible.push(control);
+    } else {
+      const pixels = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
+      if (!partial || pixels > partial.pixels) partial = { control, pixels };
+    }
+  }
+  const preferred = visible.findIndex(
+    (control) => !fragment || control.closest('.site-header') || fragment.contains(control),
+  );
+  if (!visible.length) return partial?.control ?? below?.control ?? null;
+  const index = offset < 0 ? visible.length + offset : Math.max(0, preferred) + offset;
+  return visible[Math.max(0, Math.min(index, visible.length - 1))];
+}
+
 function reconcileFocus(fragmentChanged: boolean): void {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return;
@@ -119,6 +164,137 @@ function whenScrollSettles(restore: () => void, tabStart?: HTMLElement): void {
   restart();
 }
 
+const HOME_SCROLL_START_FRAMES = 10;
+
+type HomeScroll = 'top' | 'up' | 'down';
+
+function homeScrollKey(event: KeyboardEvent): HomeScroll | undefined {
+  if (event.ctrlKey || event.altKey) return;
+  if (event.metaKey) return event.key === 'ArrowUp' ? 'top' : undefined;
+  if (event.key === ' ') return event.shiftKey ? 'up' : 'down';
+  if (event.shiftKey) return;
+  if (event.key === 'Home') return 'top';
+  if (event.key === 'PageUp' || event.key === 'ArrowUp') return 'up';
+  if (event.key === 'PageDown' || event.key === 'ArrowDown' || event.key === 'End') return 'down';
+}
+
+type HomeTab = { offset: number; target?: HTMLElement };
+
+function finishHomeTab({ offset, target }: HomeTab, direction: HomeScroll): void {
+  if (!target || document.activeElement !== target) return;
+  const atTop = window.scrollY === 0 && offset >= 0;
+  if (!atTop) {
+    const box = target.getBoundingClientRect();
+    const clipped =
+      direction === 'down' ? Math.round(box.top) < 0 : Math.round(box.bottom) > window.innerHeight;
+    if (!clipped) return;
+    if (inView(target)) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      return;
+    }
+  }
+  const next = homeReadingControl(offset);
+  if (next && next !== target && (next.matches('.skip-link') || inView(next))) focusQuietly(next);
+}
+
+function trackHomeReading(): void {
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const stop = () => listeners.abort();
+  const returnURL = location.href;
+  let pending: { direction: HomeScroll; tab?: HomeTab } | undefined;
+
+  const cancelScroll = () => {
+    if (pending?.tab) stop();
+    pending = undefined;
+  };
+  const observeScroll = (direction: HomeScroll) => {
+    const scroll = { direction };
+    pending = scroll;
+    const fromY = window.scrollY;
+    let lastY = fromY;
+    let stableFrames = 0;
+    const check = () => {
+      if (signal.aborted || pending !== scroll) return;
+      if (pending.tab && document.activeElement !== pending.tab.target) return stop();
+      const y = window.scrollY;
+      if (direction === 'down' ? y < lastY : y > lastY) return cancelScroll();
+      stableFrames = y === lastY ? stableFrames + 1 : 0;
+      lastY = y;
+      const settled = stableFrames >= (y === fromY ? HOME_SCROLL_START_FRAMES : STABLE_FRAMES);
+      if (settled || (y === 0 && direction !== 'down')) {
+        const { tab } = pending;
+        cancelScroll();
+        if (tab && y !== fromY) finishHomeTab(tab, direction);
+        return;
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  };
+  const onFocus = (event: FocusEvent) => {
+    const tab = pending?.tab;
+    if (!tab) {
+      if (!focusAtRoot()) stop();
+      return;
+    }
+    if (tab.target || !(event.target instanceof HTMLElement)) return stop();
+    tab.target = event.target;
+  };
+
+  window.addEventListener(
+    'popstate',
+    () => {
+      if (pending?.tab || location.href !== returnURL) stop();
+    },
+    { signal },
+  );
+  window.addEventListener('wheel', cancelScroll, { signal, passive: true, capture: true });
+  for (const type of ['pointerdown', 'touchstart', 'click', 'pagehide', 'hashchange']) {
+    window.addEventListener(type, stop, { signal, capture: true, passive: true });
+  }
+  window.addEventListener('focusin', onFocus, { signal });
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.defaultPrevented) return cancelScroll();
+      if (event.key === 'Alt' || event.key === 'Shift') return;
+      const tab = pending?.tab;
+      if (event.key !== 'Tab') {
+        const direction = homeScrollKey(event);
+        if (tab || !direction) return cancelScroll();
+        observeScroll(direction);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey) return stop();
+      if (tab) {
+        if (
+          !tab.target ||
+          document.activeElement !== tab.target ||
+          tab.target.matches('.skip-link')
+        )
+          return stop();
+        tab.offset += event.shiftKey ? -1 : 1;
+        tab.target = undefined;
+        return;
+      }
+      const y = window.scrollY;
+      if (!focusAtRoot() || (y <= 1 && !location.hash)) return stop();
+      window.removeEventListener('focusin', onFocus);
+      if (!event.shiftKey || location.hash) {
+        const control = pending?.direction !== 'top' && y > 1 ? homeReadingControl() : null;
+        const start =
+          control?.localName === 'summary' ? control.closest('section') : control?.parentElement;
+        focusQuietly(start ?? document.body);
+      }
+      if (!pending || y <= 1) return stop();
+      pending.tab = { offset: event.shiftKey ? -1 : 0 };
+      window.addEventListener('focusin', onFocus, { signal });
+    },
+    { signal },
+  );
+}
+
 export function initFocusRestore(): void {
   let previousHash = location.hash;
   let linkHref: string | undefined;
@@ -158,6 +334,14 @@ export function initFocusRestore(): void {
     whenScrollSettles(() => reconcileFocus(target !== null), tabStart);
   });
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) whenScrollSettles(() => reconcileFocus(false));
+    if (event.persisted) {
+      whenScrollSettles(() => reconcileFocus(false));
+      return;
+    }
+    if (settleRun !== 0 || !focusAtRoot() || !document.querySelector('main > .home-section'))
+      return;
+    const [navigation] = performance.getEntriesByType('navigation');
+    if (navigation && 'type' in navigation && navigation.type === 'back_forward')
+      trackHomeReading();
   });
 }
