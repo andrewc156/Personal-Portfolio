@@ -217,7 +217,7 @@ test.describe('enlarged text on phones', () => {
     [320, 300],
     [375, 300],
   ] as const) {
-    test(`header controls fit at ${width}px and ${percent}% text`, async ({ page }) => {
+    test(`header and sheet controls fit at ${width}px and ${percent}% text`, async ({ page }) => {
       await page.setViewportSize({ width, height: 568 });
       await page.goto('/rising-water/terrain/');
       const nav = page.getByRole('navigation', { name: 'Main' });
@@ -234,6 +234,8 @@ test.describe('enlarged text on phones', () => {
       await checkNavigation();
       const theme = page.getByRole('button', { name: 'Dark theme' });
       const gear = page.getByRole('button', { name: 'Art settings', exact: true });
+      const panel = page.locator('#settings-panel');
+      const close = panel.getByRole('button', { name: 'Close art settings' });
       const mark = page.getByRole('banner').getByRole('link', { name: 'Andrew Chincea' });
 
       const markBox = (await mark.boundingBox())!;
@@ -246,6 +248,27 @@ test.describe('enlarged text on phones', () => {
       }
       await theme.tap();
       await expect(theme).toHaveAttribute('aria-pressed', 'true');
+      await gear.tap();
+      await waitForOpen(panel);
+      const title = panel.getByRole('heading', { name: 'Art settings' });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      const titleBox = (await title.boundingBox())!;
+      const closeBox = (await close.boundingBox())!;
+      expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(closeBox.x);
+      expect(closeBox.width).toBeGreaterThanOrEqual(40);
+      expect(closeBox.height).toBeGreaterThanOrEqual(40);
+      expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(width);
+      await close.tap();
+      await expect(panel).toBeHidden();
+      await expect(gear).toBeFocused();
+      await page.keyboard.press('Enter');
+      await waitForOpen(panel);
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(panel).toBeHidden();
+      await expect(gear).toBeFocused();
 
       await risingWater.tap();
       await expect(page).toHaveURL('/rising-water/');

@@ -95,6 +95,7 @@ const { title = 'Art settings' } = Astro.props;
 
   .settings__title {
     margin: 0;
+    overflow-wrap: anywhere;
     font-size: var(--fs-small);
     font-family: var(--font-mono);
     font-weight: var(--fw-regular);
@@ -159,6 +160,11 @@ const { title = 'Art settings' } = Astro.props;
 
   /* At enlarged text sizes use the full row for each field. */
   @container (width < 18rem) {
+    .settings__head {
+      gap: 3cqi;
+      padding-inline: 3cqi;
+    }
+
     .settings__body {
       padding-inline: var(--space-2);
     }
