@@ -31,6 +31,22 @@ base.beforeEach(async ({ page }) => {
   });
 });
 
+async function clickResearchAndGoBack(page: Page) {
+  await page.goto('/');
+  await expect(page).toHaveURL('/');
+  const research = page.getByRole('navigation').getByRole('link', { name: 'Research' });
+  await expect(research).toHaveAttribute('href', '#research');
+  await expect(research).toHaveJSProperty('href', new URL('#research', page.url()).href);
+  await research.click();
+  await expect(page).toHaveURL('/#research');
+  await expect(page.locator('#research')).toBeInViewport();
+  await waitForRestoration(page);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await waitForRestoration(page);
+}
+
 async function nonInteractivePoint(region: Locator, position: 'center' | 'bottom' | 'boundary') {
   const { x, y, safe } = await region.evaluate((el, position) => {
     const rect = el.getBoundingClientRect();
@@ -49,12 +65,26 @@ async function nonInteractivePoint(region: Locator, position: 'center' | 'bottom
   return { x, y };
 }
 
+async function clickNonInteractive(page: Page, region: Locator, position: 'center' | 'bottom') {
+  const { x, y } = await nonInteractivePoint(region, position);
+  await page.mouse.click(x, y);
+}
+
 async function tabTo(page: Page, key: string, target: Locator, limit: number) {
   for (let i = 0; i < limit; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) break;
     await page.keyboard.press(key);
   }
   await expect(target).toBeFocused();
+}
+
+async function enterLocalLink(page: Page, link: Locator, href: string) {
+  const destination = new URL(href, page.url()).href;
+  await expect(link).toHaveAttribute('href', href);
+  await expect(link).toHaveJSProperty('href', destination);
+  await expect(link).toBeFocused();
+  await link.and(page.locator(':focus')).press('Enter');
+  await expect(page).toHaveURL(destination);
 }
 
 for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
@@ -78,6 +108,50 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
     test.use({ userAgent, viewport: { width: 375, height: 667 } });
     const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
 
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      for (const direction of ['Back', 'Forward']) {
+        for (const timing of ['settled']) {
+          test(`${direction} keeps ${timing} Tab in view under ${reducedMotion}`, async ({
+            page,
+          }) => {
+            await page.emulateMedia({ reducedMotion });
+            await page.goto('/');
+            await expect(page).toHaveURL('/');
+            for (let i = 0; i < 3; i++) await page.keyboard.press(tab);
+            const research = page.getByRole('navigation').getByRole('link', { name: 'Research' });
+            await enterLocalLink(page, research, '#research');
+            const overview = page.locator('#research').getByRole('link', { name: 'Overview' });
+            await expect(overview).toBeInViewport();
+            await waitForRestoration(page);
+            await expect(page.locator('body')).toBeFocused();
+            await page.goBack();
+            if (direction === 'Forward' || timing === 'settled') {
+              await expect(page).toHaveURL('/');
+              await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+              await waitForRestoration(page);
+            }
+            if (direction === 'Forward') {
+              await page.goForward();
+              if (timing === 'settled') {
+                await expect(overview).toBeInViewport();
+                await waitForRestoration(page);
+              }
+            }
+            await page.keyboard.press(tab);
+            await expect(page).toHaveURL(direction === 'Forward' ? '/#research' : '/');
+            await waitForRestoration(page);
+            if (direction === 'Forward') {
+              await expect(overview).toBeFocused();
+              await expect(overview).toBeInViewport();
+            } else {
+              await expect(page.locator('.skip-link:focus, .site-header a:focus')).toBeInViewport();
+              expect(await page.evaluate(() => scrollY)).toBe(0);
+            }
+          });
+        }
+      }
+    }
+
     for (const id of ['research', 'contact']) {
       test(`reload keeps #${id} but starts Tab at the top`, async ({ page }) => {
         await page.goto('/#' + id);
@@ -89,6 +163,50 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await page.keyboard.press(tab);
         await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
         expect(await page.evaluate(() => scrollY)).toBe(0);
+      });
+    }
+
+    for (const visit of ['a plain visit', 'a fragment reload', 'Back']) {
+      test(`clicking the copyright then pressing Tab reaches About after ${visit}`, async ({
+        page,
+      }) => {
+        if (visit === 'Back') {
+          await clickResearchAndGoBack(page);
+        } else if (visit === 'a fragment reload') {
+          await page.goto('/#research');
+          await page.reload();
+          await waitForRestoration(page);
+        } else {
+          await page.goto('/');
+        }
+        const footer = page.getByRole('contentinfo');
+        const about = footer.getByRole('link', { name: 'About' });
+        await page.mouse.wheel(0, await page.evaluate(() => document.documentElement.scrollHeight));
+        await expect(about).toBeInViewport();
+        await waitForRestoration(page);
+        await clickNonInteractive(page, footer.getByText(/^©/), 'center');
+        await page.keyboard.press(tab);
+        await expect(about).toBeFocused();
+        await expect(about).toBeInViewport();
+      });
+    }
+
+    if (browserName === 'firefox') {
+      test('after Forward, clicking below the Research links then pressing Tab reaches Open science', async ({
+        page,
+      }) => {
+        await clickResearchAndGoBack(page);
+        await page.goForward();
+        await expect(page).toHaveURL('/#research');
+        const research = page.locator('#research');
+        await expect(research).toBeInViewport();
+        await waitForRestoration(page);
+        const summary = page.locator('#open-science summary');
+        await expect(summary).toBeInViewport();
+        await clickNonInteractive(page, research, 'bottom');
+        await page.keyboard.press(tab);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
       });
     }
 
@@ -185,3 +303,16 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
     }
   });
 }
+
+base('Work history keeps focus on the visible filter', async ({ page }) => {
+  await page.goto('/garden/');
+  await expect(page).toHaveURL('/garden/');
+  const projects = page.locator('a[data-filter="type"][data-value="project"]');
+  await projects.focus();
+  await enterLocalLink(page, projects, '/garden/?type=project');
+  await expect(projects).toHaveAttribute('aria-current', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL('/garden/');
+  await waitForRestoration(page);
+  await expect(projects).toBeFocused();
+});
