@@ -35,7 +35,10 @@ const hasSettings = Astro.slots.has('settings');
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      document.documentElement.classList.add('js');
+      document.documentElement.classList.add('js', 'shell-loading');
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.classList.remove('shell-loading');
+      });
       if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
         const restoration = history.scrollRestoration;
         const initialHash = location.hash;
@@ -43,8 +46,20 @@ const hasSettings = Astro.slots.has('settings');
         const options = { capture: true, passive: true, signal: listeners.signal };
         let resetToTop = true;
         let fragmentURL;
+        let fragmentTarget;
         history.scrollRestoration = 'manual';
 
+        const resetPosition = () => {
+          if (listeners.signal.aborted || !resetToTop) return;
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          const { activeElement, body } = document;
+          if (!fragmentTarget || (activeElement !== body && activeElement !== fragmentTarget))
+            return;
+          const temporaryTabIndex = !body.hasAttribute('tabindex');
+          if (temporaryTabIndex) body.tabIndex = -1;
+          body.focus({ preventScroll: true });
+          if (temporaryTabIndex) body.removeAttribute('tabindex');
+        };
         const restoreFragment = () => {
           if (fragmentURL && location.href === fragmentURL.split('#')[0]) {
             history.replaceState(history.state, '', fragmentURL);
@@ -62,15 +77,15 @@ const hasSettings = Astro.slots.has('settings');
               return;
             }
             // Application fragments such as the explorer's mask are never scroll targets.
-            if (!document.getElementById(id)) return;
+            fragmentTarget = document.getElementById(id);
+            if (!fragmentTarget) return;
             // WebKit matches the initial fragment after parsing. Omit it for that
             // step, then return it to the same entry without starting a new scroll.
             fragmentURL = location.href;
             history.replaceState(history.state, '', fragmentURL.split('#')[0]);
             requestAnimationFrame(() => {
               restoreFragment();
-              if (!listeners.signal.aborted && resetToTop)
-                window.scrollTo({ top: 0, behavior: 'instant' });
+              resetPosition();
             });
           },
           { once: true, signal: listeners.signal },
@@ -97,7 +112,7 @@ const hasSettings = Astro.slots.has('settings');
             restoreFragment();
             requestAnimationFrame(() => {
               if (listeners.signal.aborted) return;
-              if (resetToTop) window.scrollTo({ top: 0, behavior: 'instant' });
+              resetPosition();
               finish();
             });
           },

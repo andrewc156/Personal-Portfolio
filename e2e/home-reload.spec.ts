@@ -114,6 +114,24 @@ test('a slow reload keeps the masthead visible and honors a new section link dur
   expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
 });
 
+test('Tab during a slow fragment reload starts at the top and keeps its place', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/#research');
+  await expectAnchorInPlace(page, '#research');
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await duringSlowReload(page, async () => {
+    await expectTopToStayVisible(page);
+    await page.keyboard.press(tab);
+    await expect(skip).toBeFocused();
+  });
+  await expect(skip).toBeFocused();
+  await expect(page).toHaveURL('/#research');
+});
+
 test('a wheel scroll during reload survives native scroll restoration', async ({ page }) => {
   await page.goto('/#mission');
   await expectAnchorInPlace(page, '#mission');
@@ -208,6 +226,28 @@ for (const hash of ['', '#hero-title']) {
     await expect(page.locator('#hero-seed')).toHaveValue('42');
   });
 }
+
+for (const hash of ['#hero%2Dtitle', '#%68ero-title']) {
+  test(`a legacy terrain link decodes ${hash} and keeps repeated query parameters`, async ({
+    page,
+  }) => {
+    const suffix = 'seed=42&from=abc&from=def' + hash;
+    await page.goto('/?mode=pond&' + suffix, { waitUntil: 'commit' });
+    await expect(page).toHaveURL('/rising-water/terrain/?' + suffix);
+    await expect(page.locator('#hero-seed')).toHaveValue('42');
+  });
+}
+
+test('a malformed fragment on a seeded link stays on home without script errors', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.goto('/?seed=42#hero%ZZtitle');
+  await expect(page).toHaveURL('/?seed=42#hero%ZZtitle');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Andrew Chincea');
+  expect(errors).toEqual([]);
+});
 
 test('an old animation link with a section target opens that section on home', async ({ page }) => {
   await page.goto('/?mode=pond&seed=42#research');

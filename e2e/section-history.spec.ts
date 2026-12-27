@@ -1,0 +1,419 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { devices, expect, test as base, type Locator, type Page } from '@playwright/test';
+
+async function waitForRestoration(page: Page) {
+  await page.evaluate(async () => {
+    let previous = scrollY;
+    let stable = 0;
+    while (stable < 6) {
+      await new Promise(requestAnimationFrame);
+      stable = previous === scrollY ? stable + 1 : 0;
+      previous = scrollY;
+    }
+  });
+}
+
+base.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.addEventListener(
+      'click',
+      (event) => {
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest<HTMLAnchorElement | HTMLAreaElement>(
+          'a[href], area[href]',
+        );
+        if (link && link.origin !== location.origin) event.preventDefault();
+      },
+      true,
+    );
+  });
+});
+
+async function clickResearchAndGoBack(page: Page) {
+  await page.goto('/');
+  await expect(page).toHaveURL('/');
+  const research = page.getByRole('navigation').getByRole('link', { name: 'Research' });
+  await expect(research).toHaveAttribute('href', '#research');
+  await expect(research).toHaveJSProperty('href', new URL('#research', page.url()).href);
+  await research.click();
+  await expect(page).toHaveURL('/#research');
+  await expect(page.locator('#research')).toBeInViewport();
+  await waitForRestoration(page);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await waitForRestoration(page);
+}
+
+async function nonInteractivePoint(region: Locator, position: 'center' | 'bottom' | 'boundary') {
+  const { x, y, safe } = await region.evaluate((el, position) => {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = position === 'center' ? rect.top + rect.height / 2 : rect.bottom - 4;
+    const point = position === 'boundary' ? { x, y } : { x: Math.floor(x), y: Math.floor(y) };
+    const hit = document.elementFromPoint(point.x, point.y);
+    const safe =
+      el.contains(hit) &&
+      !hit?.closest(
+        'a, area, button, input, select, textarea, summary, label, [role="button"], [contenteditable]',
+      );
+    return { ...point, safe };
+  }, position);
+  expect(safe).toBe(true);
+  return { x, y };
+}
+
+async function clickNonInteractive(page: Page, region: Locator, position: 'center' | 'bottom') {
+  const { x, y } = await nonInteractivePoint(region, position);
+  await page.mouse.click(x, y);
+}
+
+async function tabTo(page: Page, key: string, target: Locator, limit: number) {
+  for (let i = 0; i < limit; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press(key);
+  }
+  await expect(target).toBeFocused();
+}
+
+async function enterLocalLink(page: Page, link: Locator, href: string) {
+  const destination = new URL(href, page.url()).href;
+  await expect(link).toHaveAttribute('href', href);
+  await expect(link).toHaveJSProperty('href', destination);
+  await expect(link).toBeFocused();
+  await link.and(page.locator(':focus')).press('Enter');
+  await expect(page).toHaveURL(destination);
+}
+
+for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
+  const { defaultBrowserType: browserName, userAgent } = devices[device];
+  const test = base.extend({
+    browserName,
+    launchOptions: async ({ launchOptions }, use) => {
+      if (browserName !== 'firefox' || process.platform !== 'darwin') return use(launchOptions);
+      const home = await mkdtemp(join(tmpdir(), 'section-history-'));
+      try {
+        await mkdir(join(home, 'Library', 'Application Support'), { recursive: true });
+        await mkdir(join(home, 'Downloads'));
+        await mkdir(join(home, 'Documents'));
+        await use({ ...launchOptions, env: { ...launchOptions.env, CFFIXED_USER_HOME: home } });
+      } finally {
+        await rm(home, { recursive: true, force: true });
+      }
+    },
+  });
+  test.describe(browserName, () => {
+    test.use({ userAgent, viewport: { width: 375, height: 667 } });
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      for (const direction of ['Back', 'Forward']) {
+        for (const timing of ['immediate', 'settled']) {
+          test(`${direction} keeps ${timing} Tab in view under ${reducedMotion}`, async ({
+            page,
+          }) => {
+            await page.emulateMedia({ reducedMotion });
+            await page.goto('/');
+            await expect(page).toHaveURL('/');
+            for (let i = 0; i < 3; i++) await page.keyboard.press(tab);
+            const research = page.getByRole('navigation').getByRole('link', { name: 'Research' });
+            await enterLocalLink(page, research, '#research');
+            const overview = page.locator('#research').getByRole('link', { name: 'Overview' });
+            await expect(overview).toBeInViewport();
+            await waitForRestoration(page);
+            await expect(page.locator('body')).toBeFocused();
+            await page.goBack();
+            if (direction === 'Forward' || timing === 'settled') {
+              await expect(page).toHaveURL('/');
+              await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+              await waitForRestoration(page);
+            }
+            if (direction === 'Forward') {
+              await page.goForward();
+              if (timing === 'settled') {
+                await expect(overview).toBeInViewport();
+                await waitForRestoration(page);
+              }
+            }
+            await page.keyboard.press(tab);
+            await expect(page).toHaveURL(direction === 'Forward' ? '/#research' : '/');
+            await waitForRestoration(page);
+            if (direction === 'Forward') {
+              await expect(overview).toBeFocused();
+              await expect(overview).toBeInViewport();
+            } else {
+              await expect(page.locator('.skip-link:focus, .site-header a:focus')).toBeInViewport();
+              expect(await page.evaluate(() => scrollY)).toBe(0);
+            }
+          });
+        }
+      }
+    }
+
+    for (const direction of ['Back', 'Forward']) {
+      const back = direction === 'Back';
+      async function traverseFromLink(page: Page) {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.goto('/');
+        await expect(page).toHaveURL('/');
+        const nav = page.getByRole('navigation');
+        const research = nav.getByRole('link', { name: 'Research', exact: true });
+        const overview = page.locator('#research').getByRole('link', { name: 'Overview' });
+        const wordmark = page.locator('.site-header .wordmark');
+        await tabTo(page, tab, research, 3);
+        await enterLocalLink(page, research, '#research');
+        await expect(overview).toBeInViewport();
+        await waitForRestoration(page);
+
+        if (back) {
+          await page.keyboard.press(tab);
+          await expect(overview).toBeFocused();
+          await page.goBack();
+        } else {
+          await page.goBack();
+          await expect(page).toHaveURL('/');
+          await expect(wordmark).toBeInViewport();
+          await waitForRestoration(page);
+          await tabTo(page, tab, wordmark, 2);
+          await page.goForward();
+        }
+        return { nav, research, overview, wordmark };
+      }
+
+      test(`${direction} keeps immediate Tab in view starting on a link`, async ({ page }) => {
+        const { nav, research, overview, wordmark } = await traverseFromLink(page);
+        await page.keyboard.press(tab);
+        await expect(page).toHaveURL(back ? '/' : '/#research');
+        await waitForRestoration(page);
+
+        const skip = page.getByRole('link', { name: 'Skip to content' });
+        const topics = page.locator('#research li a');
+        let next: Locator;
+        if (await page.locator('.skip-link:focus, .site-header a:focus').count()) {
+          const current = back ? skip : research;
+          await expect(current).toBeFocused();
+          await expect(current).toBeInViewport();
+          next = back ? wordmark : nav.getByRole('link', { name: 'Work' });
+        } else {
+          const current = back ? topics.first() : overview;
+          await expect(current).toBeFocused();
+          await expect(current).toBeInViewport();
+          next = topics.nth(back ? 1 : 0);
+        }
+        await page.keyboard.press(tab);
+        await waitForRestoration(page);
+        await expect(next).toBeFocused();
+        await expect(next).toBeInViewport();
+      });
+
+      for (const input of ['Shift+Tab', 'wheel']) {
+        test(`${direction} keeps focus in view after immediate ${input} starting on a link`, async ({
+          page,
+        }) => {
+          const { overview, wordmark } = await traverseFromLink(page);
+          if (input === 'wheel') await page.mouse.wheel(0, 500);
+          else await page.keyboard.press(`Shift+${tab}`);
+          await expect(page).toHaveURL(back ? '/' : '/#research');
+          await waitForRestoration(page);
+
+          const { atTop, onBody } = await page.evaluate(() => ({
+            atTop: scrollY <= 1,
+            onBody: document.activeElement === document.body,
+          }));
+          const skip = page.getByRole('link', { name: 'Skip to content' });
+          let next: Locator;
+          if (input === 'Shift+Tab') {
+            if (back && atTop) {
+              expect(onBody).toBe(true);
+              next = skip;
+            } else {
+              const previous = atTop ? skip : page.locator('#work li a').last();
+              await expect(previous).toBeFocused();
+              await expect(previous).toBeInViewport();
+              next = atTop ? wordmark : overview;
+            }
+          } else {
+            if (!onBody) await expect(page.locator(':focus')).toBeInViewport();
+            if (atTop) next = skip;
+            else if (!back) next = overview;
+            else if (await overview.evaluate((el) => el === document.activeElement)) {
+              next = page.locator('#research li a').first();
+            } else {
+              next = page.locator('#mission a').first();
+            }
+          }
+
+          await page.keyboard.press(tab);
+          await waitForRestoration(page);
+          await expect(next).toBeFocused();
+          await expect(next).toBeInViewport();
+        });
+      }
+    }
+
+    for (const id of ['research', 'contact']) {
+      test(`reload keeps #${id} but starts Tab at the top`, async ({ page }) => {
+        await page.goto('/#' + id);
+        await expect(page.locator('#' + id)).toBeInViewport();
+        await page.reload();
+        await waitForRestoration(page);
+        await expect(page).toHaveURL('/#' + id);
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+        await page.keyboard.press(tab);
+        await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+      });
+    }
+
+    for (const visit of ['a plain visit', 'a fragment reload', 'Back']) {
+      test(`clicking the copyright then pressing Tab reaches About after ${visit}`, async ({
+        page,
+      }) => {
+        if (visit === 'Back') {
+          await clickResearchAndGoBack(page);
+        } else if (visit === 'a fragment reload') {
+          await page.goto('/#research');
+          await page.reload();
+          await waitForRestoration(page);
+        } else {
+          await page.goto('/');
+        }
+        const footer = page.getByRole('contentinfo');
+        const about = footer.getByRole('link', { name: 'About' });
+        await page.mouse.wheel(0, await page.evaluate(() => document.documentElement.scrollHeight));
+        await expect(about).toBeInViewport();
+        await waitForRestoration(page);
+        await clickNonInteractive(page, footer.getByText(/^©/), 'center');
+        await page.keyboard.press(tab);
+        await expect(about).toBeFocused();
+        await expect(about).toBeInViewport();
+      });
+    }
+
+    if (browserName === 'firefox') {
+      test('after Forward, clicking below the Research links then pressing Tab reaches Open science', async ({
+        page,
+      }) => {
+        await clickResearchAndGoBack(page);
+        await page.goForward();
+        await expect(page).toHaveURL('/#research');
+        const research = page.locator('#research');
+        await expect(research).toBeInViewport();
+        await waitForRestoration(page);
+        const summary = page.locator('#open-science summary');
+        await expect(summary).toBeInViewport();
+        await clickNonInteractive(page, research, 'bottom');
+        await page.keyboard.press(tab);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+      });
+    }
+
+    if (browserName === 'webkit') {
+      test.describe('mobile WebKit', () => {
+        test.use({
+          isMobile: true,
+          hasTouch: true,
+          viewport: { width: 320, height: 568 },
+          userAgent: devices['iPhone SE'].userAgent,
+        });
+        for (const open of [false, true]) {
+          test(`Tab reaches Open science after tapping above the ${open ? 'open' : 'closed'} disclosure`, async ({
+            page,
+          }, info) => {
+            await page.route('/', async (route) => {
+              const response = await route.fetch();
+              const body = (await response.text()).replace(
+                /(<(?:a|area)\b[^>]*?\shref=)(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+                '$1"#inert"',
+              );
+              await route.fulfill({ response, body });
+            });
+            await page.goto('/');
+            expect(
+              await page.evaluate(() =>
+                [...document.links].every((link) => link.href === location.href + '#inert'),
+              ),
+            ).toBe(true);
+            const details = page.locator('section#open-science > details');
+            const summary = details.locator('summary');
+            await expect(summary).toHaveText('Open science');
+            await details.evaluate((el, open) => {
+              (el as HTMLDetailsElement).open = open;
+            }, open);
+            await page.evaluate(async () => {
+              await document.fonts.ready;
+              document.addEventListener(
+                'click',
+                (event) => {
+                  if (!(event.target instanceof Element)) return;
+                  document.documentElement.dataset.tap = event.target.localName;
+                  if (event.target.closest('a, area')) event.preventDefault();
+                },
+                true,
+              );
+            });
+            const research = page.locator('#research');
+            await research
+              .locator('li a')
+              .last()
+              .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await waitForRestoration(page);
+            const { x, y } = await nonInteractivePoint(research, 'boundary');
+            await page.touchscreen.tap(x, y);
+            await waitForRestoration(page);
+            const tap = await details.evaluate((el) => ({
+              target: document.documentElement.dataset.tap,
+              open: (el as HTMLDetailsElement).open,
+            }));
+            await info.attach('Boundary tap', {
+              body: JSON.stringify({ x, y, ...tap }),
+              contentType: 'application/json',
+            });
+            await tabTo(page, tab, summary, (await research.locator('a').count()) + 1);
+            await expect(summary).toBeInViewport();
+            if (tap.open) {
+              await page.keyboard.press(tab);
+              await expect(details.locator('a').first()).toBeFocused();
+            }
+          });
+        }
+      });
+    }
+
+    for (const javaScriptEnabled of [true, false]) {
+      test.describe(`JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, () => {
+        test.use({ javaScriptEnabled });
+        test('a direct link to Open science reaches the disclosure on the first Tab', async ({
+          page,
+        }) => {
+          await page.goto('/#open-science');
+          await expect(page).toHaveURL('/#open-science');
+          await expect(page.locator('#open-science')).toHaveAccessibleName('Open science');
+          const summary = page.locator('section#open-science > details > summary');
+          await expect(summary).toHaveText('Open science');
+          await expect(summary).toBeInViewport();
+          await page.keyboard.press(tab);
+          await expect(summary).toBeFocused();
+          await summary.and(page.locator(':focus')).press('Enter');
+          await expect(page.locator('#open-science ul')).toBeVisible();
+        });
+      });
+    }
+  });
+}
+
+base('Work history keeps focus on the visible filter', async ({ page }) => {
+  await page.goto('/garden/');
+  await expect(page).toHaveURL('/garden/');
+  const projects = page.locator('a[data-filter="type"][data-value="project"]');
+  await projects.focus();
+  await enterLocalLink(page, projects, '/garden/?type=project');
+  await expect(projects).toHaveAttribute('aria-current', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL('/garden/');
+  await waitForRestoration(page);
+  await expect(projects).toBeFocused();
+});

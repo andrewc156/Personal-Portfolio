@@ -1,14 +1,7 @@
----
-/* Theme toggle button. aria-pressed = dark theme active (set by theme.ts).
-   Rendered disabled: theme.ts enables it, so without JavaScript it is no dead tab stop
-   (the page then follows the OS theme). */
----
-
 <button
   type="button"
   class="icon-btn theme-toggle"
   data-theme-toggle
-  aria-pressed="false"
   aria-label="Dark theme"
   title="Toggle dark theme"
   disabled
@@ -41,13 +34,20 @@
 </button>
 
 <style>
+  :global(:root[data-theme='dark']) .theme-toggle {
+    --moon: none;
+    --sun: block;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme])) .theme-toggle {
+      --moon: none;
+      --sun: block;
+    }
+  }
   .theme-toggle__sun {
-    display: none;
+    display: var(--sun, none);
   }
-  .theme-toggle[aria-pressed='true'] .theme-toggle__sun {
-    display: block;
-  }
-  .theme-toggle[aria-pressed='true'] .theme-toggle__moon {
-    display: none;
+  .theme-toggle__moon {
+    display: var(--moon, block);
   }
 </style>

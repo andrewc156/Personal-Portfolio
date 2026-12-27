@@ -12,7 +12,10 @@ const repos = await getRepos();
 if (src) repos.unshift({ label: 'Site source', url: src });
 ---
 
-<section id={id} class="container home-section" aria-label="Open science">
+<section id={id} class="container home-section" aria-labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`} class="visually-hidden">
+    Open science
+  </h2>
   <details>
     <summary>
       Open science
