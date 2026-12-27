@@ -101,6 +101,17 @@ async function clickLocalLink(
   return point.scrollY;
 }
 
+async function enlargeText(page: Page, percent: number) {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route('**/*.css', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()) + `\nhtml{font-size:${percent}%}`,
+    });
+  });
+}
+
 async function clickResearchAndGoBack(page: Page) {
   await page.goto('/');
   await expect(page).toHaveURL('/');
@@ -475,6 +486,35 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       await checkReturn(page, '/#research', overview, { expected: overview });
     });
 
+    test('Back from CV at 200% text resumes in the introduction links', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await enlargeText(page, 200);
+      await openHomeForReturn(page);
+      await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+      const intro = page.locator('#mission');
+      const cv = intro.getByRole('link', { name: 'CV', exact: true });
+      await tabTo(page, tab, cv, await page.locator('a, button').count());
+      await waitForRestoration(page);
+      await expect(cv).toBeInViewport();
+      await enterLocalLink(page, cv, '/cv/');
+      const contacts = intro.getByRole('list', { name: 'Contact links' });
+      await checkReturn(page, '/', cv, { expected: contacts.getByRole('link').first() });
+      await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+    });
+
+    test('Back after clicking CV at the top edge keeps Tab in view at 200% text', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await enlargeText(page, 200);
+      await openHomeForReturn(page);
+      await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+      const cv = page.locator('#mission').getByRole('link', { name: 'CV', exact: true });
+      const clickedAt = await clickLocalLink(page, cv, '/cv/', 'start');
+      await checkReturn(page, '/', cv, { clickedAt });
+      await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+    });
+
     for (const id of ['research', 'contact']) {
       test(`reload keeps #${id} but starts Tab at the top`, async ({ page }) => {
         await page.goto('/#' + id);
@@ -515,6 +555,46 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
     }
 
     if (browserName === 'firefox') {
+      for (const { home, percent, edge, name, href } of [
+        {
+          home: '/',
+          percent: 150,
+          edge: '.site-header a, .site-header button',
+          name: 'RiverNets',
+          href: '/research/water-quality/',
+        },
+        {
+          home: '/#research',
+          percent: 200,
+          edge: '#research a[href="/research/"]',
+          name: 'Spectral analysis on fractals',
+          href: '/research/spectral-fractals/',
+        },
+      ]) {
+        test(`Back to ${home} skips a clipped link at ${percent}% text`, async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await enlargeText(page, percent);
+          await openHomeForReturn(page, home);
+          const controls = page.locator(edge);
+          const bottom = () =>
+            controls.evaluateAll((els) =>
+              Math.max(...els.map((el) => el.getBoundingClientRect().bottom)),
+            );
+          await page.evaluate(
+            (y) => scrollBy({ top: y, behavior: 'instant' }),
+            (await bottom()) - 8,
+          );
+          await waitForRestoration(page);
+          expect(Math.round(await bottom())).toBe(8);
+          const link = page.getByRole('link', { name, exact: true });
+          await expect(link).toBeInViewport({ ratio: 1 });
+          const clickedAt = await clickLocalLink(page, link, href);
+          await checkReturn(page, home, link, { clickedAt });
+          expect(Math.round(await bottom())).toBe(8);
+          await expect(page.locator('html')).toHaveCSS('font-size', `${(16 * percent) / 100}px`);
+        });
+      }
+
       test('after Forward, clicking below the Research links then pressing Tab reaches Open science', async ({
         page,
       }) => {
