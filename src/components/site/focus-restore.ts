@@ -66,57 +66,71 @@ const STABLE_FRAMES = 3;
 
 let settleRun = 0;
 
-function whenScrollSettles(restore: () => void): void {
+function whenScrollSettles(restore: () => void, tabStart?: HTMLElement): void {
   const run = ++settleRun;
-  const isCurrent = (): boolean => run === settleRun;
+  const initialFocus = document.activeElement;
+  const initialY = window.scrollY;
   let polling = false;
+  let expired = false;
+  let lastY = initialY;
+  let stableFrames = 0;
 
-  const onScrollEnd = (): void => {
-    if (isCurrent()) restore();
-  };
-  const pollUntilStable = (): void => {
-    if (polling || !isCurrent()) return;
-    polling = true;
-    let lastY = window.scrollY;
-    let stableFrames = 0;
-    const checkPosition = (): void => {
-      if (!isCurrent()) return;
-      const y = window.scrollY;
-      stableFrames = y === lastY ? stableFrames + 1 : 0;
+  const checkPosition = (): void => {
+    if (run !== settleRun) return;
+    const y = window.scrollY;
+    if (y !== lastY) {
+      if (expired) return;
       lastY = y;
-      if (stableFrames >= STABLE_FRAMES) {
-        polling = false;
-        restore();
-        return;
-      }
-      requestAnimationFrame(checkPosition);
-    };
+      stableFrames = 0;
+    } else {
+      stableFrames++;
+    }
+    if (stableFrames >= STABLE_FRAMES) {
+      polling = false;
+      if (y !== initialY) tabStart = undefined;
+      restore();
+      return;
+    }
     requestAnimationFrame(checkPosition);
   };
-  const finishAtCap = (): void => {
-    window.removeEventListener('scroll', pollUntilStable);
-    window.removeEventListener('scrollend', onScrollEnd);
-    onScrollEnd();
+  const restart = (event?: Event): void => {
+    if (run !== settleRun) return;
+    if (tabStart && event instanceof KeyboardEvent && event.key === 'Tab') {
+      if (document.activeElement === initialFocus) focusQuietly(tabStart);
+      tabStart = undefined;
+    }
+    lastY = window.scrollY;
+    stableFrames = 0;
+    if (polling) return;
+    polling = true;
+    requestAnimationFrame(checkPosition);
   };
 
-  window.addEventListener('scroll', pollUntilStable, { passive: true });
-  window.addEventListener('scrollend', onScrollEnd);
-  window.setTimeout(finishAtCap, SETTLE_CAP_MS);
-  pollUntilStable();
+  const input = { capture: true, passive: true };
+  window.addEventListener('keydown', restart, input);
+  window.addEventListener('wheel', restart, input);
+  window.addEventListener('scroll', restart, { passive: true });
+  window.setTimeout(() => {
+    expired = true;
+    window.removeEventListener('keydown', restart, input);
+    window.removeEventListener('wheel', restart, input);
+    window.removeEventListener('scroll', restart);
+  }, SETTLE_CAP_MS);
+  restart();
 }
 
 export function initFocusRestore(): void {
   let previousHash = location.hash;
   let linkHref: string | undefined;
-  const cancelRestore = () => {
+  const onInput = (event: Event) => {
     linkHref = undefined;
-    settleRun++;
+    if (event.type === 'pointerdown' || event.type === 'click') settleRun++;
   };
   for (const event of ['keydown', 'pointerdown', 'wheel']) {
-    window.addEventListener(event, cancelRestore, { capture: true, passive: true });
+    window.addEventListener(event, onInput, { capture: true, passive: true });
   }
   document.addEventListener('click', (event) => {
-    cancelRestore();
+    onInput(event);
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
       return;
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -131,7 +145,17 @@ export function initFocusRestore(): void {
 
     const fragmentChanged = location.hash !== from;
     const target = fragmentChanged ? fragmentTarget(location.hash || from) : null;
-    whenScrollSettles(() => reconcileFocus(target !== null));
+    let tabStart: HTMLElement | undefined;
+    if (target) {
+      const start = location.hash ? target : document.body;
+      const active = document.activeElement;
+      if (focusAtRoot()) focusQuietly(start);
+      else if (active instanceof HTMLAnchorElement) {
+        const leavingLink = location.hash ? !target.contains(active) : target.contains(active);
+        if (leavingLink) tabStart = start;
+      }
+    }
+    whenScrollSettles(() => reconcileFocus(target !== null), tabStart);
   });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) whenScrollSettles(() => reconcileFocus(false));

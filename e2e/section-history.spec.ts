@@ -110,7 +110,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
 
     for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       for (const direction of ['Back', 'Forward']) {
-        for (const timing of ['settled']) {
+        for (const timing of ['immediate', 'settled']) {
           test(`${direction} keeps ${timing} Tab in view under ${reducedMotion}`, async ({
             page,
           }) => {
@@ -149,6 +149,107 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             }
           });
         }
+      }
+    }
+
+    for (const direction of ['Back', 'Forward']) {
+      const back = direction === 'Back';
+      async function traverseFromLink(page: Page) {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.goto('/');
+        await expect(page).toHaveURL('/');
+        const nav = page.getByRole('navigation');
+        const research = nav.getByRole('link', { name: 'Research', exact: true });
+        const overview = page.locator('#research').getByRole('link', { name: 'Overview' });
+        const wordmark = page.locator('.site-header .wordmark');
+        await tabTo(page, tab, research, 3);
+        await enterLocalLink(page, research, '#research');
+        await expect(overview).toBeInViewport();
+        await waitForRestoration(page);
+
+        if (back) {
+          await page.keyboard.press(tab);
+          await expect(overview).toBeFocused();
+          await page.goBack();
+        } else {
+          await page.goBack();
+          await expect(page).toHaveURL('/');
+          await expect(wordmark).toBeInViewport();
+          await waitForRestoration(page);
+          await tabTo(page, tab, wordmark, 2);
+          await page.goForward();
+        }
+        return { nav, research, overview, wordmark };
+      }
+
+      test(`${direction} keeps immediate Tab in view starting on a link`, async ({ page }) => {
+        const { nav, research, overview, wordmark } = await traverseFromLink(page);
+        await page.keyboard.press(tab);
+        await expect(page).toHaveURL(back ? '/' : '/#research');
+        await waitForRestoration(page);
+
+        const skip = page.getByRole('link', { name: 'Skip to content' });
+        const topics = page.locator('#research li a');
+        let next: Locator;
+        if (await page.locator('.skip-link:focus, .site-header a:focus').count()) {
+          const current = back ? skip : research;
+          await expect(current).toBeFocused();
+          await expect(current).toBeInViewport();
+          next = back ? wordmark : nav.getByRole('link', { name: 'Work' });
+        } else {
+          const current = back ? topics.first() : overview;
+          await expect(current).toBeFocused();
+          await expect(current).toBeInViewport();
+          next = topics.nth(back ? 1 : 0);
+        }
+        await page.keyboard.press(tab);
+        await waitForRestoration(page);
+        await expect(next).toBeFocused();
+        await expect(next).toBeInViewport();
+      });
+
+      for (const input of ['Shift+Tab', 'wheel']) {
+        test(`${direction} keeps focus in view after immediate ${input} starting on a link`, async ({
+          page,
+        }) => {
+          const { overview, wordmark } = await traverseFromLink(page);
+          if (input === 'wheel') await page.mouse.wheel(0, 500);
+          else await page.keyboard.press(`Shift+${tab}`);
+          await expect(page).toHaveURL(back ? '/' : '/#research');
+          await waitForRestoration(page);
+
+          const { atTop, onBody } = await page.evaluate(() => ({
+            atTop: scrollY <= 1,
+            onBody: document.activeElement === document.body,
+          }));
+          const skip = page.getByRole('link', { name: 'Skip to content' });
+          let next: Locator;
+          if (input === 'Shift+Tab') {
+            if (back && atTop) {
+              expect(onBody).toBe(true);
+              next = skip;
+            } else {
+              const previous = atTop ? skip : page.locator('#work li a').last();
+              await expect(previous).toBeFocused();
+              await expect(previous).toBeInViewport();
+              next = atTop ? wordmark : overview;
+            }
+          } else {
+            if (!onBody) await expect(page.locator(':focus')).toBeInViewport();
+            if (atTop) next = skip;
+            else if (!back) next = overview;
+            else if (await overview.evaluate((el) => el === document.activeElement)) {
+              next = page.locator('#research li a').first();
+            } else {
+              next = page.locator('#mission a').first();
+            }
+          }
+
+          await page.keyboard.press(tab);
+          await waitForRestoration(page);
+          await expect(next).toBeFocused();
+          await expect(next).toBeInViewport();
+        });
       }
     }
 
