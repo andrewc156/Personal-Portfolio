@@ -244,13 +244,23 @@ function current(href: string) {
 
   @container (width < 20rem) {
     .site-header__inner {
+      padding-inline: 5cqi;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: 'mark tools' 'nav nav';
       padding-block-start: var(--space-2);
     }
 
+    .site-header__tools {
+      margin-inline-end: 0;
+    }
+
     .site-nav {
       justify-self: stretch;
+    }
+
+    .site-nav a {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .site-nav ul {

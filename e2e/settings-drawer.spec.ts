@@ -208,3 +208,51 @@ test('reduced motion releases the header immediately on close', async ({ page })
   });
   expect(closed).toEqual({ display: 'none', position: 'static' });
 });
+
+test.describe('enlarged text on phones', () => {
+  test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'light' });
+
+  for (const [width, percent] of [
+    [320, 200],
+    [320, 300],
+    [375, 300],
+  ] as const) {
+    test(`header controls fit at ${width}px and ${percent}% text`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 568 });
+      await page.goto('/rising-water/terrain/');
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      const risingWater = nav.getByRole('link', { name: 'Rising water' });
+      const checkNavigation = async () => {
+        await page.evaluate(async (scale) => {
+          document.documentElement.style.fontSize = scale + '%';
+          await document.fonts.ready;
+        }, percent);
+        expect(await nav.getByRole('list').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+          0,
+        );
+      };
+      await checkNavigation();
+      const theme = page.getByRole('button', { name: 'Dark theme' });
+      const gear = page.getByRole('button', { name: 'Art settings', exact: true });
+      const mark = page.getByRole('banner').getByRole('link', { name: 'Andrew Chincea' });
+
+      const markBox = (await mark.boundingBox())!;
+      expect(markBox.width).toBeGreaterThan(0);
+      expect(markBox.x + markBox.width).toBeLessThanOrEqual((await theme.boundingBox())!.x);
+      for (const control of [theme, gear]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        const box = (await control.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      await theme.tap();
+      await expect(theme).toHaveAttribute('aria-pressed', 'true');
+
+      await risingWater.tap();
+      await expect(page).toHaveURL('/rising-water/');
+      await page.waitForLoadState();
+      await checkNavigation();
+      await risingWater.scrollIntoViewIfNeeded();
+      await expect(risingWater).toBeInViewport({ ratio: 1 });
+    });
+  }
+});
