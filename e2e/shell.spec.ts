@@ -1048,6 +1048,40 @@ test.describe('focus after history navigation', () => {
   });
 });
 
+for (const colorScheme of THEMES) {
+  test(`a failed layout download dims disabled header controls in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.route('**/_astro/BaseLayout*.js', (route) => route.fulfill({ status: 503 }));
+    for (const path of ['/', TERRAIN]) {
+      await page.goto(path);
+      const theme = page.getByRole('button', { name: 'Dark theme' });
+      await expect(theme).not.toHaveAttribute('aria-pressed');
+      await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+      await expect(
+        theme.locator(colorScheme === 'dark' ? '.theme-toggle__sun' : '.theme-toggle__moon'),
+      ).toBeVisible();
+      const controls = [theme];
+      if (path === TERRAIN) controls.push(page.getByRole('button', { name: 'Art settings' }));
+      for (const control of controls) {
+        await expect(control).toBeDisabled();
+        await expect(control).toHaveCSS('cursor', 'not-allowed');
+        expect(await control.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeLessThan(
+          1,
+        );
+      }
+    }
+    const bar = page.locator('.hero__bar');
+    await bar.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(bar.getByRole('button', { name: 'Pause' })).toBeEnabled();
+    const seed = await page.locator('#hero-seed').inputValue();
+    await bar.getByRole('button', { name: 'New terrain' }).click();
+    await expect(page.locator('#hero-seed')).not.toHaveValue(seed);
+  });
+}
+
 // QA-16: script-only shell controls are not dead tab stops without JavaScript.
 test.describe('no-JS shell controls', () => {
   test('theme toggle and gear are disabled without JS and enabled with it', async ({

@@ -302,10 +302,7 @@ textarea {
   }
 }
 
-/* Shell buttons are rendered disabled until their script runs. Only look unavailable
-   when scripts are off (no .js class from the <head> bootstrap), so JS loads never
-   flash a dimmed state; opacity changes no layout. */
-:root:not(.js) .icon-btn:disabled {
+:root:not(.shell-loading) .icon-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }

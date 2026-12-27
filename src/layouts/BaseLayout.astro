@@ -35,7 +35,10 @@ const hasSettings = Astro.slots.has('settings');
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      document.documentElement.classList.add('js');
+      document.documentElement.classList.add('js', 'shell-loading');
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.classList.remove('shell-loading');
+      });
       if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
         const restoration = history.scrollRestoration;
         const initialHash = location.hash;
