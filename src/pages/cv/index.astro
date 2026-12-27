@@ -242,6 +242,8 @@ const pdf = cvPdfHref(profile.cv_pdf);
   @media screen {
     .cv {
       container-type: inline-size;
+      padding-inline: min(var(--gutter), 5vw);
+      overflow-wrap: anywhere;
     }
   }
 

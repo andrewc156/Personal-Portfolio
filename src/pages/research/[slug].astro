@@ -145,7 +145,14 @@ const linksRisingWater = area.id === 'water-quality';
 <style>
   .topic {
     container-type: inline-size;
+    overflow-wrap: anywhere;
     padding-block: var(--space-5) var(--space-7);
+  }
+
+  @media screen {
+    .topic {
+      padding-inline: min(var(--gutter), 5vw);
+    }
   }
 
   .topic__back {
