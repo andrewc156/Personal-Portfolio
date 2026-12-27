@@ -72,14 +72,14 @@ Use Node.js from `.nvmrc` and Python 3.13 with venv support. Run these commands 
 
 ```sh
 npm ci
-npx playwright install --with-deps chromium webkit
+npx playwright install --with-deps chromium webkit firefox
 python3.13 -m venv pipeline/.venv
 pipeline/.venv/bin/python -m pip install --upgrade pip
 pipeline/.venv/bin/python -m pip install -r pipeline/requirements.txt
 npm run verify
 ```
 
-The end-to-end tests use Chromium and WebKit, Lighthouse uses Chromium, and the pipeline tests use the interpreter in `pipeline/.venv`. Verification uses the committed Colorado data in `public/data/colorado/`.
+The end-to-end tests use Chromium and WebKit. The section navigation tests also run in Firefox. Lighthouse uses Chromium, and the pipeline tests use the interpreter in `pipeline/.venv`. Verification uses the committed Colorado data in `public/data/colorado/`.
 
 ### Rebuild the Colorado data (optional)
 
