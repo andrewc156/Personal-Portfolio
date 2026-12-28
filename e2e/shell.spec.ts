@@ -1315,13 +1315,18 @@ test.describe('layout and accessibility', () => {
     });
     const page = await ctx.newPage();
     await page.goto(TERRAIN);
-    const btn = page.locator('.hero__btn[data-hero-new]');
+    const selector = '.hero__btn[data-hero-new]';
+    const btn = page.locator(selector);
+    const settledFill = async () => {
+      await animationsSettled(page, selector);
+      const color = await btn.evaluate((b) => getComputedStyle(b).backgroundColor);
+      return color.replace(/^rgba\((\d+, \d+, \d+), 1\)$/, 'rgb($1)');
+    };
     await expect(btn).toBeEnabled();
     await btn.scrollIntoViewIfNeeded();
-    const before = await btn.evaluate((b) => getComputedStyle(b).backgroundColor);
+    const before = await settledFill();
     await btn.tap();
-    await page.waitForTimeout(300);
-    expect(await btn.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(before);
+    expect(await settledFill()).toBe(before);
     await ctx.close();
   });
 
