@@ -489,7 +489,10 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         });
         const positions = [scrollY];
         window.addEventListener('scroll', () => positions.push(scrollY));
+        const activeIndex = () =>
+          controls.findIndex((control) => control === document.activeElement);
         const starts: number[] = [];
+        const focusedAtStart: number[] = [];
         const presses: number[][] = [];
         const transfers: { y: number; previousTop: number; top: number; bottom: number }[] = [];
         let previous: HTMLElement | undefined;
@@ -498,6 +501,9 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           (event) => {
             if (event.key !== 'Tab') return;
             starts.push(scrollY);
+            focusedAtStart.push(
+              controls.findIndex((control) => control === document.activeElement),
+            );
             presses.push([]);
           },
           true,
@@ -526,11 +532,15 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           presses,
           transfers,
           count: controls.length,
+          summary: controls.findIndex((el) =>
+            el.matches('section#open-science > details > summary'),
+          ),
           bounds,
           positions,
           starts,
+          focusedAtStart,
           get active() {
-            return controls.findIndex((control) => control === document.activeElement);
+            return activeIndex();
           },
         };
       });
@@ -542,6 +552,91 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       { y, height }: { y: number; height: number },
     ) {
       return Math.round(box.top - y) >= 0 && Math.round(box.bottom - y) <= height;
+    }
+
+    function firstVisibleStop(
+      bounds: { top: number; bottom: number }[],
+      position: { y: number; height: number },
+    ) {
+      return position.y <= 1 ? 0 : bounds.findIndex((box) => fullyInView(box, position));
+    }
+
+    async function checkWheelStops(
+      page: Page,
+      trace: Awaited<ReturnType<typeof traceTabOrder>>,
+      expected: number,
+      y: number,
+      nextStop: 'visible' | 'allow reveal' = 'visible',
+    ) {
+      const first = await focusPosition(page);
+      const order = await trace.jsonValue();
+      await test.info().attach('Wheel focus', {
+        body: JSON.stringify({ first, order, expected, y }),
+        contentType: 'application/json',
+      });
+      expect(expected).toBeGreaterThanOrEqual(0);
+      expect(order.active).toBe(expected);
+      expectFullyVisible(first);
+      expect(first.y).toBe(y);
+      const box = order.bounds[expected + 1];
+      const inView = fullyInView(box, first);
+      if (nextStop === 'visible') expect(inView).toBe(true);
+      await page.keyboard.press(tab);
+      await waitForRestoration(page, 15);
+      const next = await trace.jsonValue();
+      await trace.dispose();
+      expect(next.presses).toEqual([...order.presses, [expected + 1]]);
+      expect(next.active).toBe(expected + 1);
+      const adjacent = await focusPosition(page);
+      if (inView) {
+        expectFullyVisible(adjacent);
+        expect(adjacent.y).toBe(y);
+      } else {
+        await expect(page.locator('a:focus, button:focus, summary:focus')).toBeInViewport();
+        const centered = (box.top + box.bottom - first.height) / 2;
+        const positions = [...next.positions.slice(order.positions.length), adjacent.y];
+        expect(Math.min(...positions)).toBeGreaterThanOrEqual(y);
+        expect(Math.max(...positions)).toBeLessThanOrEqual(Math.ceil(centered));
+        if (adjacent.y !== y) expectFullyVisible(adjacent);
+      }
+    }
+
+    for (const [width, height] of [
+      [375, 667],
+      [1280, 680],
+    ] as const) {
+      test(`cold Back from About, PageUp then Tab and immediate wheel at ${width}×${height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await coldBackFromAbout(page);
+        await page.waitForTimeout(1100);
+        const point = { x: 3, y: 300 };
+        expect(
+          await page.evaluate(({ x, y }) => {
+            const hit = document.elementFromPoint(x, y);
+            return !!hit && !hit.closest('a, button, summary, input, select, textarea');
+          }, point),
+        ).toBe(true);
+        await page.mouse.move(point.x, point.y);
+        const trace = await traceTabOrder(page);
+        await page.keyboard.press('PageUp');
+        await page.keyboard.press(tab);
+        await page.mouse.wheel(0, 300);
+        await waitForRestoration(page, 15);
+        const after = await focusPosition(page);
+        const { starts, bounds, presses, transfers } = await trace.jsonValue();
+        expect(starts).toHaveLength(1);
+        const first = firstVisibleStop(bounds, { y: starts[0], height });
+        expect(first).toBeGreaterThanOrEqual(0);
+        expect(presses[0][0]).toBe(first);
+        const expected = fullyInView(bounds[first], after)
+          ? first
+          : firstVisibleStop(bounds, after);
+        expect(presses).toEqual([expected === first ? [first] : [first, expected]]);
+        if (transfers.length) expect(transfers[0].y).toBe(after.y);
+        await checkWheelStops(page, trace, expected, after.y, 'allow reveal');
+      });
     }
 
     async function checkPageUp(
@@ -563,8 +658,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       expect(restored.y - y).toBeGreaterThan(height / 2);
       expect(presses).toHaveLength(sequence.length);
       expect(transfers.length).toBeLessThanOrEqual(1);
-      const firstAt = (y: number) =>
-        y <= 1 ? 0 : bounds.findIndex((box) => fullyInView(box, { y, height }));
+      const firstAt = (y: number) => firstVisibleStop(bounds, { y, height });
       const first = firstAt(starts[0]);
       expect(first).toBeGreaterThanOrEqual(0);
       expect(presses[0][0]).toBe(first);
@@ -614,6 +708,169 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         else expect(adjacent.y).toBeGreaterThan(y);
       }
       await trace.dispose();
+    }
+
+    async function waitForAdjacentStopBelowViewport(
+      trace: Awaited<ReturnType<typeof traceTabOrder>>,
+      step: number,
+    ) {
+      await trace.evaluate(async (state, step) => {
+        const target = state.bounds[state.active + step];
+        while (scrollY + innerHeight > target.top) {
+          await new Promise(requestAnimationFrame);
+          if (state.active !== state.presses.at(-1)?.[0])
+            throw new Error('Focus moved before the next Tab target left view');
+        }
+      }, step);
+    }
+
+    if (tab !== 'Tab') {
+      test('cold Back from About, one plain Tab keeps focus in view after PageUp', async ({
+        page,
+      }) => {
+        const restored = await coldBackFromAbout(page);
+        const trace = await traceTabOrder(page);
+        await page.keyboard.press('PageUp');
+        await page.keyboard.press('Tab');
+        const after = await settledKeyboardFocus(page, restored);
+        const { presses, bounds, positions, active, transfers, summary } = await trace.jsonValue();
+        const first = firstVisibleStop(bounds, after);
+        expect(summary).toBeGreaterThan(first);
+        expect(presses).toEqual([[summary, first]]);
+        expect(first).toBeGreaterThanOrEqual(0);
+        expect(restored.y - after.y).toBeGreaterThan(after.height / 2);
+        expect(after.y).toBe(Math.min(...positions));
+        expect(transfers).toHaveLength(1);
+        expect(transfers[0].previousTop).toBeGreaterThanOrEqual(after.height);
+        expect(transfers[0].y).toBe(after.y);
+        expect(active).toBe(first);
+        await page.keyboard.press(tab);
+        await waitForRestoration(page);
+        const next = await trace.jsonValue();
+        expect(next.presses).toEqual([...presses, [first + 1]]);
+        expect(next.active).toBe(first + 1);
+        const adjacent = await focusPosition(page);
+        expectFullyVisible(adjacent);
+        expect(adjacent.y).toBe(after.y);
+        await trace.dispose();
+      });
+
+      for (const [key, step] of [
+        ['Tab', 1],
+        ['Shift+Tab', -1],
+      ] as const) {
+        test(`cold Back from About, plain ${key} skips links during PageUp`, async ({ page }) => {
+          const restored = await coldBackFromAbout(page);
+          const summary = page.locator('section#open-science > details > summary');
+          await expect(summary).toHaveText('Open science');
+          const trace = await traceTabOrder(page);
+          await page.keyboard.press('PageUp');
+          await page.keyboard.press(key);
+          await expect(summary).toBeFocused();
+          await waitForAdjacentStopBelowViewport(trace, step);
+          await page.keyboard.press(key);
+          await waitForRestoration(page, 15);
+          const { presses, bounds, starts, focusedAtStart, active } = await trace.jsonValue();
+          const first = presses[0][0];
+          const link = firstVisibleStop(bounds, { y: starts[0], height: restored.height });
+          expect(link).toBeGreaterThanOrEqual(0);
+          expect(first).toBeGreaterThan(link);
+          expect(focusedAtStart[1]).toBe(first);
+          expect(starts[1]).toBeLessThan(restored.y);
+          expect(bounds[first + step].top).toBeGreaterThanOrEqual(starts[1] + restored.height);
+          expect(presses).toEqual([[first], []]);
+          expect(active).toBe(-1);
+          await page.keyboard.press(key);
+          await waitForRestoration(page, 15);
+          await expect(summary).toBeFocused();
+          await expect(summary).toBeInViewport();
+          await trace.dispose();
+        });
+      }
+
+      test('cold Back from About, releasing Option restores plain Tab during PageUp', async ({
+        page,
+      }) => {
+        const restored = await coldBackFromAbout(page);
+        const trace = await traceTabOrder(page);
+        await page.keyboard.press('PageUp');
+        await page.keyboard.press(tab);
+        await waitForAdjacentStopBelowViewport(trace, 1);
+        await page.keyboard.press('Tab');
+        await waitForRestoration(page, 15);
+        await expect(page.locator('section#open-science > details > summary')).toBeFocused();
+        const { presses, bounds, starts, focusedAtStart, active } = await trace.jsonValue();
+        const first = firstVisibleStop(bounds, { y: starts[0], height: restored.height });
+        expect(first).toBeGreaterThanOrEqual(0);
+        expect(focusedAtStart[1]).toBe(first);
+        expect(bounds[first + 1].top).toBeGreaterThanOrEqual(starts[1] + restored.height);
+        expect(active).toBeGreaterThan(first + 1);
+        expect(presses).toEqual([[first], [active]]);
+        await trace.dispose();
+      });
+    }
+
+    for (const [width, height, earlyTabs, lateKey] of [
+      [375, 667, 1, tab],
+      [375, 667, 2, tab],
+      [375, 667, 3, reverseTab],
+      [1280, 600, 2, tab],
+    ] as const) {
+      test(`cold Back from About, PageUp and ${earlyTabs} Tabs then ${lateKey} after its target leaves view at ${width}×${height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        const restored = await coldBackFromAbout(page);
+        await page.keyboard.press('PageUp');
+        await waitForRestoration(page, 15);
+        const destination = await page.evaluate(() => scrollY);
+        expect(restored.y - destination).toBeGreaterThan(height / 2);
+        await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), restored.y);
+        await waitForRestoration(page);
+        const trace = await traceTabOrder(page);
+        await page.keyboard.press('PageUp');
+        for (let i = 0; i < earlyTabs; i++) await page.keyboard.press(tab);
+        const step = lateKey === tab ? 1 : -1;
+        await waitForAdjacentStopBelowViewport(trace, step);
+        await page.keyboard.press(lateKey);
+        const after = await settledKeyboardFocus(page, restored);
+        const order = await trace.jsonValue();
+        await test.info().attach('Tab after target left view', {
+          body: JSON.stringify({ destination, order }),
+          contentType: 'application/json',
+        });
+        const { bounds, starts, presses, positions, transfers } = order;
+        const first = firstVisibleStop(bounds, { y: starts[0], height });
+        expect(first).toBeGreaterThanOrEqual(0);
+        const offset = earlyTabs - 1 + step;
+        const target = first + offset;
+        expect(fullyInView(bounds[target], { y: starts[0], height })).toBe(true);
+        expect(order.focusedAtStart[earlyTabs]).toBe(first + earlyTabs - 1);
+        expect(bounds[target].top).toBeGreaterThanOrEqual(starts[earlyTabs] + height);
+        expect(Math.abs(positions[0] - restored.y)).toBeLessThanOrEqual(1);
+        const expected = firstVisibleStop(bounds, { y: destination, height }) + offset;
+        const initial = Array.from({ length: earlyTabs }, (_, i) => [first + i]);
+        expect(presses).toEqual([...initial, [target, expected]]);
+        expect(transfers).toHaveLength(1);
+        expect(order.active).toBe(expected);
+        expect(Math.abs(after.y - destination)).toBeLessThanOrEqual(1);
+        expect(after.y).toBe(Math.min(...positions, after.y));
+        for (const [key, index] of [
+          [reverseTab, expected - 1],
+          [tab, expected],
+        ] as const) {
+          expect(fullyInView(bounds[index], after)).toBe(true);
+          await page.keyboard.press(key);
+          await waitForRestoration(page);
+          const next = await trace.jsonValue();
+          expect(next.presses.at(-1)).toEqual([index]);
+          expect(next.active).toBe(index);
+          const adjacent = await focusPosition(page);
+          expectFullyVisible(adjacent);
+          expect(adjacent.y).toBe(after.y);
+        }
+        await trace.dispose();
+      });
     }
 
     for (const [width, height, percent] of [
@@ -962,12 +1219,134 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       });
     }
 
+    async function prepareHistoryControl(page: Page, back: boolean) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await openHomeForReturn(page);
+      await page.goto(back ? '/#open-science' : '/#research');
+      const summary = page.locator('section#open-science > details > summary');
+      const overview = page.locator('#research a[href="/research/"]');
+      await expect(back ? summary : overview).toBeInViewport();
+      await waitForRestoration(page);
+      if (back) {
+        await expect(summary).toHaveText('Open science');
+        await page.keyboard.press(tab);
+        if (!(await summary.evaluate((el) => el === document.activeElement)))
+          await page.keyboard.press(reverseTab);
+        await expect(summary).toBeFocused();
+      } else {
+        await page.goBack();
+        await expect(page).toHaveURL('/');
+        await expect(page.locator('.wordmark')).toBeInViewport();
+        await waitForRestoration(page);
+        const theme = page.locator('.site-header button[data-theme-toggle]');
+        await tabTo(page, tab, theme, (await page.locator('.site-header a, button').count()) + 1);
+      }
+      return overview;
+    }
+
+    for (const back of [true, false]) {
+      const path = back ? 'Back from the Open science disclosure' : 'Forward from the theme button';
+      test(`${path} preserves reverse Tab order during traversal`, async ({ page }) => {
+        await prepareHistoryControl(page, back);
+        const trace = await traceTabOrder(page);
+        const { active: origin } = await trace.jsonValue();
+        expect(origin).toBeGreaterThan(0);
+        const reverse = await page.evaluateHandle((altKey) => {
+          const result: boolean[] = [];
+          window.addEventListener(
+            'popstate',
+            () => {
+              const start = document.activeElement!;
+              for (const shiftKey of [true, false]) {
+                const key = new KeyboardEvent('keydown', {
+                  key: 'Tab',
+                  bubbles: true,
+                  cancelable: true,
+                  shiftKey,
+                  altKey,
+                });
+                result.push(start.dispatchEvent(key) && document.activeElement === start);
+              }
+            },
+            { once: true },
+          );
+          return result;
+        }, tab === 'Alt+Tab');
+        if (back) await page.goBack();
+        else await page.goForward();
+        await trace.evaluate(async (order, origin) => {
+          const previous = order.bounds[origin - 1];
+          while (
+            order.active === origin &&
+            previous.bottom > scrollY &&
+            previous.top < scrollY + innerHeight
+          )
+            await new Promise(requestAnimationFrame);
+        }, origin);
+        await page.keyboard.press(reverseTab);
+        await expect(page).toHaveURL(back ? '/' : '/#research');
+        expect(await reverse.jsonValue()).toEqual([true, true]);
+        await reverse.dispose();
+        await waitForRestoration(page, 15);
+        const order = await trace.jsonValue();
+        const from = order.focusedAtStart.at(-1);
+        expect([-1, origin]).toContain(from);
+        if (back && from === -1) {
+          expect(order.starts.at(-1)).toBe(0);
+          await page.keyboard.press(tab);
+          await expect(page.locator('.skip-link')).toBeFocused();
+          await expect(page.locator('.skip-link')).toBeInViewport();
+        } else {
+          const links = page.locator(
+            back ? '#research li a' : from === origin ? '.site-nav a' : '#work li a',
+          );
+          await expect(links.last()).toBeFocused();
+          await expect(links.last()).toBeInViewport();
+          if (from === origin) expect(order.active).toBe(origin - 1);
+          for (const step of [1, 2]) {
+            await page.keyboard.press(reverseTab);
+            await waitForRestoration(page);
+            const next = await trace.jsonValue();
+            expect(next.presses.at(-1)).toEqual([order.active - step]);
+            expect(next.active).toBe(order.active - step);
+            await expect(links.nth(-1 - step)).toBeFocused();
+            await expect(links.nth(-1 - step)).toBeInViewport();
+          }
+        }
+        await trace.dispose();
+      });
+
+      for (const timing of ['immediate', 'settled']) {
+        test(`${path} keeps ${timing} Tab and the next stop in view`, async ({ page }) => {
+          const overview = await prepareHistoryControl(page, back);
+          if (back) await page.goBack();
+          else await page.goForward();
+          if (timing === 'settled') await page.waitForTimeout(1100);
+          await page.keyboard.press(tab);
+          await expect(page).toHaveURL(back ? '/' : '/#research');
+          await waitForRestoration(page, 15);
+          const first = await focusPosition(page);
+          await expect(back ? page.locator('.skip-link') : overview).toBeFocused();
+          expectFullyVisible(first);
+          if (back) expect(first.y).toBe(0);
+          else expect(first.y).toBeGreaterThan(0);
+          await page.keyboard.press(tab);
+          await waitForRestoration(page, 15);
+          await expect(
+            back ? page.locator('.wordmark') : page.locator('#research li a').first(),
+          ).toBeFocused();
+          const next = await focusPosition(page);
+          expectFullyVisible(next);
+          expect(next.y).toBe(first.y);
+        });
+      }
+    }
+
     for (const direction of ['Back', 'Forward']) {
       const back = direction === 'Back';
       async function traverseFromLink(page: Page) {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await page.goto('/');
-        await expect(page).toHaveURL('/');
+        await openHomeForReturn(page);
         const nav = page.getByRole('navigation');
         const research = nav.getByRole('link', { name: 'Research', exact: true });
         const overview = page.locator('#research').getByRole('link', { name: 'Overview' });
@@ -990,6 +1369,32 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await page.goForward();
         }
         return { nav, research, overview, wordmark };
+      }
+
+      if (back) {
+        for (const delay of [0, 100]) {
+          test(`Back from Overview then wheel after ${delay} ms keeps both Tab stops in view`, async ({
+            page,
+          }) => {
+            const { overview } = await traverseFromLink(page);
+            if (delay) await page.waitForTimeout(delay);
+            await page.mouse.wheel(0, 500);
+            await page.waitForTimeout(1500);
+            await expect(page).toHaveURL('/');
+            await waitForRestoration(page);
+            const before = await focusPosition(page);
+            const trace = await traceTabOrder(page);
+            const { active, bounds } = await trace.jsonValue();
+            if (active >= 0) {
+              await expect(overview).toBeFocused();
+              expectFullyVisible(before);
+            }
+            const expected = active >= 0 ? active + 1 : firstVisibleStop(bounds, before);
+            await page.keyboard.press(tab);
+            await waitForRestoration(page, 15);
+            await checkWheelStops(page, trace, expected, before.y);
+          });
+        }
       }
 
       test(`${direction} keeps immediate Tab in view starting on a link`, async ({ page }) => {
@@ -1051,7 +1456,12 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             else if (await overview.evaluate((el) => el === document.activeElement)) {
               next = page.locator('#research li a').first();
             } else {
-              next = page.locator('#mission a').first();
+              const before = await focusPosition(page);
+              const trace = await traceTabOrder(page);
+              const { bounds } = await trace.jsonValue();
+              await page.keyboard.press(tab);
+              await waitForRestoration(page);
+              return checkWheelStops(page, trace, firstVisibleStop(bounds, before), before.y);
             }
           }
 
