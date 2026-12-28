@@ -561,6 +561,46 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       return position.y <= 1 ? 0 : bounds.findIndex((box) => fullyInView(box, position));
     }
 
+    async function prepareWheel(page: Page) {
+      const controls =
+        'a, area, button, summary, input, select, textarea, label, [role="button"], [contenteditable]';
+      const point = { x: 3, y: 300 };
+      expect(
+        await page.evaluate(
+          ({ x, y, controls }) => {
+            const hit = document.elementFromPoint(x, y);
+            return !!hit && !hit.closest(controls);
+          },
+          { ...point, controls },
+        ),
+      ).toBe(true);
+      await page.mouse.move(point.x, point.y);
+      const wheels = await page.evaluateHandle(() => {
+        const events: WheelEvent[] = [];
+        document.addEventListener('wheel', (event) => events.push(event), {
+          capture: true,
+          passive: true,
+        });
+        return events;
+      });
+      return async () => {
+        const inputs = await wheels.evaluate(
+          (events, controls) =>
+            events.map((event) => ({
+              trusted: event.isTrusted,
+              down: event.deltaY > 0,
+              prevented: event.defaultPrevented,
+              onControl: !(event.target instanceof Element) || !!event.target.closest(controls),
+            })),
+          controls,
+        );
+        await wheels.dispose();
+        expect(inputs.length).toBeGreaterThan(0);
+        for (const input of inputs)
+          expect(input).toEqual({ trusted: true, down: true, prevented: false, onControl: false });
+      };
+    }
+
     async function checkWheelStops(
       page: Page,
       trace: Awaited<ReturnType<typeof traceTabOrder>>,
@@ -611,19 +651,13 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await page.setViewportSize({ width, height });
         await coldBackFromAbout(page);
         await page.waitForTimeout(1100);
-        const point = { x: 3, y: 300 };
-        expect(
-          await page.evaluate(({ x, y }) => {
-            const hit = document.elementFromPoint(x, y);
-            return !!hit && !hit.closest('a, button, summary, input, select, textarea');
-          }, point),
-        ).toBe(true);
-        await page.mouse.move(point.x, point.y);
+        const checkWheel = await prepareWheel(page);
         const trace = await traceTabOrder(page);
         await page.keyboard.press('PageUp');
         await page.keyboard.press(tab);
         await page.mouse.wheel(0, 300);
         await waitForRestoration(page, 15);
+        await checkWheel();
         const after = await focusPosition(page);
         const { starts, bounds, presses, transfers } = await trace.jsonValue();
         expect(starts).toHaveLength(1);
@@ -724,7 +758,60 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }, step);
     }
 
+    async function checkPageUpAcrossDisclosure(page: Page, secondKey: string, links: Locator) {
+      const restored = await coldBackFromAbout(page);
+      expect(restored.tag).toBe('body');
+      const trace = await traceTabOrder(page);
+      await page.keyboard.press('PageUp');
+      await page.keyboard.press(tab);
+      await page.keyboard.press(secondKey);
+      const after = await settledKeyboardFocus(page, restored);
+      const { summary, bounds, starts, focusedAtStart, presses, transfers, positions, active } =
+        await trace.jsonValue();
+      const { height } = restored;
+      const first = firstVisibleStop(bounds, { y: starts[0], height });
+      expect(first).toBeGreaterThanOrEqual(0);
+      if (secondKey === tab) expect(first).toBe(summary);
+      else expect(summary).toBeGreaterThan(first + 1);
+      const second = secondKey === tab ? summary + 1 : summary;
+      expect(focusedAtStart).toEqual([-1, first]);
+      expect(fullyInView(bounds[second], { y: starts[1], height })).toBe(true);
+      expect(restored.y - after.y).toBeGreaterThan(height / 2);
+      expect(after.y).toBe(Math.min(...positions));
+      expect(transfers).toHaveLength(1);
+      expect(transfers[0].previousTop).toBeGreaterThanOrEqual(height);
+      expect(transfers[0].y).toBe(after.y);
+      const expected = firstVisibleStop(bounds, after) + 1;
+      expect(presses).toEqual([[first], [second, expected]]);
+      expect(active).toBe(expected);
+      await expect(links.first()).toBeFocused();
+      await page.keyboard.press(tab);
+      await waitForRestoration(page);
+      const next = await trace.jsonValue();
+      expect(next.presses).toEqual([...presses, [expected + 1]]);
+      expect(next.active).toBe(expected + 1);
+      await expect(links.nth(1)).toBeFocused();
+      const adjacent = await focusPosition(page);
+      expectFullyVisible(adjacent);
+      expect(adjacent.y).toBe(after.y);
+      await trace.dispose();
+    }
+
+    test('cold Back from About, two rapid Tabs starting on Open science keep focus in view after PageUp at 667×320', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 667, height: 320 });
+      await checkPageUpAcrossDisclosure(page, tab, page.locator('#research').getByRole('link'));
+    });
+
     if (tab !== 'Tab') {
+      test('cold Back from About, releasing Option immediately keeps focus in view after PageUp at 375×667', async ({
+        page,
+      }) => {
+        const contacts = page.locator('#mission').getByRole('list', { name: 'Contact links' });
+        await checkPageUpAcrossDisclosure(page, 'Tab', contacts.getByRole('link'));
+      });
+
       test('cold Back from About, one plain Tab keeps focus in view after PageUp', async ({
         page,
       }) => {
@@ -799,6 +886,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await page.keyboard.press('Tab');
         await waitForRestoration(page, 15);
         await expect(page.locator('section#open-science > details > summary')).toBeFocused();
+        expectFullyVisible(await focusPosition(page));
         const { presses, bounds, starts, focusedAtStart, active } = await trace.jsonValue();
         const first = firstVisibleStop(bounds, { y: starts[0], height: restored.height });
         expect(first).toBeGreaterThanOrEqual(0);
@@ -1246,6 +1334,42 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
 
     for (const back of [true, false]) {
       const path = back ? 'Back from the Open science disclosure' : 'Forward from the theme button';
+      test(`${path} preserves a visible focus choice and its next Tab stop`, async ({ page }) => {
+        const overview = await prepareHistoryControl(page, back);
+        const choice = page.locator(
+          back ? '#mission a[href="/cv/"]' : '#research a[href="/research/water-quality/"]',
+        );
+        const next = page.locator(
+          back ? '#work a[href="/garden/"]' : '#research a[href="/research/number-theory/"]',
+        );
+        await expect(choice).not.toBeInViewport();
+        await choice.evaluate((link) => {
+          function chooseWhenVisible() {
+            const { top, bottom } = link.getBoundingClientRect();
+            if (top < 0 || bottom > innerHeight) return;
+            window.removeEventListener('scroll', chooseWhenVisible);
+            link.focus({ preventScroll: true });
+          }
+          window.addEventListener('scroll', chooseWhenVisible);
+        });
+        if (back) await page.goBack();
+        else await page.goForward();
+        await expect(page).toHaveURL(back ? '/' : '/#research');
+        await waitForRestoration(page, 15);
+        await expect(choice).toBeFocused();
+        expect(await choice.evaluate((link) => link.matches(':focus-visible'))).toBe(true);
+        const first = await focusPosition(page);
+        expectFullyVisible(first);
+        if (back) expect(first.y).toBe(0);
+        else await expect(overview).toBeInViewport();
+        await page.keyboard.press(tab);
+        await waitForRestoration(page, 15);
+        await expect(next).toBeFocused();
+        const adjacent = await focusPosition(page);
+        expectFullyVisible(adjacent);
+        expect(adjacent.y).toBe(first.y);
+      });
+
       test(`${path} preserves reverse Tab order during traversal`, async ({ page }) => {
         await prepareHistoryControl(page, back);
         const trace = await traceTabOrder(page);
@@ -1342,6 +1466,29 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }
     }
 
+    test('Back from Open science with reduced motion lets the wheel scroll before Tab', async ({
+      page,
+    }) => {
+      await prepareHistoryControl(page, true);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const checkWheel = await prepareWheel(page);
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      await page.waitForFunction(() => scrollY === 0);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await page.mouse.wheel(0, 500);
+      await waitForRestoration(page, 15);
+      await checkWheel();
+      const before = await focusPosition(page);
+      expect(before.y).toBeGreaterThan(0);
+      const trace = await traceTabOrder(page);
+      const { bounds } = await trace.jsonValue();
+      const expected = firstVisibleStop(bounds, before);
+      await page.keyboard.press(tab);
+      await waitForRestoration(page, 15);
+      await checkWheelStops(page, trace, expected, before.y);
+    });
+
     for (const direction of ['Back', 'Forward']) {
       const back = direction === 'Back';
       async function traverseFromLink(page: Page) {
@@ -1392,7 +1539,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             const expected = active >= 0 ? active + 1 : firstVisibleStop(bounds, before);
             await page.keyboard.press(tab);
             await waitForRestoration(page, 15);
-            await checkWheelStops(page, trace, expected, before.y);
+            await checkWheelStops(page, trace, expected, before.y, 'allow reveal');
           });
         }
       }
