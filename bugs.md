@@ -1,6 +1,6 @@
 # Portfolio issue history
 
-This snapshot covers all **129 [GitHub issues](https://github.com/andrewc156/Personal-Portfolio/issues?q=is%3Aissue)** filed as of December 28, 2026 at 12:19 UTC. There were 107 closed and 22 open. It includes questions, enhancements and testing requests. Pull requests share the number sequence and are excluded.
+This snapshot covers all **129 [GitHub issues](https://github.com/andrewc156/Personal-Portfolio/issues?q=is%3Aissue)** filed as of December 28, 2026 at 14:18 UTC. There were 107 closed and 22 open. It includes questions, enhancements and testing requests. Pull requests share the number sequence and are excluded.
 
 [View current open issues](https://github.com/andrewc156/Personal-Portfolio/issues?q=is%3Aissue%20is%3Aopen) · [New findings](#new-findings) · [Recurring patterns](#recurring-patterns)
 
@@ -12,7 +12,7 @@ All five problems reproduced on [the version tested](https://github.com/andrewc1
 - **[#191](https://github.com/andrewc156/Personal-Portfolio/issues/191) · Focus returns below the screen.** In macOS Playwright WebKit, three quick plain Tabs or Shift+Tabs during PageUp took focus out of the page and back to Open science. The page reached the intended position, but the disclosure was entirely offscreen in all 18 observations. This differs from the scroll reversal between links in #188. Native Safari still needs confirmation.
 - **[#192](https://github.com/andrewc156/Personal-Portfolio/issues/192) · Releasing Option near the end of PageUp.** In macOS WebKit, pressing Option+Tab and then plain Tab about 250 ms later left the Email link focused above the viewport in four of four trials. Both slightly earlier and later key presses kept focus visible.
 - **[#193](https://github.com/andrewc156/Personal-Portfolio/issues/193) · Tabbing from Open science in a short window.** At 667 × 320, a second Tab near the end of PageUp could move focus to Overview while the page scrolled past it. Focus was offscreen in 3 of 48 Chromium trials and 11 of 48 WebKit trials.
-- **[#195](https://github.com/andrewc156/Personal-Portfolio/issues/195) · Back stops above the reading position.** Before any keypress, [WebKit on Linux](https://github.com/andrewc156/Personal-Portfolio/actions/runs/52288685703/job/161706531064) returned 31 pixels above the position where the reader followed About. In a controlled test on macOS, a shorter first layout left WebKit 15 pixels above the original position even after the fonts loaded. That changed the first fully visible control from Open science to Spectral analysis. The exact cause on Linux is still unknown.
+- **[#195](https://github.com/andrewc156/Personal-Portfolio/issues/195) · Back stops above the reading position.** In the [first CI run](https://github.com/andrewc156/Personal-Portfolio/actions/runs/52288685703/job/161706531064) and [the next](https://github.com/andrewc156/Personal-Portfolio/actions/runs/52307495626/job/161769473070), WebKit ended up 31 pixels above the position where the reader followed About. Separate tests showed two ways this can happen before any keypress. On macOS the page was initially too short to restore the saved position. It stayed 15 pixels short, making Spectral analysis the first fully visible control instead of Open science. On Linux, with wider fallback text, WebKit restored the position and then moved up 47 pixels when the fonts loaded. The CI traces lack the first position needed to tell the two cases apart.
 
 ## Recurring patterns
 
@@ -33,7 +33,7 @@ Each issue appears in one area, chosen by its main subject. GitHub labels can ov
 ### What to test together
 
 - **The Colorado explorer and generated terrain account for 48 of 93 bugs.** A visible selection can disagree with the cursor, highlighted lake or spoken description (#37, #38, #134, #135, #148). Switch between pointer, touch and keyboard while the map changes. Compare the highlight, the readout and the screen reader announcement after each action.
-- **Navigation depends on the next input.** Back and Forward can land in the right place, then Tab moves the reader away (#143, #167, #168, #171, #172, #176, #188). First check whether the browser restored the original position as the page loaded (#195). Test both directions while the page is moving, at the last frame and after it settles. Include both links and disclosures as starting points. Check which element has focus, how much is visible and where the next two keys land.
+- **Navigation depends on the next input.** Back and Forward can land in the right place, then Tab moves the reader away (#143, #167, #168, #171, #172, #176, #188). Measure the position both when the page returns and when fonts finish loading (#195). Test both directions while the page is moving, at the last frame and after it settles. Include both links and disclosures as starting points. Check which element has focus, how much is visible and where the next two keys land.
 - **Enlarged text exposes shared layout limits.** Header, data link, CV and research reports (#81, #153, #160, #169, #170) describe sideways scrolling. Five later reports cover 300% text across different parts of the site (#183 through #187). Check widths of 280 and 320 CSS pixels with enlarged text. Include the skip link, focus ring, long titles and error page.
 - **Slow and failed downloads need separate checks.** A delayed font or image can hold up controls (#55, #124). A missing script can strand a reader without usable content (#129, #130, #146). Test a stalled request and a failed request separately. Check which controls work and what the reader can still see.
 
@@ -163,7 +163,7 @@ Dates are in UTC. Follow an issue number for its reproduction steps, discussion 
 | [#191](https://github.com/andrewc156/Personal-Portfolio/issues/191) | Keep Open science visible when plain Tab cycles back into the page during PageUp in macOS WebKit | 2026-12-28 | Open | `bug` `accessibility` |
 | [#192](https://github.com/andrewc156/Personal-Portfolio/issues/192) | Keep focus visible when Option is released as PageUp finishes in macOS WebKit | 2026-12-28 | Open | `bug` `accessibility` |
 | [#193](https://github.com/andrewc156/Personal-Portfolio/issues/193) | Keep the second Tab visible when PageUp starts on Open science in a short window | 2026-12-28 | Open | `bug` `accessibility` |
-| [#195](https://github.com/andrewc156/Personal-Portfolio/issues/195) | Keep the reading position when WebKit restores a shorter homepage after Back from About | 2026-12-28 | Open | `bug` `accessibility` |
+| [#195](https://github.com/andrewc156/Personal-Portfolio/issues/195) | Preserve the reading position when fonts load after Back from About in WebKit | 2026-12-28 | Open | `bug` `accessibility` |
 
 ### Hosting, setup and testing
 
