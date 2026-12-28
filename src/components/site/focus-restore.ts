@@ -44,27 +44,30 @@ function focusAtRoot(): boolean {
   );
 }
 
-function homeReadingControl(offset = 0): HTMLElement | null {
+function homeControls(): HTMLElement[] {
   const controls = document.querySelectorAll<HTMLElement>(
     '.site-header a[href], .site-header button, main a[href], main summary, .site-footer a[href]',
   );
+  return Array.from(controls).filter(
+    (control) =>
+      control.tabIndex >= 0 &&
+      !control.matches(':disabled') &&
+      !control.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]') &&
+      (control.checkVisibility
+        ? control.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+        : control.getClientRects().length > 0 &&
+          getComputedStyle(control).visibility === 'visible'),
+  );
+}
+
+function homeReadingControl(offset = 0): HTMLElement | null {
   const visible: HTMLElement[] = [];
   const skip = window.scrollY <= 1 ? document.querySelector<HTMLElement>('.skip-link') : null;
   if (skip) visible.push(skip);
   const fragment = skip ? null : fragmentTarget(location.hash);
   let partial: { control: HTMLElement; pixels: number } | undefined;
   let below: { control: HTMLElement; top: number } | undefined;
-  for (const control of controls) {
-    if (
-      control.tabIndex < 0 ||
-      control.matches(':disabled') ||
-      control.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]') ||
-      (control.checkVisibility
-        ? !control.checkVisibility({ visibilityProperty: true, opacityProperty: true })
-        : getComputedStyle(control).visibility !== 'visible')
-    )
-      continue;
-
+  for (const control of homeControls()) {
     const rect = control.getBoundingClientRect();
     const top = Math.round(rect.top);
     const bottom = Math.round(rect.bottom);
@@ -89,6 +92,11 @@ function homeReadingControl(offset = 0): HTMLElement | null {
   return visible[Math.max(0, Math.min(index, visible.length - 1))];
 }
 
+function homeReadingStart(control = homeReadingControl()): HTMLElement | null {
+  if (!control) return null;
+  return control.localName === 'summary' ? control.closest('section') : control.parentElement;
+}
+
 function reconcileFocus(fragmentChanged: boolean): void {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return;
@@ -103,7 +111,11 @@ function reconcileFocus(fragmentChanged: boolean): void {
     focusQuietly(document.body);
     return;
   }
-  focusQuietly(sectionAtTop() ?? document.body);
+  const start =
+    fragmentChanged && !location.hash && document.querySelector('main > .home-section')
+      ? homeReadingStart()
+      : null;
+  focusQuietly(start ?? sectionAtTop() ?? document.body);
 }
 
 const SETTLE_CAP_MS = 1000;
@@ -140,8 +152,19 @@ function whenScrollSettles(restore: () => void, tabStart?: HTMLElement): void {
   };
   const restart = (event?: Event): void => {
     if (run !== settleRun) return;
-    if (tabStart && event instanceof KeyboardEvent && event.key === 'Tab') {
-      if (document.activeElement === initialFocus) focusQuietly(tabStart);
+    if (event?.type === 'wheel') tabStart = undefined;
+    if (
+      tabStart &&
+      event instanceof KeyboardEvent &&
+      event.key === 'Tab' &&
+      !event.ctrlKey &&
+      !event.metaKey
+    ) {
+      if (
+        document.activeElement === initialFocus &&
+        (!event.shiftKey || initialFocus instanceof HTMLAnchorElement)
+      )
+        focusQuietly(tabStart);
       tabStart = undefined;
     }
     lastY = window.scrollY;
@@ -178,19 +201,31 @@ function homeScrollKey(event: KeyboardEvent): HomeScroll | undefined {
   if (event.key === 'PageDown' || event.key === 'ArrowDown' || event.key === 'End') return 'down';
 }
 
-type HomeTab = { offset: number; target?: HTMLElement };
+type HomeTab = {
+  offset: number;
+  altKey: boolean;
+  lastLinkAltKey?: boolean;
+  target?: HTMLElement;
+};
+type PendingScroll =
+  { direction: HomeScroll; tab?: HomeTab } | { direction: 'wheel'; tab: HomeTab };
 
-function finishHomeTab({ offset, target }: HomeTab, direction: HomeScroll): void {
+function finishHomeTab({ offset, target }: HomeTab, direction: PendingScroll['direction']): void {
   if (!target || document.activeElement !== target) return;
-  const atTop = window.scrollY === 0 && offset >= 0;
+  const atTop = direction !== 'wheel' && window.scrollY === 0 && offset >= 0;
   if (!atTop) {
     const box = target.getBoundingClientRect();
-    const clipped =
-      direction === 'down' ? Math.round(box.top) < 0 : Math.round(box.bottom) > window.innerHeight;
-    if (!clipped) return;
-    if (inView(target)) {
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-      return;
+    const above = Math.round(box.top) < 0;
+    const below = Math.round(box.bottom) > window.innerHeight;
+    if (direction === 'wheel') {
+      if (!above && !below) return;
+    } else {
+      const clipped = direction === 'down' ? above : below;
+      if (!clipped) return;
+      if (inView(target)) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        return;
+      }
     }
   }
   const next = homeReadingControl(offset);
@@ -202,30 +237,31 @@ function trackHomeReading(): void {
   const { signal } = listeners;
   const stop = () => listeners.abort();
   const returnURL = location.href;
-  let pending: { direction: HomeScroll; tab?: HomeTab } | undefined;
+  let pending: (PendingScroll & { fromY: number }) | undefined;
 
   const cancelScroll = () => {
     if (pending?.tab) stop();
     pending = undefined;
   };
-  const observeScroll = (direction: HomeScroll) => {
-    const scroll = { direction };
+  const observeScroll = (input: PendingScroll) => {
+    const scroll = { ...input, fromY: window.scrollY };
+    const { direction, fromY } = scroll;
+    const wheel = direction === 'wheel';
     pending = scroll;
-    const fromY = window.scrollY;
     let lastY = fromY;
     let stableFrames = 0;
     const check = () => {
       if (signal.aborted || pending !== scroll) return;
       if (pending.tab && document.activeElement !== pending.tab.target) return stop();
       const y = window.scrollY;
-      if (direction === 'down' ? y < lastY : y > lastY) return cancelScroll();
+      if (!wheel && (direction === 'down' ? y < lastY : y > lastY)) return cancelScroll();
       stableFrames = y === lastY ? stableFrames + 1 : 0;
       lastY = y;
       const settled = stableFrames >= (y === fromY ? HOME_SCROLL_START_FRAMES : STABLE_FRAMES);
-      if (settled || (y === 0 && direction !== 'down')) {
+      if (settled || (!wheel && y === 0 && direction !== 'down')) {
         const { tab } = pending;
         cancelScroll();
-        if (tab && y !== fromY) finishHomeTab(tab, direction);
+        if (tab && (wheel || y !== fromY)) finishHomeTab(tab, direction);
         return;
       }
       requestAnimationFrame(check);
@@ -239,6 +275,7 @@ function trackHomeReading(): void {
       return;
     }
     if (tab.target || !(event.target instanceof HTMLElement)) return stop();
+    if (event.target instanceof HTMLAnchorElement) tab.lastLinkAltKey = tab.altKey;
     tab.target = event.target;
   };
 
@@ -249,7 +286,14 @@ function trackHomeReading(): void {
     },
     { signal },
   );
-  window.addEventListener('wheel', cancelScroll, { signal, passive: true, capture: true });
+  window.addEventListener(
+    'wheel',
+    () => {
+      if (pending?.tab) observeScroll({ direction: 'wheel', tab: pending.tab });
+      else cancelScroll();
+    },
+    { signal, passive: true, capture: true },
+  );
   for (const type of ['pointerdown', 'touchstart', 'click', 'pagehide', 'hashchange']) {
     window.addEventListener(type, stop, { signal, capture: true, passive: true });
   }
@@ -263,7 +307,7 @@ function trackHomeReading(): void {
       if (event.key !== 'Tab') {
         const direction = homeScrollKey(event);
         if (tab || !direction) return cancelScroll();
-        observeScroll(direction);
+        observeScroll({ direction });
         return;
       }
       if (event.ctrlKey || event.metaKey) return stop();
@@ -274,8 +318,24 @@ function trackHomeReading(): void {
           tab.target.matches('.skip-link')
         )
           return stop();
-        tab.offset += event.shiftKey ? -1 : 1;
+        const step = event.shiftKey ? -1 : 1;
+        const current = tab.target;
+        tab.offset += step;
         tab.target = undefined;
+        tab.altKey = event.altKey;
+        if (
+          tab.lastLinkAltKey === event.altKey &&
+          pending?.direction === 'up' &&
+          window.scrollY < pending.fromY
+        ) {
+          const controls = homeControls();
+          const index = controls.indexOf(current);
+          const next = index >= 0 ? controls[index + step] : undefined;
+          if (next && Math.round(next.getBoundingClientRect().bottom) > window.innerHeight) {
+            event.preventDefault();
+            focusQuietly(next);
+          }
+        }
         return;
       }
       const y = window.scrollY;
@@ -283,12 +343,13 @@ function trackHomeReading(): void {
       window.removeEventListener('focusin', onFocus);
       if (!event.shiftKey || location.hash) {
         const control = pending?.direction !== 'top' && y > 1 ? homeReadingControl() : null;
-        const start =
-          control?.localName === 'summary' ? control.closest('section') : control?.parentElement;
-        focusQuietly(start ?? document.body);
+        focusQuietly(homeReadingStart(control) ?? document.body);
       }
       if (!pending || y <= 1) return stop();
-      pending.tab = { offset: event.shiftKey ? -1 : 0 };
+      pending.tab = {
+        offset: event.shiftKey ? -1 : 0,
+        altKey: event.altKey,
+      };
       window.addEventListener('focusin', onFocus, { signal });
     },
     { signal },
@@ -326,9 +387,9 @@ export function initFocusRestore(): void {
       const start = location.hash ? target : document.body;
       const active = document.activeElement;
       if (focusAtRoot()) focusQuietly(start);
-      else if (active instanceof HTMLAnchorElement) {
-        const leavingLink = location.hash ? !target.contains(active) : target.contains(active);
-        if (leavingLink) tabStart = start;
+      else if (active?.matches('a[href], button, summary')) {
+        const leavingControl = location.hash ? !target.contains(active) : target.contains(active);
+        if (leavingControl) tabStart = start;
       }
     }
     whenScrollSettles(() => reconcileFocus(target !== null), tabStart);
