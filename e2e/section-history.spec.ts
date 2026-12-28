@@ -386,12 +386,37 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       });
     }
 
-    async function coldBackFromAbout(page: Page) {
+    async function coldBackFromAbout(page: Page, reserveHeight = false) {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await openHomeForReturn(page);
       const about = page.getByRole('contentinfo').getByRole('link', { name: 'About', exact: true });
+      const layout = () => ({
+        scrollHeight: document.documentElement.scrollHeight,
+        innerWidth,
+        innerHeight,
+      });
+      const before = reserveHeight ? await page.evaluate(layout) : undefined;
       const clickedAt = await clickLocalLink(page, about, '/about/', 'end');
+      if (before) {
+        await page.addInitScript((height) => {
+          if (location.pathname !== '/') return;
+          const reserve = () => {
+            if (!document.documentElement) return;
+            document.documentElement.style.minHeight = `${height}px`;
+            observer.disconnect();
+          };
+          const observer = new MutationObserver(reserve);
+          observer.observe(document, { childList: true });
+          reserve();
+        }, before.scrollHeight);
+      }
       await returnHome(page, '/');
+      if (before) {
+        const root = page.locator('html');
+        await expect(root).toHaveCSS('min-height', `${before.scrollHeight}px`);
+        await root.evaluate((el) => el.style.removeProperty('min-height'));
+        expect(await page.evaluate(layout)).toEqual(before);
+      }
       await expect(about).toBeInViewport();
       const restored = await focusPosition(page);
       expect(restored.persisted).toBe('false');
@@ -758,8 +783,13 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }, step);
     }
 
-    async function checkPageUpAcrossDisclosure(page: Page, secondKey: string, links: Locator) {
-      const restored = await coldBackFromAbout(page);
+    async function checkPageUpAcrossDisclosure(
+      page: Page,
+      secondKey: string,
+      links: Locator,
+      { reserveHeight = false } = {},
+    ) {
+      const restored = await coldBackFromAbout(page, reserveHeight);
       expect(restored.tag).toBe('body');
       const trace = await traceTabOrder(page);
       await page.keyboard.press('PageUp');
@@ -771,9 +801,13 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       const { height } = restored;
       const first = firstVisibleStop(bounds, { y: starts[0], height });
       expect(first).toBeGreaterThanOrEqual(0);
-      if (secondKey === tab) expect(first).toBe(summary);
-      else expect(summary).toBeGreaterThan(first + 1);
-      const second = secondKey === tab ? summary + 1 : summary;
+      const second = secondKey === tab ? first + 1 : summary;
+      if (secondKey === tab) {
+        expect(firstVisibleStop(bounds, restored)).toBe(summary);
+        expect([first, second]).toContain(summary);
+      } else {
+        expect(summary).toBeGreaterThan(first + 1);
+      }
       expect(focusedAtStart).toEqual([-1, first]);
       expect(fullyInView(bounds[second], { y: starts[1], height })).toBe(true);
       expect(restored.y - after.y).toBeGreaterThan(height / 2);
@@ -801,7 +835,9 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       page,
     }) => {
       await page.setViewportSize({ width: 667, height: 320 });
-      await checkPageUpAcrossDisclosure(page, tab, page.locator('#research').getByRole('link'));
+      await checkPageUpAcrossDisclosure(page, tab, page.locator('#research').getByRole('link'), {
+        reserveHeight: browserName === 'webkit',
+      });
     });
 
     if (tab !== 'Tab') {

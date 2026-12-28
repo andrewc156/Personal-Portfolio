@@ -1,38 +1,39 @@
 # Portfolio issue history
 
-This snapshot covers all **128 [GitHub issues](https://github.com/andrewc156/Personal-Portfolio/issues?q=is%3Aissue)** filed as of December 28, 2026 at 11:16 UTC. There were 107 closed and 21 open. It includes questions, enhancements and testing requests. Pull requests share the number sequence and are excluded.
+This snapshot covers all **129 [GitHub issues](https://github.com/andrewc156/Personal-Portfolio/issues?q=is%3Aissue)** filed as of December 28, 2026 at 12:19 UTC. There were 107 closed and 22 open. It includes questions, enhancements and testing requests. Pull requests share the number sequence and are excluded.
 
 [View current open issues](https://github.com/andrewc156/Personal-Portfolio/issues?q=is%3Aissue%20is%3Aopen) · [New findings](#new-findings) · [Recurring patterns](#recurring-patterns)
 
 ## New findings
 
-All four problems reproduced on [the version tested](https://github.com/andrewc156/Personal-Portfolio/commit/1d24bc6f622c61d901744a97776938f260d76832) before the keyboard changes. They remain open for separate work.
+All five problems reproduced on [the version tested](https://github.com/andrewc156/Personal-Portfolio/commit/1d24bc6f622c61d901744a97776938f260d76832) before the keyboard changes. The WebKit return in #195 required a simulated change to the page height on that build. All five remain open.
 
 - **[#190](https://github.com/andrewc156/Personal-Portfolio/issues/190) · Scrolling after the page settles.** After Back, wait for the page to stop, scroll down 500 pixels and press Tab. Chromium, Firefox and WebKit returned to the top. A later wheel gesture after PageUp produced another jump to the top from 300 pixels down. The timing distinguishes these reports from wheel input during restoration in #172 and #176.
 - **[#191](https://github.com/andrewc156/Personal-Portfolio/issues/191) · Focus returns below the screen.** In macOS Playwright WebKit, three quick plain Tabs or Shift+Tabs during PageUp took focus out of the page and back to Open science. The page reached the intended position, but the disclosure was entirely offscreen in all 18 observations. This differs from the scroll reversal between links in #188. Native Safari still needs confirmation.
 - **[#192](https://github.com/andrewc156/Personal-Portfolio/issues/192) · Releasing Option near the end of PageUp.** In macOS WebKit, pressing Option+Tab and then plain Tab about 250 ms later left the Email link focused above the viewport in four of four trials. Both slightly earlier and later key presses kept focus visible.
 - **[#193](https://github.com/andrewc156/Personal-Portfolio/issues/193) · Tabbing from Open science in a short window.** At 667 × 320, a second Tab near the end of PageUp could move focus to Overview while the page scrolled past it. Focus was offscreen in 3 of 48 Chromium trials and 11 of 48 WebKit trials.
+- **[#195](https://github.com/andrewc156/Personal-Portfolio/issues/195) · Back stops above the reading position.** Before any keypress, [WebKit on Linux](https://github.com/andrewc156/Personal-Portfolio/actions/runs/52288685703/job/161706531064) returned 31 pixels above the position where the reader followed About. In a controlled test on macOS, a shorter first layout left WebKit 15 pixels above the original position even after the fonts loaded. That changed the first fully visible control from Open science to Spectral analysis. The exact cause on Linux is still unknown.
 
 ## Recurring patterns
 
-**Accessibility issues span five areas.** Of the 92 issues labeled `bug`, 58 also carry `accessibility`. All 17 open bugs at that time had both labels. The four other open issues need Andrew's input (#8, #12, #100 and #105).
+**Accessibility issues span five areas.** Of the 93 issues labeled `bug`, 59 also carry `accessibility`. All 18 open bugs at that time had both labels. The four other open issues need Andrew's input (#8, #12, #100 and #105).
 
 | Area | Issues | Open | Bug | Accessibility | Both labels |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Colorado explorer](#colorado-explorer) | 33 | 1 | 26 | 19 | 17 |
 | [Terrain and Art settings](#terrain-and-art-settings) | 25 | 3 | 22 | 14 | 13 |
 | [Research, work and CV](#research-work-and-cv) | 23 | 3 | 10 | 8 | 5 |
-| [Navigation and focus](#navigation-and-focus) | 22 | 8 | 20 | 17 | 16 |
+| [Navigation and focus](#navigation-and-focus) | 23 | 9 | 21 | 18 | 17 |
 | [Hosting, setup and testing](#hosting-setup-and-testing) | 16 | 1 | 5 | 0 | 0 |
 | [Layout and shared controls](#layout-and-shared-controls) | 9 | 5 | 9 | 7 | 7 |
-| **Total** | **128** | **21** | **92** | **65** | **58** |
+| **Total** | **129** | **22** | **93** | **66** | **59** |
 
 Each issue appears in one area, chosen by its main subject. GitHub labels can overlap. Filing dates reflect when people reported problems. For example, 50 issues were filed on December 25 UTC, so the spike alone tells us little about when those problems began.
 
 ### What to test together
 
-- **The Colorado explorer and generated terrain account for 48 of 92 bugs.** A visible selection can disagree with the cursor, highlighted lake or spoken description (#37, #38, #134, #135, #148). Switch between pointer, touch and keyboard while the map changes. Compare the highlight, the readout and the screen reader announcement after each action.
-- **Navigation depends on the next input.** Back and Forward can land in the right place, then Tab moves the reader away (#143, #167, #168, #171, #172, #176, #188). Test both directions while the page is moving, at the last frame and after it settles. Include both links and disclosures as starting points. Check which element has focus, how much is visible and where the next two keys land.
+- **The Colorado explorer and generated terrain account for 48 of 93 bugs.** A visible selection can disagree with the cursor, highlighted lake or spoken description (#37, #38, #134, #135, #148). Switch between pointer, touch and keyboard while the map changes. Compare the highlight, the readout and the screen reader announcement after each action.
+- **Navigation depends on the next input.** Back and Forward can land in the right place, then Tab moves the reader away (#143, #167, #168, #171, #172, #176, #188). First check whether the browser restored the original position as the page loaded (#195). Test both directions while the page is moving, at the last frame and after it settles. Include both links and disclosures as starting points. Check which element has focus, how much is visible and where the next two keys land.
 - **Enlarged text exposes shared layout limits.** Header, data link, CV and research reports (#81, #153, #160, #169, #170) describe sideways scrolling. Five later reports cover 300% text across different parts of the site (#183 through #187). Check widths of 280 and 320 CSS pixels with enlarged text. Include the skip link, focus ring, long titles and error page.
 - **Slow and failed downloads need separate checks.** A delayed font or image can hold up controls (#55, #124). A missing script can strand a reader without usable content (#129, #130, #146). Test a stalled request and a failed request separately. Check which controls work and what the reader can still see.
 
@@ -162,6 +163,7 @@ Dates are in UTC. Follow an issue number for its reproduction steps, discussion 
 | [#191](https://github.com/andrewc156/Personal-Portfolio/issues/191) | Keep Open science visible when plain Tab cycles back into the page during PageUp in macOS WebKit | 2026-12-28 | Open | `bug` `accessibility` |
 | [#192](https://github.com/andrewc156/Personal-Portfolio/issues/192) | Keep focus visible when Option is released as PageUp finishes in macOS WebKit | 2026-12-28 | Open | `bug` `accessibility` |
 | [#193](https://github.com/andrewc156/Personal-Portfolio/issues/193) | Keep the second Tab visible when PageUp starts on Open science in a short window | 2026-12-28 | Open | `bug` `accessibility` |
+| [#195](https://github.com/andrewc156/Personal-Portfolio/issues/195) | Keep the reading position when WebKit restores a shorter homepage after Back from About | 2026-12-28 | Open | `bug` `accessibility` |
 
 ### Hosting, setup and testing
 
