@@ -1066,9 +1066,9 @@ export class HeroController {
           this.cycleHighlight(1);
           break;
         case 'Escape':
-          if (this.highlight < 0 && !this.followMapHover) return;
+          if (this.selection) e.preventDefault();
           this.highlightRow(-1);
-          break;
+          return;
         case 'n':
         case 'N':
           this.newTerrain();
