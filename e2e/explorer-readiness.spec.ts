@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { hexToRgb } from '../src/lib/viz/common/color';
 import { IDENTITY, NEUTRAL_WATER } from '../src/lib/viz/explorer/palette';
 
@@ -92,6 +92,297 @@ test('a pending and then failed grid keeps the table usable until a successful r
   await page.reload();
   await expectLive(page);
 });
+
+async function settledTop(target: Locator) {
+  return target.evaluate(async (element) => {
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return element.getBoundingClientRect().top;
+  });
+}
+
+const guideNames = {
+  '#lakes': 'Longest-lived lakes',
+  '#how-to-read': 'How to read the barcode',
+  '#about-data': 'About the data',
+};
+
+async function followGuide(page: Page, fragment: keyof typeof guideNames) {
+  await page.route(url, async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    const body = (await response.text()).replace(
+      /(<(?:a|area)\b[^>]*?\s)href\s*=\s*(?!["']?(?:\/(?![\/\\])|#))(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      '$1href="#inert"',
+    );
+    await route.fulfill({ response, body });
+  });
+  await page.addInitScript((hash) => {
+    window.addEventListener(
+      'click',
+      (event) => {
+        const link = event.target instanceof Element && event.target.closest('a[href],area[href]');
+        if (
+          link &&
+          (!(link instanceof HTMLAnchorElement) || link.href !== new URL(hash, location.href).href)
+        ) {
+          event.preventDefault();
+        }
+      },
+      true,
+    );
+  }, fragment);
+  await Promise.all([page.waitForRequest(grid), page.goto(url, { waitUntil: 'domcontentloaded' })]);
+  await expect(page).toHaveURL(url);
+  expect(
+    await page.evaluate(() =>
+      [...document.links].every(
+        (link) => link.origin === location.origin && link.protocol === location.protocol,
+      ),
+    ),
+  ).toBe(true);
+  const guide = page
+    .locator('[data-explorer] .ex-noscript')
+    .getByRole('link', { name: guideNames[fragment], exact: true });
+  const destination = new URL(fragment, page.url()).href;
+  await expect(page.locator(fragment + ' > h2')).toHaveText(guideNames[fragment]);
+  await guide.focus();
+  await expect(guide).toHaveAttribute('href', fragment);
+  await expect(guide).toHaveJSProperty('href', destination);
+  await expect(guide).toBeFocused();
+  await guide.press('Enter');
+  await expect(page).toHaveURL(destination);
+}
+
+async function openLakeTable(page: Page, summary: Locator) {
+  await page.keyboard.press('Tab');
+  await expect(summary).toHaveText('Ranked table of 21 lakes');
+  await expect(summary).toBeFocused();
+  await summary.press('Space');
+  await expect(page.locator('#lakes table')).toBeVisible();
+  await expect(page.locator('#lakes').getByRole('button')).toHaveCount(0);
+}
+
+const readingCases = [
+  ['summary', 'auto'],
+  ['summary', 'none'],
+  ['focused reference barcode', 'auto'],
+  ['focused reference barcode', 'none'],
+  ['introductory paragraph', 'auto'],
+  ['introductory paragraph', 'none'],
+  ['first row with table focus', 'none'],
+  ['summary with only the map edge visible', 'none'],
+  ['lower row', 'auto'],
+  ['lower row', 'none'],
+  ['page top', 'none'],
+  ['barcode guide with table closed', 'auto', '#how-to-read'],
+  ['barcode guide with table closed', 'none', '#how-to-read'],
+  ['data guide with table closed', 'auto', '#about-data'],
+  ['data guide with table closed', 'none', '#about-data'],
+  ['barcode heading after leaving the open table', 'auto'],
+  ['barcode heading after leaving the open table', 'none'],
+] as const;
+
+const tabletCases = [
+  ['last row with table focus', 'auto'],
+  ['last row with table focus', 'none'],
+  ['map with the focused summary peeking in', 'auto'],
+  ['map with the focused reference barcode peeking in', 'auto'],
+] as const;
+
+for (const [width, height, cases] of [
+  [375, 812, readingCases],
+  [768, 1024, tabletCases],
+  [1280, 800, readingCases],
+] as const) {
+  for (const [position, anchoring, fragment = '#lakes'] of cases) {
+    test(`late grid keeps the ${position} at ${width}px with overflow-anchor ${anchoring}`, async ({
+      page,
+      baseURL,
+      browserName,
+    }) => {
+      expect(baseURL).toMatch(/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/);
+      await page.setViewportSize({ width, height });
+      const release = Promise.withResolvers<void>();
+      await page.route(grid, async (route) => {
+        await release.promise;
+        await route.continue();
+      });
+      const stage = page.locator('[data-ex-stage]');
+      const rows = page.locator('#lakes tbody tr');
+      const summary = page.locator('#lakes > details > summary');
+      const intro = page.locator('#lakes > details[open] > p');
+      const reference = intro.getByRole('link', { name: 'reference barcode', exact: true });
+      const region = page.getByRole('region', {
+        name: 'Table of the longest-lived lakes',
+        exact: true,
+      });
+      const open = fragment === '#lakes';
+      const barcodeHeading = page.locator('#how-to-read > h2');
+      const target = {
+        summary,
+        'focused reference barcode': reference,
+        'introductory paragraph': intro,
+        'first row with table focus': rows.first(),
+        'last row with table focus': rows.nth(20),
+        'map with the focused summary peeking in': stage,
+        'map with the focused reference barcode peeking in': stage,
+        'summary with only the map edge visible': summary,
+        'lower row': rows.nth(12),
+        'page top': page.locator('h1'),
+        'barcode guide with table closed': barcodeHeading,
+        'data guide with table closed': page.locator('#about-data > h2'),
+        'barcode heading after leaving the open table': barcodeHeading,
+      }[position];
+      const details = page.locator('#lakes > details');
+      let expectedFocus = summary;
+      let before: number;
+      let trace;
+      try {
+        await followGuide(page, fragment);
+        if (open) await openLakeTable(page, summary);
+        await expect(details).toHaveJSProperty('open', open);
+        if (anchoring === 'none') {
+          await page.evaluate(() =>
+            document.documentElement.style.setProperty('overflow-anchor', 'none'),
+          );
+        }
+        await expect(page.locator('html')).toHaveCSS('overflow-anchor', anchoring);
+        const atIntro =
+          target === reference || target === intro || position === 'first row with table focus';
+        const focusReference =
+          target === reference || position === 'map with the focused reference barcode peeking in';
+        if (atIntro || focusReference) {
+          await expect(reference).toHaveAttribute('href', '/data/colorado/barcode.json');
+          if (focusReference) {
+            if (browserName === 'chromium') await page.keyboard.press('Tab');
+            else await reference.focus();
+            await expect(reference).toBeFocused();
+            expectedFocus = reference;
+          } else if (target === intro) {
+            await summary.blur();
+            expectedFocus = page.locator('body');
+          } else {
+            await region.focus();
+            expectedFocus = region;
+          }
+        }
+        if (atIntro) {
+          const anchor = target === intro ? intro : reference;
+          await settledTop(anchor);
+          await anchor.evaluate(
+            (element, y) =>
+              scrollBy({ top: element.getBoundingClientRect().top - y, behavior: 'instant' }),
+            target === intro ? -8 : 8,
+          );
+          await expect(reference).toBeInViewport();
+          expect(
+            await summary.evaluate((el) => el.getBoundingClientRect().bottom),
+          ).toBeLessThanOrEqual(0);
+        } else if (position === 'summary with only the map edge visible') {
+          await summary.blur();
+          expectedFocus = page.locator('body');
+          await settledTop(stage);
+          await stage.evaluate((el) =>
+            scrollBy({ top: el.getBoundingClientRect().bottom - 16, behavior: 'instant' }),
+          );
+          await expect(stage).toBeInViewport();
+          await expect(rows.first()).toBeInViewport();
+        } else if (target === stage) {
+          await settledTop(expectedFocus);
+          await expectedFocus.evaluate((el) =>
+            scrollBy({
+              top: el.getBoundingClientRect().top - innerHeight + 8,
+              behavior: 'instant',
+            }),
+          );
+          expect(Math.abs((await settledTop(expectedFocus)) - (height - 8))).toBeLessThanOrEqual(1);
+          await expect(expectedFocus).toBeInViewport();
+          const visibleHeight = (target: Locator) =>
+            target.evaluate((el) => {
+              const { top, bottom } = el.getBoundingClientRect();
+              return Math.min(innerHeight, bottom) - Math.max(0, top);
+            });
+          expect(await visibleHeight(stage)).toBeGreaterThan(await visibleHeight(details));
+          await expect(page).toHaveURL(url + fragment);
+        } else if (position === 'last row with table focus') {
+          await region.focus();
+          expectedFocus = region;
+          await settledTop(target);
+          await target.evaluate((row) =>
+            scrollTo({
+              top: Math.ceil(scrollY + row.getBoundingClientRect().top),
+              behavior: 'instant',
+            }),
+          );
+          expect(await settledTop(region)).toBeLessThan(0);
+        } else if (position === 'lower row') {
+          await target.evaluate((row) =>
+            row.scrollIntoView({ block: 'start', behavior: 'instant' }),
+          );
+        } else if (position === 'page top') {
+          await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+        } else if (position === 'barcode heading after leaving the open table') {
+          await target.evaluate((heading) =>
+            scrollBy({ top: heading.getBoundingClientRect().top - 40, behavior: 'instant' }),
+          );
+        }
+        if (open && target !== summary && target !== stage)
+          await expect(summary).not.toBeInViewport();
+        if (open) await expect(expectedFocus).toBeFocused();
+        await expect(target).toBeInViewport();
+        before = await settledTop(target);
+        if (position === 'last row with table focus') {
+          expect(Math.abs(before)).toBeLessThanOrEqual(1);
+          expect(
+            await rows.nth(19).evaluate((row) => row.getBoundingClientRect().bottom),
+          ).toBeLessThanOrEqual(0);
+        }
+        if (target === reference) expect(Math.abs(before - 8)).toBeLessThanOrEqual(1);
+        if (target === intro) expect(Math.abs(before + 8)).toBeLessThanOrEqual(1);
+        trace = await target.evaluateHandle((element, start) => {
+          const focus = document.activeElement;
+          let maxShift = 0;
+          function sample() {
+            maxShift = Math.max(maxShift, Math.abs(element.getBoundingClientRect().top - start));
+            frame = requestAnimationFrame(sample);
+          }
+          let frame = requestAnimationFrame(sample);
+          return () => {
+            cancelAnimationFrame(frame);
+            return { maxShift, sameFocus: document.activeElement === focus };
+          };
+        }, before);
+      } finally {
+        release.resolve();
+      }
+      await expectLive(page);
+      expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
+      await expect(target).toBeInViewport();
+      const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
+      expect(maxShift).toBeLessThanOrEqual(1);
+      expect(sameFocus).toBe(true);
+      await expect(page).toHaveURL(url + fragment);
+      await expect(details).toHaveJSProperty('open', open);
+      await expect(rows).toHaveCount(21);
+      if (!open) {
+        await expect(page.locator('#lakes table')).toBeHidden();
+        return;
+      }
+      await expect(expectedFocus).toBeFocused();
+      await expect(rows.last()).toBeVisible();
+      if (position === 'summary') {
+        const show = rows
+          .nth(1)
+          .getByRole('button', { name: 'Show lake 1 on the map', exact: true });
+        await show.focus();
+        await expect(show).toBeFocused();
+        await show.press('Space');
+        await expect(page.locator('[data-ex-stage]')).toBeFocused();
+        await expect(page.locator('#ex-card-title')).toHaveText(/^Lake\s1 · birth cell/);
+      }
+    });
+  }
+}
 
 async function selectLake(page: Page) {
   await expectLive(page);
