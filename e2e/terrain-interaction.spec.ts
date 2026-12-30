@@ -272,6 +272,188 @@ test('Escape clears a selection before closing desktop settings', async ({ page 
   await expect(settings).toBeFocused();
 });
 
+test.describe('#180 keyboard selection while Art settings resizes the terrain', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() !== 'document') return route.fallback();
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /(\shref\s*=\s*)(?!["']?(?:\/(?![\/\\])|#))(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+        '$1"#inert"',
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.addInitScript(() => {
+      for (const type of ['click', 'auxclick']) {
+        window.addEventListener(
+          type,
+          (event) => {
+            if (!(event.target instanceof Element)) return;
+            const link = event.target.closest<HTMLAnchorElement>('a[href], area[href]');
+            if (link && (link.origin !== location.origin || link.protocol !== location.protocol))
+              event.preventDefault();
+          },
+          true,
+        );
+      }
+    });
+    await freezeClock(page);
+  });
+
+  async function openDrawer(page: Page) {
+    const hero = await openTerrain(page);
+    expect(
+      await page.evaluate(() =>
+        [...document.links].every(
+          (link) => link.origin === location.origin && link.protocol === location.protocol,
+        ),
+      ),
+    ).toBe(true);
+    const settings = page.getByRole('button', { name: 'Art settings', exact: true });
+    const readout = hero.locator('[data-hero-readout]');
+    const summary = hero.locator('[data-hero-summary]');
+    const map = hero.locator('[data-hero-map]');
+    const canvasWidth = () => map.evaluate((el) => (el as HTMLCanvasElement).width);
+    const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
+    const closedCanvas = await canvasWidth();
+    const closedGrid = await gridWidth();
+    await settings.focus();
+    await expect(settings).toBeFocused();
+    await settings.press('Space');
+    await expect.poll(canvasWidth).toBeLessThan(closedCanvas);
+    expect(await gridWidth()).toBe(closedGrid);
+    await hero.focus();
+    await expect(hero).toBeFocused();
+    await hero.press('End');
+    const narrowGrid = async () => (await gridWidth()) < closedGrid;
+    const expectSelection = async (row: number) => {
+      await page.clock.runFor(600);
+      await expect(settings).toHaveAttribute('aria-expanded', 'true');
+      expect(await narrowGrid()).toBe(true);
+      expect(await hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow)).toBe(row);
+    };
+    const expectRestoredSize = async () => {
+      await expect.poll(canvasWidth).toBe(closedCanvas);
+      await page.clock.runFor(600);
+      expect(await gridWidth()).toBe(closedGrid);
+    };
+    return { hero, settings, readout, summary, narrowGrid, expectSelection, expectRestoredSize };
+  }
+
+  test('keys before the first resize notification select on the narrower map', async ({ page }) => {
+    const hero = await openTerrain(page);
+    const settings = page.getByRole('button', { name: 'Art settings', exact: true });
+    await settings.focus();
+    await expect(settings).toBeFocused();
+
+    const closedGrid = await hero.evaluate(async (root) => {
+      for (const link of document.links) {
+        if (link.origin !== location.origin || link.protocol !== location.protocol)
+          throw new Error('Unexpected external link on the terrain page');
+      }
+      const toggle = document.activeElement;
+      if (
+        !(toggle instanceof HTMLButtonElement) ||
+        !toggle.matches('[data-settings-toggle][aria-controls="settings-panel"]')
+      )
+        throw new Error('Expected focus on the Art settings button');
+      const map = root.querySelector('[data-hero-map]');
+      if (!(root instanceof HTMLElement) || !(map instanceof HTMLCanvasElement))
+        throw new Error('Expected the terrain and its map canvas');
+
+      const gridWidth = root.__hero!.grid.W;
+      const cssWidth = map.getBoundingClientRect().width;
+      const canvasWidth = map.width;
+      const narrowed = new Promise<void>((resolve) => {
+        const observer = new ResizeObserver(([entry]) => {
+          if (entry.contentRect.width >= cssWidth) return;
+          observer.disconnect();
+          resolve();
+        });
+        observer.observe(map);
+      });
+
+      toggle.click();
+      root.focus();
+      if (map.getBoundingClientRect().width >= cssWidth || map.width !== canvasWidth)
+        throw new Error('Expected a narrower layout with the original canvas width');
+      for (const key of ['End', 'ArrowDown']) {
+        if (document.activeElement !== root) throw new Error('Expected focus on the terrain');
+        root.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
+      await narrowed;
+      return gridWidth;
+    });
+
+    await page.clock.runFor(600);
+    await expect(settings).toHaveAttribute('aria-expanded', 'true');
+    await expect(hero).toBeFocused();
+    const settledGrid = await hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
+    expect(settledGrid).toBeLessThan(closedGrid);
+    expect(await hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow)).toBe(0);
+    await expect(hero.locator('[data-hero-readout]')).toHaveText(/^Lake 1 · born/);
+    await expect(hero.locator('[data-hero-summary]')).toHaveText(/^Selected Lake 1:/);
+  });
+
+  test('the first Escape clears the lake and the second restores the wide map', async ({
+    page,
+  }) => {
+    const { hero, settings, readout, summary, expectSelection, expectRestoredSize } =
+      await openDrawer(page);
+    await hero.press('ArrowDown');
+    await expect(readout).toHaveText(/^Lake 1 · born/);
+    await expectSelection(0);
+    await expect(readout).toHaveText(/^Lake 1 · born/);
+    await expect(summary).toHaveText(/^Selected Lake 1:/);
+    await hero.press('Escape');
+    await expect(hero).toBeFocused();
+    await expect(settings).toHaveAttribute('aria-expanded', 'true');
+    await expect(readout).toHaveText(/^Level /);
+    await hero.press('Escape');
+    await expect(settings).toBeFocused();
+    await expect(settings).toHaveAttribute('aria-expanded', 'false');
+    await expectRestoredSize();
+  });
+
+  for (const delay of [199, 201]) {
+    test(`repeated arrows at ${delay} ms describe the lake on the narrower map`, async ({
+      page,
+    }) => {
+      const { hero, readout, summary, narrowGrid, expectSelection } = await openDrawer(page);
+      await page.clock.runFor(delay);
+      expect(await narrowGrid()).toBe(delay > 200);
+      await hero.press('ArrowDown');
+      await hero.press('ArrowDown');
+      await expectSelection(1);
+      await expect(readout).toHaveText(
+        'Lake 5 · born 41 m · spills into Lake 1 at 163 m · persistence 121 m',
+      );
+      await expect(summary).toHaveText(
+        'Selected Lake 5: born at 41 m, spills into Lake 1 at 163 m, persistence 121 m.',
+      );
+    });
+  }
+
+  for (const action of ['Escape', 'n']) {
+    test(`${action} before the timer leaves the map unselected`, async ({ page }) => {
+      const { hero, readout, summary, expectSelection } = await openDrawer(page);
+      await hero.press('ArrowDown');
+      await expect(readout).toHaveText(/^Lake 1 · born/);
+      if (action === 'n') {
+        await page.evaluate(() => {
+          Math.random = () => 0.0007775;
+        });
+      }
+      await hero.press(action);
+      await expectSelection(-1);
+      await expect(hero).toBeFocused();
+      await expect(readout).toHaveText('Level 1000 m · 1 lake');
+      await expect(summary).toContainText(`Paused. Terrain ${action === 'n' ? 777 : 42}.`);
+      await expect(summary).not.toContainText('Selected');
+    });
+  }
+});
+
 test.describe('touch selection', () => {
   test.use({
     viewport: { width: 375, height: 812 },
