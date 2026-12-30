@@ -148,6 +148,12 @@ textarea {
   padding-inline: var(--gutter);
 }
 
+@media screen {
+  .container:is(.home-section, .research-index, .rw, .not-found) {
+    padding-inline: clamp(5px, 50% - 3rem, var(--gutter));
+  }
+}
+
 .section {
   padding-block: var(--space-7);
   scroll-margin-top: var(--space-4);
