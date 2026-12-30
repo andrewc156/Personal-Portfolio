@@ -350,6 +350,9 @@ export class HeroController {
 
   /** Move the highlight to the next/previous bar that exists at the current level. */
   cycleHighlight(dir: 1 | -1): void {
+    const map = this.els.map.getBoundingClientRect();
+    if (map.width !== this.mapCss.w || map.height !== this.mapCss.h) this.measure(map);
+    this.resizeGrid();
     const level = this.level();
     const rows = this.stripRows;
     const n = rows.length;
@@ -573,9 +576,8 @@ export class HeroController {
     this.schedule();
   };
 
-  private measure(): boolean {
+  private measure(m = this.els.map.getBoundingClientRect()): void {
     this.dpr = Math.min(DPR_CAP, Math.max(1, window.devicePixelRatio || 1));
-    const m = this.els.map.getBoundingClientRect();
     const s = this.els.strip.getBoundingClientRect();
     const mw = Math.round(this.dpr * m.width);
     const mh = Math.round(this.dpr * m.height);
@@ -592,10 +594,8 @@ export class HeroController {
     this.stripCss = { w: s.width, h: s.height };
     this.L = stripLayout(s.width, s.height, this.dpr);
     this.stripState.font = stripFont(this.dpr);
-    const changed = m.width !== this.mapCss.w || m.height !== this.mapCss.h;
     this.mapCss = { w: m.width, h: m.height };
     this.dirty = true;
-    return changed;
   }
 
   private onResize = (): void => {
@@ -605,15 +605,18 @@ export class HeroController {
     clearTimeout(this.resizeTimer);
     this.resizeTimer = window.setTimeout(() => {
       this.resizeTimer = 0;
-      const { W, H } = gridSize(this.mapCss.w, this.mapCss.h);
-      if (W !== this.t.W || H !== this.t.H) {
-        this.build();
-        this.dirty = true;
-        this.queueSummary(300);
-        this.schedule();
-      }
+      this.resizeGrid();
     }, 200);
   };
+
+  private resizeGrid(): void {
+    const { W, H } = gridSize(this.mapCss.w, this.mapCss.h);
+    if (W === this.t.W && H === this.t.H) return;
+    this.build();
+    this.dirty = true;
+    this.queueSummary(300);
+    this.schedule();
+  }
 
   private schedule(): void {
     if (this.signal.aborted || !this.onscreen || !this.visible) return;
