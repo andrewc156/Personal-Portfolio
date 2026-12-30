@@ -1,5 +1,4 @@
 #!/bin/bash
-# Execute the local-only header verification from CI, with temporary files under docs/checks.
 set -euo pipefail
 export WRANGLER_SEND_METRICS=false
 export HEADERS_BASE_URL=http://127.0.0.1:8788

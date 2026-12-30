@@ -1,5 +1,3 @@
-/** Pure formatting helpers for work items (no Astro imports, so they are unit-testable). */
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "2025-03" or "2025-03-14" → "Mar 2025". Empty or malformed → "". */
@@ -11,13 +9,11 @@ export function formatMonth(date: string): string {
   return `${MONTHS[month - 1]} ${m[1]}`;
 }
 
-/** Machine-readable value for <time datetime>. */
 export function isoDate(date: string): string {
   return /^\d{4}-\d{2}(-\d{2})?$/.test(date) ? date : '';
 }
 
 export interface DateRange {
-  /** Start, as "Mon YYYY" (empty when the item has no date). */
   start: string;
   /** End, as "Mon YYYY", "Present" for ongoing work, or "" for a single date. */
   end: string;
@@ -36,17 +32,12 @@ export function formatRange(date: string, end = '', ongoing = false): DateRange 
   return { start, end: e && e !== start ? e : '' };
 }
 
-/**
- * One piece of content text. `math` pieces render in italics (<i>), `sup` pieces as
- * superscript (<sup>); everything else is plain text.
- */
 export interface TextSegment {
   text: string;
   math: boolean;
   sup?: boolean;
 }
 
-/** `$…$` inline math, or `^…^` superscript (no spaces), e.g. "$k$^th^". */
 const MARKUP_RE = /\$([^$\n]+)\$|\^([^\^\s]+)\^/g;
 
 /**
@@ -87,7 +78,6 @@ export function compareWork(
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** True when `name` is Andrew (display or full name), compared case-insensitively. */
 export function isAndrewName(name: string, names: readonly string[]): boolean {
   const n = name.trim().toLowerCase();
   return names.some((x) => x.trim().toLowerCase() === n);

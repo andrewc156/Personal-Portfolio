@@ -1,4 +1,3 @@
-// F9 attempt 4: find missing spaces in rendered text (e.g. "does.With") on every page. Checker-owned.
 import { chromium } from '@playwright/test';
 const routes = ['/', '/garden/', '/research/', '/research/water-quality/', '/research/number-theory/', '/research/spectral-fractals/', '/rising-water/', '/cv/', '/about/', '/no-such-page/'];
 const b = await chromium.launch();

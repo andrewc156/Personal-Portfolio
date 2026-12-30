@@ -1,5 +1,4 @@
-// Checker mutation test: the attempt-2 anchor loop (copied verbatim) must FAIL
-// when nav clicks only change the hash without scrolling (MUTATE=1) and PASS otherwise.
+// anchor loop must FAIL when nav clicks only change the hash without scrolling (MUTATE=1) and PASS otherwise.
 import { test, expect } from '@playwright/test';
 const SECTION_ANCHORS = ['mission', 'work', 'research', 'open-science'];
 test('anchor loop', async ({ page }) => {

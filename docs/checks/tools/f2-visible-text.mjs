@@ -1,4 +1,3 @@
-// Visible text of each page via a real browser (JS on), plus raw-HTML regex grep of dist/.
 import { chromium } from 'playwright';
 const B = 'http://localhost:4321';
 const pages = process.argv.slice(2);

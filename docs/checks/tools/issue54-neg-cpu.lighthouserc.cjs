@@ -1,4 +1,3 @@
-// Issue #54 checker negative proof B: real config and real budgets, unchanged.
 // Only the CPU slowdown is raised so the pages genuinely score lower, to show a real
 // sub-floor score fails the run. Reports go to NEG_OUT. Run from repo root.
 const path = require('node:path');

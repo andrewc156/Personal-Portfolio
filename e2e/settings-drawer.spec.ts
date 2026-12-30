@@ -131,7 +131,6 @@ test('the scrolled header stays pinned until the wide drawer finishes closing', 
   await expect(gear).toBeFocused();
   await expect(gear).toBeInViewport({ ratio: 1 });
 
-  // Scrolling again must move the released header offscreen.
   await page.evaluate(() =>
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
   );

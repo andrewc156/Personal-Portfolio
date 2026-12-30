@@ -1,5 +1,3 @@
-// F6 checker probe: TDA / readout / click / hover / controls checks against my own reference
-// (docs/checks/tools/f6_ref.py output + my own BFS below). No import from src/ or builder helpers.
 // Usage: node docs/checks/tools/f6_probe.mjs <ref.json>   (preview must be on :4321)
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -37,7 +35,6 @@ function components(t) {
   }
   return { lab, count, wet, area: (100 * area) / totA };
 }
-// my identity slots: essential 0, ranks 1..11
 const slot = new Map(); slot.set(ref.essential[2], 0); ref.ranked.slice(0, 11).forEach((b, k) => slot.set(b[2], k + 1));
 const rankOf = new Map(ref.ranked.map((b, k) => [b[2], k + 1])); rankOf.set(ref.essential[2], 0);
 const west = meta.native.extent[0], north = meta.native.extent[3], NW = meta.native.width, NH = meta.native.height;
@@ -59,7 +56,6 @@ ok(/matches barcode\.json \(600 of 600/.test(status), `status: ${status.trim()}`
 ok((await page.getAttribute('[data-explorer]', 'data-match')) === 'true', 'data-match=true');
 ok((await page.textContent('h1')).trim() === 'Colorado River Basin study area (RiverNets coverage)', 'h1 label exact');
 
-// --- 1. live bars vs barcode.json vs my reference
 const live = await page.evaluate(() => {
   const e = document.querySelector('[data-explorer]').__explorer;
   return e.result.bars.map((b) => [b.birth, Number.isFinite(b.death) ? b.death : null, b.birthCell, b.deathCell, b.mergedInto]);
@@ -75,7 +71,6 @@ const api = (fn, arg) => page.evaluate(fn, arg);
 const ex = 'document.querySelector("[data-explorer]").__explorer';
 await api(() => document.querySelector('[data-explorer]').__explorer.setPlaying(false));
 
-// --- 2. readouts + overlay at several levels, both pacings (via the real slider)
 async function readRO() {
   return page.evaluate(() => ({
     level: document.querySelector('[data-ro-level]').textContent, alt: document.querySelector('[data-ro-level-alt]').textContent,
@@ -97,7 +92,6 @@ for (const pacing of ['percentile', 'linear']) {
     const good = Math.abs(ro.lv - expLevel) < 1e-9 && num(ro.level) === Number(ro.lv.toFixed(1)) && num(ro.alt) === Math.round(ft)
       && num(ro.pct) === Number(((100 * c.wet) / n).toFixed(1)) && num(ro.lakes) === c.count && num(ro.area) === Number(c.area.toFixed(1));
     ok(good, `${pacing} slider ${v}: level ${ro.lv.toFixed(3)} (exp ${expLevel.toFixed(3)}) RO "${ro.level} / ${ro.alt} / pct ${ro.pct} / lakes ${ro.lakes} / ${ro.area}" vs mine pct ${((100 * c.wet) / n).toFixed(1)} lakes ${c.count} area ${c.area.toFixed(1)}`);
-    // overlay buffer and the drawn canvas
     const img = await page.evaluate(() => { const e = document.querySelector('[data-explorer]').__explorer; return Array.from(new Uint32Array(e.image.data.buffer)); });
     let wetBad = 0, compBad = 0, slotBad = 0; const compCol = new Map();
     for (let i = 0; i < n; i++) {
@@ -120,7 +114,6 @@ const cols = [...colourOfSlot.values()];
 ok(new Set(cols).size === cols.length && !cols.includes(neutralCol), `identity colours distinct per slot (${cols.length} slots seen) and ≠ neutral`);
 await page.selectOption('#ex-pacing', 'percentile');
 
-// visible canvas sample: at level slider 641, sample cell centres on the drawn map
 await page.evaluate(() => { const s = document.querySelector('#ex-level'); s.value = '641'; s.dispatchEvent(new Event('input', { bubbles: true })); });
 await page.waitForTimeout(100);
 const drawn = await page.evaluate(() => {
@@ -133,7 +126,6 @@ const drawn = await page.evaluate(() => {
 let drawnBad = 0; for (const [i, a] of drawn.out) if ((h[i] <= drawn.level) !== a > 0) drawnBad++;
 ok(drawnBad <= 15, `drawn map canvas alpha at ${drawn.out.length} sampled cell centres vs {h≤t}: ${drawnBad} mismatches (labels may cover a few dry cells)`);
 
-// --- 3. bar clicks and table buttons
 async function checkSelection(L, how) {
   const st = await page.evaluate(() => { const e = document.querySelector('[data-explorer]').__explorer;
     return { lv: e.level, sel: e.selected && e.selected.birthCell, mask: Array.from(e.mask).reduce((a, v, i) => (v && a.push(i), a), []),
@@ -152,19 +144,16 @@ async function checkSelection(L, how) {
   ok(comp.length === basin.length, `  BFS component of pit at that level = ${comp.length} cells (basin ${basin.length})`);
 }
 function fmt1(v) { const t = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); return (v < 0 ? '−' : '') + t; }
-// table buttons: ranks 1,2,3,5,8,13,17,20
 for (const r of [1, 2, 3, 5, 8, 13, 17, 20]) {
   const L = ref.lakes.find((x) => x.rank === r);
   await page.click(`button[data-lake-cell="${L.bi}"]`);
   await page.waitForTimeout(150);
   await checkSelection(L, 'table button');
 }
-// lowest lake button
 await page.click(`button[data-lake-cell="${ref.essential[2]}"]`); await page.waitForTimeout(100);
 const ess = await page.evaluate(() => ({ lv: document.querySelector('[data-explorer]').__explorer.level, t: document.querySelector('[data-ex-card-text]').textContent }));
 const [el, elo] = center(ref.essential[2]);
 ok(ess.lv === sortedH[n - 1] && ess.t.replace(/ /g, ' ').startsWith(`Born at ${fmt1(ref.essential[0])} m near ${ll(el, elo)}. It never merges`), `lowest lake button: level max ${ess.lv}, card "${ess.t}"`);
-// bar clicks on the strip canvas: pick rows for ranks 4, 6, 7, 9, 10, 11, 14, 22 among drawn rows
 await page.evaluate(() => document.querySelector('[data-explorer]').scrollIntoView({behavior:'instant'})); await page.waitForTimeout(1200);
 for (const r of [4, 6, 7, 9, 10, 11, 14, 22]) {
   const L = ref.lakes.find((x) => x.rank === r);
@@ -179,7 +168,6 @@ for (const r of [4, 6, 7, 9, 10, 11, 14, 22]) {
   await checkSelection(L, `bar click (row ${pos.k})`);
 }
 
-// --- 4. hover elevation + lat/lon
 await page.evaluate(() => { const s = document.querySelector('#ex-level'); s.value = '500'; s.dispatchEvent(new Event('input', { bubbles: true })); });
 const box = await page.locator('[data-ex-map]').boundingBox();
 let hovBad = 0; const hovCells = [981, 1300, 133025, 56383, 17991, 133686, 70000, 12345, 99999, 4925, 58027, 1, 2*326+325, 413*326+5];
@@ -199,7 +187,6 @@ for (const i of hovCells) {
 }
 ok(hovBad === 0, `hover readout exact at ${hovCells.length} cells (incl. corners, min, max)`);
 
-// --- 5. units toggle
 await page.click(`button[data-lake-cell="${ref.lakes[2].bi}"]`); await page.waitForTimeout(100);
 await page.click('[data-ex-units="ft"]'); await page.waitForTimeout(100);
 const ftS = await page.evaluate(() => ({ lv: document.querySelector('[data-ro-level]').textContent, alt: document.querySelector('[data-ro-level-alt]').textContent, card: document.querySelector('[data-ex-card-text]').textContent, tab: document.querySelector('[data-lake-row] [data-m]').textContent, l: document.querySelector('[data-explorer]').__explorer.level }));
@@ -208,7 +195,6 @@ ok(ftS.lv.replace(/ /g, ' ') === `${Math.round(ftS.l / 0.3048).toLocaleString('
   `units ft: level "${ftS.lv}" alt "${ftS.alt}"; card "${ftS.card}"; table first cell "${ftS.tab}"`);
 await page.click('[data-ex-units="m"]');
 
-// --- 6. min persistence and top-N controls
 async function setRange(sel, v) { await page.evaluate(([sel, v]) => { const s = document.querySelector(sel); s.value = String(v); s.dispatchEvent(new Event('input', { bubbles: true })); }, [sel, v]); await page.waitForTimeout(50); }
 const allRanked = ref.bars.filter((b) => b[1] !== null).map((b, k) => ({ b, k })).sort((a, c) => (c.b[1] - c.b[0]) - (a.b[1] - a.b[0]) || a.k - c.k).map((x) => x.b);
 for (const [mp, tn] of [[10, 40], [1, 600], [50, 600], [100, 5], [200, 100], [400, 600], [1, 5]]) {

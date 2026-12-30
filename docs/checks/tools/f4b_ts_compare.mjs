@@ -1,4 +1,3 @@
-// F4b checker: run committed TS engine (src/lib/tda) on grid.f32, compare with barcode.json and my pairs.
 import { readFileSync } from 'node:fs';
 import { computeH0 } from '../../../src/lib/tda/index.ts';
 const [gridPath, bcPath, minePath] = process.argv.slice(2);

@@ -13,8 +13,6 @@ import {
 } from '../../../src/lib/viz/hero/model.ts';
 import { generateTerrain, gridSize, heightRange } from '../../../src/lib/viz/hero/terrain.ts';
 
-/** F19b: the hero's first frame starts part-way up, so it already shows a few lakes. */
-
 function setup(seed: number, cssW = 565, cssH = 318, pacing: Pacing = 'linear') {
   const { W, H } = gridSize(cssW, cssH);
   const heights = generateTerrain(W, H, { seed, scale: 1.5, roughness: 0.5 });

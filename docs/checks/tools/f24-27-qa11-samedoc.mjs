@@ -1,5 +1,3 @@
-// F25 checker: QA-11 same-document Back (/#research -> /) with focus on a Research card link.
-// Usage: node docs/checks/tools/f24-27-qa11-samedoc.mjs [base]
 import { chromium } from '@playwright/test';
 const B = process.argv[2] ?? 'http://localhost:4321';
 const browser = await chromium.launch();

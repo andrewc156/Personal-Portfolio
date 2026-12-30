@@ -1,4 +1,3 @@
-/* Base styles. All values come from tokens.css. */
 @import '@fontsource/ibm-plex-sans/latin-400.css';
 @import '@fontsource/ibm-plex-sans/latin-400-italic.css';
 @import '@fontsource/ibm-plex-sans/latin-600.css';
@@ -15,7 +14,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* F28: no grey/blue tap flash; controls give their own :active feedback. */
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -120,7 +118,6 @@ textarea {
   color: inherit;
 }
 
-/* Visible focus everywhere */
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -151,7 +148,6 @@ textarea {
   padding-inline: var(--gutter);
 }
 
-/* Home and content sections */
 .section {
   padding-block: var(--space-7);
   scroll-margin-top: var(--space-4);
@@ -174,7 +170,6 @@ textarea {
   margin: 0 0 var(--space-2);
 }
 
-/* Generic button used by the shell and the settings panel */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -216,7 +211,6 @@ textarea {
   opacity: 0.6;
 }
 
-/* Use a consistent control box while keeping the browser's native select menu. */
 .select-field {
   -webkit-appearance: none;
   appearance: none;
@@ -225,7 +219,6 @@ textarea {
   border: 1px solid var(--color-control);
   border-radius: var(--radius-sm);
   background-color: var(--color-surface);
-  /* Two diagonal strokes form the dropdown chevron. */
   background-image:
     linear-gradient(45deg, transparent 38%, currentColor 38% 62%, transparent 62%),
     linear-gradient(135deg, transparent 38%, currentColor 38% 62%, transparent 62%);
@@ -245,7 +238,7 @@ textarea {
   opacity: 0.6;
 }
 
-/* F28: iOS zooms into fields under 16px on focus (DECISIONS #91). */
+/* iOS zooms into fields under 16px on focus (DECISIONS #91). */
 @media (pointer: coarse) {
   .select-field {
     font-size: 1rem;
@@ -296,7 +289,6 @@ textarea {
   }
 }
 
-/* F28: press feedback. Scale only when motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
   .btn:active:not(:disabled),
   .icon-btn:active:not(:disabled) {
@@ -315,7 +307,6 @@ textarea {
   height: 1.25rem;
 }
 
-/* F28: a theme switch lands in one frame; nothing cross-fades on its own schedule. */
 :root[data-theme-switching] *,
 :root[data-theme-switching] *::before,
 :root[data-theme-switching] *::after {

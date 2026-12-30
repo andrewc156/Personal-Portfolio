@@ -68,7 +68,6 @@ export function computeH1Islands(
   };
 
   let nr = 0;
-  /** Inserts root r into roots[0..nr), kept eldest first, skipping duplicates. */
   const insert = (r: number) => {
     let p = nr;
     while (p > 0) {
@@ -258,12 +257,11 @@ export class Islands {
       }
       const up = intoOf[q];
       if (up < 0) {
-        res = -1; // merged into the mainland
+        res = -1;
         break;
       }
       q = up;
     }
-    // Memoise the path.
     while (this.memoStamp[start] !== this.stamp) {
       this.memoStamp[start] = this.stamp;
       this.memo[start] = res;

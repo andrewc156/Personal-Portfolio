@@ -1,5 +1,3 @@
-// F6 attempt-2: why are bottom-row corner cells reported hidden at 1280×800 by f6_cornercount?
-// Hit-test and real-mouse hover each bottom-row cell (y = 413) near both corners, plus top row.
 import { chromium } from '@playwright/test';
 const b = await chromium.launch();
 for (const [w, hh] of [[1280, 800], [1280, 1000], [768, 1024], [375, 812]]) {

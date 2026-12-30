@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# F28a: start astro preview on 4321, run one probe script, always kill the server.
 # Usage: bash docs/checks/tools/f28a-run.sh docs/checks/tools/f28a-probe.mjs [args]
 set -u
 cd "$(dirname "$0")/../../.."

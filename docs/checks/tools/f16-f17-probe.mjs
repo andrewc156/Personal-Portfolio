@@ -1,5 +1,3 @@
-// Checker throwaway probe (F16/F17 attempt 1): screenshots + nav/CLS/keyboard measurements.
-// Usage: preview running on :4321; node docs/checks/tools/f16-f17-probe.mjs
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -41,7 +39,6 @@ for (const scheme of ['light', 'dark']) {
     }
     await ctx.close();
   }
-  // F16 rows
   for (const [w, h] of sizes) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme });
     const page = await ctx.newPage();
@@ -53,7 +50,6 @@ for (const scheme of ['light', 'dark']) {
       await target.scrollIntoViewIfNeeded();
       const slug = path.replaceAll('/', '') || 'home';
       await target.screenshot({ path: `${D16}/${slug}-item-${w}-${scheme}.png` });
-      // Context screenshot of the project group.
       await page.screenshot({ path: `${D16}/${slug}-viewport-${w}-${scheme}.png` });
       const m = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -65,7 +61,6 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 
-// Keyboard reachability at mobile widths, independent of e2e/cls.spec.ts.
 for (const w of [320, 375, 412, 768, 832]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 800 } });
   const page = await ctx.newPage();
@@ -97,7 +92,6 @@ for (const w of [320, 375, 412, 768, 832]) {
   await ctx.close();
 }
 
-// Homepage section DOM order vs nav order.
 {
   const page = await browser.newPage();
   await page.goto(BASE + '/');
@@ -114,7 +108,6 @@ for (const w of [320, 375, 412, 768, 832]) {
   await page.close();
 }
 
-// CLS on /, /garden/, /cv/ at 375 and 1280 (load + 2 s, including font swap).
 for (const [w, h] of [
   [375, 812],
   [1280, 800],

@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-// F8 checker: run e2e/headers.spec.ts against wrangler, no webServer.
 export default defineConfig({
   testDir: '../../../../e2e',
   testMatch: /headers\.spec\.ts/,

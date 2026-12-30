@@ -1,4 +1,3 @@
-// F9 attempt 4: what sits outside the viewport at 375/768 (nav items, lakes table)? Checker-owned.
 import { chromium } from '@playwright/test';
 const b = await chromium.launch();
 for (const [w, path] of [[375, '/'], [375, '/rising-water/'], [768, '/rising-water/']]) {

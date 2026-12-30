@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# F28 check: serve a dist/ with astro preview on 4321, run one probe, always kill the server.
 # Usage: bash docs/checks/tools/f28-check-run.sh <project-dir> <probe.mjs> [args]
 set -u
 PROJ="$1"; shift

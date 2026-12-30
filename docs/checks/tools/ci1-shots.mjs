@@ -1,4 +1,3 @@
-// CI1 checker tool: header screenshots at 320/375/412/768/1280, light/dark, rest/focused.
 // usage: node ci1-shots.mjs <baseURL> <outDir> [fontMode: plex|dejavu] [label]
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -28,11 +27,11 @@ for (const width of [320, 375, 412, 768, 1280]) {
     const tag = `${label}${mode === 'dejavu' ? 'dejavu-' : ''}${width}-${theme}`;
     await header.screenshot({ path: `${out}/${tag}-rest.png` });
     await page.locator('.wordmark').focus();
-    for (let i = 0; i < 5; i++) await page.keyboard.press('Tab'); // Rising water
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
     await header.screenshot({ path: `${out}/${tag}-focus-rising.png` });
-    await page.keyboard.press('Tab'); // CV
+    await page.keyboard.press('Tab');
     await header.screenshot({ path: `${out}/${tag}-focus-cv.png` });
-    for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+Tab'); // back to Mission
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+Tab');
     await header.screenshot({ path: `${out}/${tag}-focus-mission-back.png` });
     await ctx.close();
   }

@@ -1,4 +1,3 @@
-// Reproduce the checker’s small-grid comparisons with Node from the repository root.
 import assert from 'node:assert/strict';
 import { computeH0 } from '../../../src/lib/tda/index.ts';
 import { basinMask } from '../../../src/lib/viz/hero/model.ts';

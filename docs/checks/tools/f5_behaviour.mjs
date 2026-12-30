@@ -1,5 +1,3 @@
-// F5 checker: behaviour probe (keyboard scoping, loop hold, pausing, DPR cap, summary cadence,
-// reduced motion, CLS incl. theme toggle, hover readouts). Needs preview on 4321.
 import { chromium } from 'playwright';
 const B = 'http://localhost:4321';
 const b = await chromium.launch();
@@ -34,12 +32,10 @@ const st = (p) =>
     return { state: r.dataset.state, running: r.dataset.running, seed: r.dataset.seed, progress: h.progress, frames: h.frames, scrollY: scrollY };
   });
 
-// 1. First paint timing relative to hydration (script start) — non-blank
 {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
   const p = await ctx.newPage();
   await p.addInitScript(() => {
-    // record when the hero controller first exists and when canvas first has variance
     const t0 = performance.now();
     const check = () => {
       const r = document.querySelector('[data-hero]');
@@ -68,12 +64,10 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 2. Keyboard scoping
 {
   const { ctx, p } = await open();
   await H(p, () => (document.documentElement.style.scrollBehavior = 'auto'));
   const s0 = await st(p);
-  // body focus: Space should scroll page, not toggle
   await H(p, () => document.activeElement.blur());
   await p.keyboard.press('Space');
   await p.waitForTimeout(300);
@@ -87,7 +81,6 @@ const st = (p) =>
   await p.keyboard.press('n');
   await p.waitForTimeout(100);
   log('2c "n" with body focus: seed', (await st(p)).seed, '(was 42)');
-  // focus hero: Space toggles, no scroll
   await p.focus('[data-hero]');
   const y0 = (await st(p)).scrollY;
   const before = (await st(p)).state;
@@ -114,7 +107,6 @@ const st = (p) =>
   await p.keyboard.press('n');
   await p.waitForTimeout(100);
   log('2h N on hero: seed', (await st(p)).seed);
-  // seed input inside the panel: typing n / space must not act
   await p.getByRole('button', { name: 'Art settings', exact: true }).click();
   await p.waitForTimeout(400);
   const seedBefore = (await st(p)).seed;
@@ -125,7 +117,6 @@ const st = (p) =>
   await p.waitForTimeout(100);
   s = await st(p);
   log('2i typing "n 5" + ← in seed input: seed', seedBefore, '→', s.seed, 'state', stateBefore, '→', s.state, 'input value', await p.inputValue('#hero-seed'));
-  // Space on a focused button elsewhere (Close settings) still works
   await p.focus('[data-settings-close]');
   await p.keyboard.press('Space');
   await p.waitForTimeout(400);
@@ -134,7 +125,6 @@ const st = (p) =>
   await p.keyboard.press('Space');
   await p.waitForTimeout(200);
   log('2k Space on theme toggle: data-theme =', await H(p, () => document.documentElement.dataset.theme), 'hero state', (await st(p)).state);
-  // Space on the hero's own Play button (a button inside the hero root): toggles exactly once
   const pb = (await st(p)).state;
   await p.focus('.hero__bar [data-hero-play]');
   await p.keyboard.press('Space');
@@ -143,7 +133,6 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 3. Backward scrub: level slider down
 {
   const { ctx, p } = await open();
   await p.getByRole('button', { name: 'Art settings', exact: true }).click();
@@ -160,7 +149,6 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 4. Loop hold ≈ 2.5 s then new seed
 {
   const { ctx, p } = await open();
   const r = await H(p, async () => {
@@ -182,7 +170,6 @@ const st = (p) =>
     return { holdMs: Math.round(newSeed - top), seed0, seed1: root.dataset.seed, progAfter, playing: h.playing };
   });
   log('4 loop:', r);
-  // loop off: stops at top
   const r2 = await H(p, async () => {
     const h = document.querySelector('[data-hero]').__hero;
     h.update({ loop: false });
@@ -195,7 +182,6 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 5. Off-screen & hidden tab (true background via a second page brought to front)
 {
   const { ctx, p } = await open();
   await H(p, () => (document.documentElement.style.scrollBehavior = 'auto'));
@@ -210,7 +196,6 @@ const st = (p) =>
   await H(p, () => scrollTo(0, 0));
   await p.waitForTimeout(400);
   log('5b back on screen: running', (await st(p)).running);
-  // hidden tab: CDP emulation of page visibility via a second tab
   const p2 = await ctx.newPage();
   await p2.goto(B + '/garden/');
   await p2.bringToFront();
@@ -220,14 +205,12 @@ const st = (p) =>
   await p.waitForTimeout(800);
   const g1 = await st(p);
   log('5c other tab in front: visibilityState', vis, 'running', g1.running, 'frames in 0.8 s', g1.frames - g0);
-  // CDP: emulate hidden via Page lifecycle? Use Emulation.setFocusEmulationEnabled false + dispatch
   const cdp = await ctx.newCDPSession(p);
   try {
     await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
     await new Promise((r) => setTimeout(r, 300));
     await cdp.send('Page.setWebLifecycleState', { state: 'active' });
   } catch (e) { log('lifecycle err', e.message); }
-  // fallback emulation identical in spirit to a real hide: override visibilityState and fire the event
   await p.bringToFront();
   await H(p, () => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
   await p.waitForTimeout(200);
@@ -241,14 +224,12 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 6. DPR 3 → capped at 2
 {
   const { ctx, p } = await open({ deviceScaleFactor: 3 });
   log('6 DPR 3:', await H(p, () => { const c = document.querySelector('[data-hero-map]'); const s = document.querySelector('[data-hero-strip]'); const r = c.getBoundingClientRect(); const q = s.getBoundingClientRect(); return { dpr: devicePixelRatio, map: [c.width, c.height, r.width, r.height, +(c.width / r.width).toFixed(3)], strip: [s.width, s.height, +(s.width / q.width).toFixed(3)] }; }));
   await ctx.close();
 }
 
-// 7. Summary cadence
 {
   const { ctx, p } = await open();
   const r = await H(p, async () => {
@@ -275,7 +256,6 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 8. Reduced motion
 {
   const { ctx, p } = await open({ reducedMotion: 'reduce' });
   const a = await st(p);
@@ -288,7 +268,6 @@ const st = (p) =>
   await ctx.close();
 }
 
-// 9. CLS through load, hydration, play, theme toggle (light→dark→light), settings open/close; at 375 and 1280
 for (const vp of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
   const { ctx, p } = await open({ viewport: vp, isMobile: vp.width < 500, hasTouch: vp.width < 500 });
   await p.waitForTimeout(1500);
@@ -302,12 +281,10 @@ for (const vp of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
   await ctx.close();
 }
 
-// 10. Map hover + touch tap on bar
 {
   const { ctx, p } = await open();
   await H(p, () => document.querySelector('[data-hero]').__hero.scrubTo(0.5));
   const box = await p.locator('[data-hero-map]').boundingBox();
-  // find a wet cell
   const cell = await H(p, () => { const h = document.querySelector('[data-hero]').__hero; const t = h.t; for (let i = 0; i < t.W * t.H; i++) if (t.flood.componentOf(i) >= 0 && t.lakes.labelOf[t.flood.componentOf(i)] > 0) return { x: i % t.W, y: Math.floor(i / t.W), W: t.W, H: t.H, h: t.heights[i], lab: t.lakes.labelOf[t.flood.componentOf(i)] }; });
   await p.mouse.move(box.x + ((cell.x + 0.5) / cell.W) * box.width, box.y + ((cell.y + 0.5) / cell.H) * box.height);
   await p.waitForTimeout(100);

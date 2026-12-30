@@ -1,7 +1,4 @@
-// F3 checker tool: independent brute-force H0 (BFS relabelling at every sweep step and at every
-// distinct height level), compared with the TS engine (src/lib/tda) and pipeline/tda_ref.py.
 // Usage: node docs/checks/tools/f3_bruteforce.mjs [nGrids=120]
-// Written by the checker; does not use any builder test helper.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,7 +39,7 @@ function makeGrid(c) {
         h[y * W + x] = vals[key];
       }
   } else if (kind === 'float') {
-    for (let i = 0; i < h.length; i++) h[i] = rnd() * 1000 - 500; // tie-free (almost surely)
+    for (let i = 0; i < h.length; i++) h[i] = rnd() * 1000 - 500;
   } else if (kind === 'quarter') {
     for (let i = 0; i < h.length; i++) h[i] = ri(-8, 8) / 4;
   } else if (kind === 'signedzero') {
@@ -103,13 +100,12 @@ function bfsLabels(inSet, W, H, conn, rank) {
   return lab;
 }
 
-// Brute-force sweep: BFS from scratch at every rank step k.
 function bruteRank(h, W, H, conn) {
   const n = W * H;
   const { order, rank } = myOrder(h);
   const inSet = new Array(n).fill(false);
   let prev = new Array(n).fill(-1);
-  const events = []; // per step
+  const events = [];
   const finite = [];
   let births = 0;
   for (let k = 0; k < n; k++) {
@@ -169,11 +165,9 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const grids = [];
 for (let c = 0; c < N; c++) grids.push(makeGrid(c));
-// golden + checkerboard
 grids.push({ kind: 'golden', W: 7, H: 1, h: Float32Array.from([10, 1, 8, 3, 6, 5, 10]) });
 grids.push({ kind: 'checker', W: 2, H: 2, h: Float32Array.from([0, 1, 1, 0]) });
 
-// Python reference outputs
 const dir = mkdtempSync(join(tmpdir(), 'f3chk-'));
 writeFileSync(
   join(dir, 'grids.json'),
@@ -212,7 +206,6 @@ for (let g = 0; g < grids.length; g++) {
     const tag = `grid ${g} (${kind} ${W}x${H}) c${conn}`;
     const B = bruteRank(h, W, H, conn);
     const R = computeH0(h, W, H, { connectivity: conn });
-    // order
     if (!eq([...R.order], B.order)) fail(`${tag}: order differs`);
     const all = allFiniteBars(R).map((b) => [b.birthCell, b.deathCell, b.mergedInto, b.birth, b.death]);
     if (!eq(all, B.finite)) fail(`${tag}: TS finite bars differ from brute`);
@@ -228,16 +221,13 @@ for (let g = 0; g < grids.length; g++) {
     if (R.stats.births !== B.births || R.stats.finite !== B.finite.length || R.stats.essential !== B.ess.length)
       fail(`${tag}: stats`);
     if (B.births !== B.finite.length + B.ess.length) fail(`${tag}: brute births identity`);
-    // Python
     const P = pyOut[g][conn];
     if (!eq(P.finite, B.finite)) fail(`${tag}: Python finite bars differ from brute`);
     if (!eq(P.ess, B.ess) || P.births !== B.births || P.zl !== zl) fail(`${tag}: Python ess/births/zl`);
-    // level-based brute
     const L = bruteLevel(h, W, H, conn, B.rank);
     const pos = B.finite.filter((b) => b[4] > b[3]).map((b) => `${b[3]}|${b[4]}|${b[0]}`).sort();
     if (!eq(L, pos)) fail(`${tag}: level-BFS positive bars differ from rank-BFS`);
 
-    // Flood API
     const fl = new Flood(h, W, H, { connectivity: conn, order: g % 2 ? R.order : undefined });
     const hs = [...h].sort((a, b) => a - b);
     const lv = [hs[0] - 1, hs[hs.length - 1] + 1];
@@ -246,7 +236,6 @@ for (let g = 0; g < grids.length; g++) {
       lv.push(rnd() < 0.5 ? v : v + (rnd() - 0.5));
     }
     lv.push(-Infinity, Infinity);
-    // random order: shuffle so we go forward and backward
     for (let q = lv.length - 1; q > 0; q--) {
       const r = ri(0, q);
       [lv[q], lv[r]] = [lv[r], lv[q]];
@@ -292,7 +281,6 @@ for (let g = 0; g < grids.length; g++) {
     }
   }
 }
-// golden explicit
 const G = computeH0(Float32Array.from([10, 1, 8, 3, 6, 5, 10]), 7, 1);
 console.log(
   'golden bars:',

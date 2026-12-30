@@ -35,9 +35,9 @@ describe('hero text', () => {
 
   it('formats readouts', () => {
     expect(metres(411.6)).toBe('412\u00a0m');
-    expect(metres(411.6)).toBe(metres(412.2)); // cached string
+    expect(metres(411.6)).toBe(metres(412.2));
     expect(metres(17)).toBe('17\u00a0m');
-    expect(metres(-3)).toBe('-3\u00a0m'); // outside the cache
+    expect(metres(-3)).toBe('-3\u00a0m');
     // No plain space before any unit, so a number and its unit never wrap apart.
     for (const t of [levelReadout(17, 2), cellReadout(17, 1), metres(9999)]) {
       expect(t).not.toMatch(/\d m\b/);

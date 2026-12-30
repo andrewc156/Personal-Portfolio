@@ -1,18 +1,11 @@
 import { allFiniteBars, isEssential, persistence } from '../../tda/index.ts';
 import type { Bar, H0Result } from '../../tda/index.ts';
 
-/**
- * The hero's data model: which lake gets which identity colour and label, which bars the
- * barcode draws, and how far each bar has grown at a water level. Pure functions; the
- * renderer (controller.ts, barcode.ts) only draws what these return.
- */
-
 export type BarInterval = Pick<Bar, 'birth' | 'death'>;
 
 export type Pacing = 'linear' | 'percentile';
 
 export interface LakeTable {
-  /** Number of identity colours. */
   K: number;
   /** slotOf[cell] = identity colour index for the lake born at `cell`, or −1 if no lake is born there. */
   slotOf: Int16Array;

@@ -3,12 +3,6 @@ import type { Bar } from '../../tda/index.ts';
 import { cellCenter, edgeOf, type GridGeo } from './geo.ts';
 import type { LakeIndex, Pacing, StripView, Units } from './model.ts';
 
-/**
- * Every string the explorer shows that contains a number. Numbers are formatted from the data
- * (engine bars, barcode.json, meta.json); nothing is typed by hand. A no-break space joins each
- * number to its unit so they never wrap apart.
- */
-
 export const NBSP = ' ';
 export const MINUS = '−';
 /** International foot (exact). */
@@ -51,7 +45,6 @@ export function cellLatLon(i: number, g: GridGeo): string {
   return latLon(c.lat, c.lon);
 }
 
-/** "Lake 3", or "The lowest lake" for the essential bar (rank 0). */
 export function lakeTitle(rank: number): string {
   return rank === 0 ? 'The lowest lake' : `Lake${NBSP}${rank}`;
 }
@@ -68,10 +61,6 @@ export interface InfoCard {
   text: string;
 }
 
-/**
- * Info card for a selected bar (spec §6.4): "born at X m near (lat, lon), merged at Y m at
- * (lat, lon) into lake Z, persistence P m". The lowest lake survives every merger.
- */
 export function infoCard(bar: Bar, index: LakeIndex, g: GridGeo, units: Units): InfoCard {
   const rank = index.rankOf.get(bar.birthCell);
   const title = `${lakeTitle(rank ?? -1)} · birth cell${NBSP}${bar.birthCell}`;
@@ -116,7 +105,6 @@ export function readouts(
   };
 }
 
-/** Map hover: elevation and lat/lon of the cell centre, and the lake if the cell is under water. */
 export function hoverText(
   cell: number,
   elevation: number,
@@ -142,7 +130,6 @@ export interface SummaryInput {
   view: StripView;
   rows: number;
   selected: InfoCard | null;
-  /** The basin mask's label (F12b) when it is shown, e.g. "USGS Watershed Boundary Dataset regions 14–15". */
   basin?: string | null;
 }
 
@@ -208,7 +195,6 @@ export const selectionHelp = {
   },
 } satisfies Record<StripView, { hint: string; keys: string }>;
 
-/** Accessible name of the strip canvas for the current view (§6.6 items 3–5). */
 export function stripLabel(view: StripView): string {
   return view === 'diagram'
     ? 'Persistence diagram: each filled dot marks a lake’s birth level across and death level up. Its vertical distance above the diagonal is its persistence. The lowest lake’s dot stays on the infinity line. Hollow rings follow living lakes at the current water level.'

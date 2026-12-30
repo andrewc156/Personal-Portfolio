@@ -2,10 +2,6 @@ import type { GridGeo } from './geo.ts';
 import type { BasinMaskFile, ColoradoMeta } from './types.ts';
 
 /**
- * Basin mask (stretch S3, F12b): decoding and checking basin-mask.bin / basin-mask.json against
- * meta.json, upsampling the per-cell mask to a pixel raster (the screen or the hillshade), the
- * hatched layer, and the URL-hash state. Pure functions; the controller and the client do the I/O.
- *
  * The mask is display-only. The flood, the barcode and the lakes are always computed on the whole
  * rectangle (spec §6.1); the mask never enters that computation.
  *
@@ -47,11 +43,9 @@ export interface BasinMask {
   inside: Uint8Array;
   /** 14 or 15 for basin cells (plane 1), 0 outside. */
   region: Uint8Array;
-  /** Number of basin cells. */
   count: number;
 }
 
-/** Both planes → per-cell inside flag and region (14 / 15). */
 export function decodeMask(bytes: Uint8Array, cells: number): BasinMask {
   const inside = decodePlane(bytes, cells, 0);
   const lower = decodePlane(bytes, cells, 1);
@@ -175,8 +169,6 @@ export function regionsLabel(regions: readonly { huc2: string }[]): string {
   return `USGS Watershed Boundary Dataset region${codes.length === 1 ? '' : 's'} ${list}`;
 }
 
-// ---- upsampling -------------------------------------------------------------------------------
-
 /**
  * Upsampling along one axis: out[p] = the grid column (or row) containing the centre of output
  * pixel p, for a raster of n pixels spanning the native footprint (nativeLen native pixels, `block`
@@ -280,8 +272,6 @@ export function paintHatch(
     }
   }
 }
-
-// ---- URL hash state ---------------------------------------------------------------------------
 
 /**
  * The explorer's URL-hash state, e.g. "#mask=basin". Before F12b the page used the hash only for

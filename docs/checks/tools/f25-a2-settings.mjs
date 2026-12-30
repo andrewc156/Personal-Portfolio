@@ -1,6 +1,3 @@
-// F25 attempt-2 checker: Settings panel roles (complementary wide / dialog+aria-modal narrow,
-// incl. resize while open), focus containment, inert background, focus return to both openers,
-// Escape, wide-drawer regression, axe on / with the 375 sheet open (light + dark).
 // Usage: node docs/checks/tools/f25-a2-settings.mjs [base] [outdir]
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -63,7 +60,6 @@ for (const theme of ['light', 'dark']) {
     const dark = await p.evaluate(() => document.documentElement.dataset.theme || document.documentElement.className);
     chk('dark theme actually applied', /dark/.test(dark), dark);
     await p.screenshot({ path: `${OUT}/sheet-375-${theme}.png` });
-    // backdrop tap closes & returns focus
     await p.mouse.click(187, 60); await p.waitForTimeout(250);
     const s = await panelState(p);
     chk('375 dark: tap on covered page closes sheet, focus to opener', s.hidden && (await btn.evaluate((b) => b === document.activeElement)) && s.inert.length === 0, s);
@@ -71,7 +67,6 @@ for (const theme of ['light', 'dark']) {
   await ctx.close();
 }
 
-// Resize while open + wide drawer regression
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript(() => { try { localStorage.removeItem('settings-open'); } catch {} });
@@ -84,7 +79,6 @@ for (const theme of ['light', 'dark']) {
   chk('1280 drawer open: role complementary, no aria-modal, nothing inert, focus in panel', s.role === 'complementary' && s.modal === null && s.inert.length === 0 && s.focusInPanel, s);
   const landmark = await p.getByRole('complementary', { name: /settings/i }).count();
   chk('1280: complementary landmark named "Art settings"', landmark === 1, landmark);
-  // Tab out of drawer allowed (non-modal)
   let left = false;
   for (let k = 0; k < 40 && !left; k++) { await p.keyboard.press('Tab'); left = !(await p.evaluate(() => document.getElementById('settings-panel').contains(document.activeElement))); }
   chk('1280: Tab can leave the non-modal drawer', left, null);
@@ -92,13 +86,11 @@ for (const theme of ['light', 'dark']) {
   s = await panelState(p);
   chk('1280: background click keeps drawer open', !s.hidden, s);
   await p.screenshot({ path: `${OUT}/drawer-1280.png` });
-  // resize wide -> narrow while open
   await p.setViewportSize({ width: 375, height: 812 }); await p.waitForTimeout(400);
   s = await panelState(p);
   chk('resize 1280→375 open: dialog + aria-modal + inert + focus moved into panel', s.role === 'dialog' && s.modal === 'true' && s.inert.length > 0 && s.focusInPanel, s);
   await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
   chk('after resize: Tab stays in panel', await p.evaluate(() => document.getElementById('settings-panel').contains(document.activeElement)), null);
-  // narrow -> wide while open
   await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(400);
   s = await panelState(p);
   chk('resize 375→1280 open: complementary, no aria-modal, nothing inert, still open', s.role === 'complementary' && s.modal === null && s.inert.length === 0 && !s.hidden, s);
@@ -107,7 +99,6 @@ for (const theme of ['light', 'dark']) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   s = await panelState(p);
   chk('1280 Escape closes, focus back to header opener', s.hidden && (await btn.evaluate((b) => b === document.activeElement)), s);
-  // remembered open restores beside the art on wide; starts closed on narrow
   await p.reload(); await p.waitForTimeout(500);
   s = await panelState(p);
   chk('1280 closed state remembered after reload (closed)', s.hidden, s);

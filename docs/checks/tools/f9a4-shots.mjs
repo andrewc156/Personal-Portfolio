@@ -1,6 +1,3 @@
-// F9 attempt 4: full visual sweep — every route × 375/768/1280 × light/dark, full-page PNGs,
-// plus per-shot geometry/console/network facts. Needs preview on :4321. Checker-owned.
-// Run: node docs/checks/tools/f9a4-shots.mjs
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const BASE = 'http://localhost:4321';
@@ -38,7 +35,6 @@ for (const [name, path] of routes)
             return { w: c.width, h: c.height, variance: Math.round(s2 / k - (s / k) ** 2) };
           } catch (e) { return { err: String(e) }; }
         });
-        // elements whose content is clipped horizontally
         const clipped = [...document.querySelectorAll('body *')].filter((el) => {
           const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false;
           if (el.closest('.sr-only, .visually-hidden, [data-sr]')) return false;

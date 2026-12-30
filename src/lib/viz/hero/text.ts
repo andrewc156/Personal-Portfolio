@@ -2,8 +2,6 @@ import type { Bar, IslandBar } from '../../tda/index.ts';
 import { isEssential, persistence } from '../../tda/index.ts';
 import type { BarcodeView } from './barcode.ts';
 
-/** Text for the hero's readout line and its screen-reader summary. Copy stays within spec §6.6. */
-
 /** U+00A0 between a number and its unit, so "17 m" never wraps between the two. */
 export const NBSP = '\u00a0';
 
@@ -48,7 +46,6 @@ export function terrainHelp(view: BarcodeView, showBarcode: boolean) {
     : { caption: lakes, select: 'Select a lake' };
 }
 
-/** Accessible name of the barcode strip canvas for the current view. */
 export function stripLabel(view: BarcodeView): string {
   if (view === 'islands') return 'Islands barcode';
   return view === 'diagram'
@@ -56,7 +53,6 @@ export function stripLabel(view: BarcodeView): string {
     : "Barcode: one bar per lake, from the water level where it is born to the level where it spills into an older lake. The lowest lake's bar never ends.";
 }
 
-/** Default readout: level and lake count. */
 export function levelReadout(level: number, alive: number): string {
   return `Level ${metres(level)} · ${lakesText(alive)}`;
 }
@@ -76,7 +72,6 @@ export function cellReadout(height: number, label: number): string {
     : `Height ${metres(height)} · dry land`;
 }
 
-/** Readout for a highlighted bar. */
 export function barReadout(bar: Bar, label: number, intoLabel: number): string {
   if (isEssential(bar)) {
     return `Lake ${label} · born ${metres(bar.birth)} · never dies (the lowest lake)`;
@@ -94,12 +89,10 @@ export interface SummaryInput {
   /** Bars currently drawn (born at this level) and in total. */
   shown: number;
   rows: number;
-  /** Longest finite bar among the rows, with its lake number. */
   longest: { bar: Bar; label: number } | null;
   seed: number;
   /** Which chart is visible; omitted means the barcode. `null` = the chart is hidden. */
   view?: 'barcode' | 'diagram' | null;
-  /** The explicitly selected bar, if any (appended as one short sentence). */
   selected?: string | null;
 }
 
@@ -118,10 +111,6 @@ export function islandsSummaryText(
   return `${summaryStart(s)} ${count} present.${chart}${sel}`;
 }
 
-/**
- * Screen-reader summary, refreshed on pause, scrub, new terrain, explicit selection and a few
- * coarse milestones during playback (not every frame).
- */
 export function summaryText(s: SummaryInput): string {
   const parts = [
     summaryStart(s),
@@ -146,7 +135,6 @@ export function summaryText(s: SummaryInput): string {
   return parts.join(' ');
 }
 
-/** Live-region text for an explicitly selected lake bar (keyboard, click or tap). */
 export function selectedLakeText(bar: Bar, label: number, intoLabel: number): string {
   if (isEssential(bar)) {
     return `Selected Lake ${label}: born at ${metres(bar.birth)}, never dies. It is the lowest lake.`;
@@ -156,7 +144,6 @@ export function selectedLakeText(bar: Bar, label: number, intoLabel: number): st
   )}, persistence ${metres(persistence(bar))}.`;
 }
 
-/** Live-region text for an explicitly selected island bar. */
 export function selectedIslandText(bar: IslandBar): string {
   return `Selected island: appears at ${metres(bar.birth)}, goes underwater at ${metres(bar.death)}.`;
 }

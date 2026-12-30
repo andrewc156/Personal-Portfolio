@@ -1,6 +1,3 @@
-// F5 attempt-2 checker probe: readout correctness against my own brute force (f5_brute.mjs),
-// during play (lag), after pause, after each kind of scrub, after N, after Reset, pacing change,
-// and map hover after a scrub. Run against preview on 4321.
 import { chromium } from 'playwright';
 import { myOrder, componentsAt } from './f5_brute.mjs';
 
@@ -57,7 +54,6 @@ async function check(name, truthFn) {
   console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}: shown@60ms "${a}" truth "${t1}"; shown@560ms "${c}" truth "${t2}"`);
 }
 
-// 1. During play: in-page per-frame log of readout vs builder's truth; compute max lag.
 const lag = await p.evaluate(async () => {
   const h = document.querySelector('[data-hero]').__hero;
   if (!h.playing) h.setPlaying(true);
@@ -92,27 +88,22 @@ const lag = await p.evaluate(async () => {
 console.log(`PLAY: ${JSON.stringify(lag)} (want maxLag ≲ 170 ms, unmatched 0, changes ≈ 4000/150)`);
 if (lag.maxLag > 200 || lag.unmatched > 0) fails++;
 
-// 2. Pause via Space mid-play
 await p.focus('[data-hero]');
 await p.keyboard.press('Space');
 await check('pause (Space) during play', truthLevel);
-// 3. Keyboard scrubs
 for (const [k, n] of [['ArrowLeft', 7], ['ArrowRight', 5], ['Shift+ArrowLeft', 2], ['Home', 1], ['End', 1], ['Shift+ArrowLeft', 3]]) {
   for (let i = 0; i < n; i++) { await p.keyboard.press(k); await p.waitForTimeout(30); }
   await check(`${k} ×${n}`, truthLevel);
 }
-// 4. Play then pause quickly with the hero's Play button (mouse)
 await p.click('[data-hero] [data-hero-play]');
 await p.waitForTimeout(700);
 await p.click('[data-hero] [data-hero-play]');
 await check('Play/Pause button click', truthLevel);
-// 5. N new terrain (paused)
 await p.focus('[data-hero]');
 await p.keyboard.press('n');
 await check('N new terrain (paused)', truthLevel);
 await p.click('[data-hero] [data-hero-new]');
 await check('New terrain button (paused)', truthLevel);
-// 6. Settings panel: slider drag, slider keyboard, pacing change, Reset
 await p.getByRole('button', { name: 'Art settings', exact: true }).click();
 await p.waitForTimeout(400);
 const bb = await p.locator('#hero-level').boundingBox();
@@ -130,7 +121,6 @@ await p.getByRole('button', { name: 'Reset', exact: true }).click();
 await check('Reset', truthLevel);
 await p.keyboard.press('Escape');
 await p.waitForTimeout(400);
-// 7. N while playing, then pause
 await p.focus('[data-hero]');
 await p.keyboard.press('Space');
 await p.waitForTimeout(300);
@@ -139,7 +129,6 @@ await p.waitForTimeout(400);
 await p.keyboard.press('Space');
 await check('N during play then pause', truthLevel);
 
-// 8. Map hover after scrub: put mouse on map cell, then scrub with keyboard (mouse stays)
 const st = await p.evaluate(() => {
   const h = document.querySelector('[data-hero]').__hero;
   const r = document.querySelector('[data-hero-map]').getBoundingClientRect();
@@ -157,7 +146,6 @@ for (const [fx, fy] of [[0.3, 0.4], [0.7, 0.6], [0.5, 0.2]]) {
   for (let i = 0; i < 20; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(20); }
   await check(`map hover (${fx},${fy}) after scrub up`, () => truthCell(cell));
 }
-// hover during play: readout follows level changes for the hovered cell (lag check)
 await p.keyboard.press('Home');
 await p.keyboard.press('Space');
 await p.waitForTimeout(1500);

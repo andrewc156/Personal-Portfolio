@@ -1,8 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-/** F5 synthetic hero (spec §6.3, §10/F5). Deterministic terrain via ?seed=. */
-
 const TERRAIN = '/rising-water/terrain/';
 const URL = `${TERRAIN}?seed=42`;
 
@@ -28,7 +26,6 @@ async function heroState(page: Page): Promise<HeroState> {
   });
 }
 
-/** Approved Rising water caption rendered by Hero.astro. */
 const RISING_CAPTION =
   'Water rises over a random landscape. Lakes form in the valleys, and when two meet, the older one carries on. The barcode gives each lake a bar from the level where it forms to the level where it merges.';
 
@@ -52,7 +49,6 @@ async function waitForHero(page: Page): Promise<void> {
   await page.waitForFunction(() => !!document.querySelector<HTMLElement>('[data-hero]')?.__hero);
 }
 
-/** Luminance variance of the map canvas, sampled at 64×32. */
 async function mapVariance(page: Page): Promise<number> {
   return page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>('[data-hero-map]')!;
@@ -75,7 +71,6 @@ async function mapVariance(page: Page): Promise<number> {
   });
 }
 
-/** The readout's true text when no bar or map cell is highlighted. */
 async function expectedLevelReadout(page: Page): Promise<string> {
   return page.evaluate(() => {
     const h = document.querySelector<HTMLElement>('[data-hero]')!.__hero!;
@@ -114,8 +109,6 @@ test.describe('hero canvas', () => {
       if (m.type() === 'error') errors.push(m.text());
     });
     page.on('pageerror', (e) => errors.push(e.message));
-    // From document start, poll the map canvas every frame and record when it first has
-    // non-trivial pixel variance (performance.now() is measured from navigation start).
     await page.addInitScript(() => {
       const w = window as unknown as { __firstNonBlank?: number };
       const probe = document.createElement('canvas');
@@ -342,11 +335,9 @@ test.describe('controls', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(focusedY);
     await page.keyboard.press('Space');
     expect((await heroState(page)).state).toBe('playing');
-    // The summary for screen readers updates on pause.
     await page.keyboard.press('Space');
     await expect(page.locator('[data-hero-summary]')).toContainText('Paused.');
 
-    // Typing in a form control must not trigger hero shortcuts.
     await page.getByRole('button', { name: 'Art settings', exact: true }).click();
     const seedInput = page.locator('#hero-seed');
     const s1 = (await heroState(page)).seed;
@@ -377,7 +368,7 @@ test.describe('controls', () => {
     await ctx.close();
   });
 
-  // F28c plan 09 (DECISIONS #91): iOS Safari zooms into fields under 16 px on focus. Touch
+  // iOS Safari zooms into fields under 16 px on focus. Touch
   // devices (pointer: coarse) get 16 px; a mouse keeps the 14 px look.
   test('touch: hero fields are at least 16px (no iOS focus zoom) (F28)', async ({ browser }) => {
     const ctx = await browser.newContext({
@@ -432,7 +423,6 @@ test.describe('controls', () => {
     await panel.locator('#hero-view').selectOption('diagram');
     await panel.locator('#hero-palette').selectOption('mono');
     await panel.locator('#hero-color-by').selectOption('depth');
-    // Reset changes both terrain and visibility in one controller update.
     const roughness = panel.locator('#hero-roughness');
     const defaultRoughness = await roughness.inputValue();
     await roughness.fill('0.75');
@@ -668,7 +658,6 @@ test.describe('readout', () => {
       }));
       expect(fit.sw).toBeLessThanOrEqual(fit.cw);
       expect(fit.sh).toBeLessThanOrEqual(fit.ch);
-      // Reserved height: highlighting doesn't change the control row's height.
       expect((await page.locator('.hero__bar').boundingBox())!.height).toBe(before);
       await ctx.close();
     });
@@ -676,8 +665,6 @@ test.describe('readout', () => {
 });
 
 test.describe('motion and pausing', () => {
-  // F28c plan 12 (DECISIONS #90): the readout is per-frame-derived text, so it changes as plain
-  // text at once. A CSS/WAAPI animation or any child element (e.g. <number-flow>) fails here.
   test('the readout updates as plain text with no animation during play (F28)', async ({
     page,
   }) => {
@@ -704,10 +691,10 @@ test.describe('motion and pausing', () => {
         children: el.children.length,
       };
     });
-    expect(r.writes).toBeGreaterThan(0); // it kept updating while playing
+    expect(r.writes).toBeGreaterThan(0);
     expect(r.distinct).toBeGreaterThan(1);
-    expect(r.anims).toBe(0); // no CSS or WAAPI animation on the readout
-    expect(r.children).toBe(0); // plain text: no custom element or wrapper inside it
+    expect(r.anims).toBe(0);
+    expect(r.children).toBe(0);
   });
 
   test('reduced motion: no autoplay, static frame at ~45 %, Play button', async ({ browser }) => {
@@ -888,7 +875,6 @@ test.describe('F26 playback and accessibility', () => {
     const b = await heroState(page);
     expect(b.frames).toBe(a.frames);
     expect(b.progress).toBe(a.progress);
-    // Explicit Play opts in.
     await heroPlay(page).click();
     await expect.poll(async () => (await heroState(page)).running).toBe('true');
     await expect(heroPlay(page)).toHaveText('Pause');
@@ -903,7 +889,6 @@ test.describe('F26 playback and accessibility', () => {
       h.update({ loop: false });
       h.progress = 0.995;
     });
-    // Holds about 2.5 s at the top, then stops by itself.
     await expect
       .poll(async () => (await heroState(page)).state, { timeout: 10_000 })
       .toBe('paused');
@@ -926,7 +911,6 @@ test.describe('F26 playback and accessibility', () => {
       const w = window as unknown as { __summaryChanges: string[] };
       w.__summaryChanges = [];
       new MutationObserver((recs) => {
-        // One record per textContent assignment.
         for (let i = 0; i < recs.length; i++) w.__summaryChanges.push(el.textContent ?? '');
       }).observe(el, {
         childList: true,
@@ -937,7 +921,6 @@ test.describe('F26 playback and accessibility', () => {
       h.update({ loop: false, speed: 3 });
       h.progress = 0.05;
     });
-    // While still playing, the summary reports a level past the start.
     await expect
       .poll(
         async () => {
@@ -948,7 +931,6 @@ test.describe('F26 playback and accessibility', () => {
         { timeout: 10_000 },
       )
       .toBe(true);
-    // Ends with an accurate paused summary.
     await expect
       .poll(async () => (await heroState(page)).state, { timeout: 15_000 })
       .toBe('paused');
@@ -979,11 +961,9 @@ test.describe('F26 playback and accessibility', () => {
     });
     expect(label).not.toBe('');
     await expect(summary).toHaveText(new RegExp(`^Selected Lake ${label}: born at \\d+`));
-    // Escape returns to the level summary.
     await hero.press('Escape');
     await expect(summary).toContainText('Paused.');
 
-    // A click on a drawn bar is announced too.
     const box = (await page.locator('[data-hero-strip]').boundingBox())!;
     const r = await page.evaluate(() =>
       document.querySelector<HTMLElement>('[data-hero]')!.__hero!.barRect(0),
@@ -991,7 +971,6 @@ test.describe('F26 playback and accessibility', () => {
     await page.mouse.click(box.x + r!.x + r!.w / 2, box.y + r!.y + r!.h / 2);
     await expect(summary).toHaveText(/^Selected Lake \d+: born at/);
 
-    // Islands view: the island is announced.
     await page.evaluate(() =>
       document.querySelector<HTMLElement>('[data-hero]')!.__hero!.update({
         view: 'islands',
@@ -1022,7 +1001,6 @@ test.describe('F26 playback and accessibility', () => {
       const strip = page.locator('[data-hero-strip]');
       await strip.scrollIntoViewIfNeeded();
       const box = (await strip.boundingBox())!;
-      // A finite bar that ends well before the right edge.
       const target = await page.evaluate(() => {
         const h = document.querySelector<HTMLElement>('[data-hero]')!.__hero!;
         const w = h.stripSize.w;
@@ -1043,10 +1021,9 @@ test.describe('F26 playback and accessibility', () => {
         touch ? page.touchscreen.tap(x, yMid) : page.mouse.move(x, yMid);
       await act(box.x + r.x + r.w / 2);
       await expect.poll(hl).toBe(k);
-      // Far to the right of the bar, same row: clears (mouse) or leaves no distant pick (touch).
       await act(box.x + r.x + r.w + 60);
       await expect.poll(hl).toBe(-1);
-      await act(box.x + r.x + r.w + 4); // within the small tolerance
+      await act(box.x + r.x + r.w + 4);
       await expect.poll(hl).toBe(k);
       await ctx.close();
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# F24 checker: probe a running `wrangler dev --port 8788` (local only).
+# probe a running `wrangler dev --port 8788` (local only).
 B=${1:-http://127.0.0.1:8788}
 hdr() { echo; echo "=== $*"; }
 hdr "GET /definitely-not-here (status, headers, body marker)"

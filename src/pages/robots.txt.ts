@@ -1,7 +1,3 @@
-/**
- * robots.txt (spec §5). Generated at build time so the sitemap URL is absolute and
- * comes from SITE_URL (via `site` in astro.config.mjs), like every other absolute URL.
- */
 import type { APIRoute } from 'astro';
 import { withBase } from '../lib/url';
 

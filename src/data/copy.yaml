@@ -22,7 +22,6 @@ open_science:
     I publish the code behind Rising water.
   confirmed: true
 
-# Contact lead-in on the home page (DECISIONS #86).
 contact:
   text: >-
     I’m interested in PhD programs and in mathematics and data science REUs.

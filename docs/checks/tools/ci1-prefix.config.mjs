@@ -1,4 +1,3 @@
-// CI1 checker: run the repo's e2e specs against a preview of the scratch pre-fix build (port 4321).
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: '../../../e2e',

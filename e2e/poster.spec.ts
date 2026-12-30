@@ -22,7 +22,6 @@ for (const width of [375, 1280]) {
     await expect(links).toHaveCount(2);
     await expect(links.first()).toHaveAttribute('href', RIVERNETS_PDF);
 
-    // The full-row PDF target must leave the adjacent HTML link clickable.
     await row.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(RIVERNETS_POSTER);
     const back = page.getByRole('link', { name: 'Water quality research' });

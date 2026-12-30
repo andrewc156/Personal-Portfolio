@@ -1,4 +1,3 @@
-// F28a probe 1: Settings drawer/sheet, theme toggle, reduced motion (Chromium).
 import { chromium } from '@playwright/test';
 import { BASE, log, saveResults, strip } from './f28a-lib.mjs';
 
@@ -22,7 +21,6 @@ const animInfo = () =>
     easing: a.effect?.getTiming().easing,
   }));
 
-// --- wide drawer, light + dark
 for (const scheme of ['light', 'dark']) {
   const { ctx, page } = await ctxFor({ viewport: { width: 1280, height: 800 }, colorScheme: scheme });
   const open = await page.evaluate((fn) => {
@@ -31,14 +29,12 @@ for (const scheme of ['light', 'dark']) {
   }, animInfo.toString());
   log(`drawer-open-anims-${scheme}`, open);
   await strip(page, browser, `drawer-open-1280-${scheme}`, T, { x: 780, y: 0, width: 500, height: 420 });
-  // close: what animates?
   const close = await page.evaluate((fn) => {
     document.querySelector('[data-settings-close]').click();
     const p = document.getElementById('settings-panel');
     return { anims: eval(`(${fn})`)(), hidden: p.hidden, display: getComputedStyle(p).display };
   }, animInfo.toString());
   log(`drawer-close-${scheme}`, close);
-  // interruption: open, at ~100 ms close, reopen 30 ms later; sample opacity right after reopen
   const intr = await page.evaluate(async () => {
     const p = document.getElementById('settings-panel');
     const g = document.querySelector('[data-settings-toggle]');
@@ -47,11 +43,11 @@ for (const scheme of ['light', 'dark']) {
     g.click();
     await wait(100);
     const before = { op: +getComputedStyle(p).opacity, tf: getComputedStyle(p).transform };
-    g.click(); // close mid-open
+    g.click();
     await raf();
     const mid = { display: getComputedStyle(p).display };
     await wait(30);
-    g.click(); // reopen
+    g.click();
     await raf();
     const after = { op: +getComputedStyle(p).opacity, tf: getComputedStyle(p).transform };
     g.click();
@@ -61,7 +57,6 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
-// --- narrow sheet with touch, light + dark
 for (const [w, h] of [
   [375, 812],
   [390, 844],
@@ -86,7 +81,6 @@ for (const [w, h] of [
     const sheet = await page.evaluate(() => {
       const p = document.getElementById('settings-panel');
       const r = p.getBoundingClientRect();
-      // anything painted over the page behind the sheet (a scrim)?
       const behind = document.elementFromPoint(10, 40);
       const fs = [...p.querySelectorAll('select, input, button')].map((e) => ({
         tag: e.tagName + (e.type ? ':' + e.type : ''),
@@ -104,7 +98,6 @@ for (const [w, h] of [
       };
     });
     log(`sheet-${w}-${scheme}`, sheet);
-    // close via backdrop tap
     await page.touchscreen.tap(w / 2, 60);
     const closed = await page.evaluate(() => ({
       hidden: document.getElementById('settings-panel').hidden,
@@ -115,7 +108,6 @@ for (const [w, h] of [
   }
 }
 
-// --- theme toggle: what transitions run when the theme flips
 {
   const { ctx, page } = await ctxFor({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
   const flip = await page.evaluate((fn) => {
@@ -125,13 +117,11 @@ for (const [w, h] of [
   log('theme-flip-anims', flip.map((a) => `${a.type} ${a.name} ${a.dur} on ${a.target}`));
   await page.evaluate(() => document.querySelector('[data-theme-toggle]').click());
   await page.waitForTimeout(300);
-  // strip of the hero toolbar + bar during flip
   await page.evaluate(() => document.querySelector('[data-theme-toggle]').click());
   await strip(page, browser, 'theme-flip-1280', [0, 40, 80, 120], { x: 0, y: 0, width: 1280, height: 640 });
   await ctx.close();
 }
 
-// --- reduced motion: drawer + sheet
 for (const [w, h, touch] of [
   [1280, 800, false],
   [375, 812, true],
@@ -151,7 +141,6 @@ for (const [w, h, touch] of [
   await ctx.close();
 }
 
-// --- smooth scroll: time for nav anchor jump and skip link
 {
   const { ctx, page } = await ctxFor({ viewport: { width: 1280, height: 800 } });
   const r = await page.evaluate(async () => {

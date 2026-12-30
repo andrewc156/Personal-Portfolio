@@ -1,4 +1,3 @@
-// Checker-only: run e2e/shell.spec.ts theme tests in WebKit against an already-running preview on 4321.
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: '../../../e2e',

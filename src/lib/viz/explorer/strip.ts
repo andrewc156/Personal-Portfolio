@@ -125,8 +125,6 @@ export function tickLabel(m: number, units: Units): string {
   return `${fmt(Math.round(v), 0)}${NBSP}${units}`;
 }
 
-// ---- barcode ---------------------------------------------------------------------------------
-
 export function drawStrip(ctx: StripCtx, s: StripState): void {
   if (s.view === 'diagram') drawDiagram(ctx, s);
   else drawBarcode(ctx, s);
@@ -261,12 +259,9 @@ export function barcodeHit(x: number, y: number, s: StripState): number {
   return best;
 }
 
-// ---- persistence diagram ---------------------------------------------------------------------
-
 /** Square plot box [x0, y0, size] in device px, plus the ∞-line offset. */
 export function diagramBox(L: StripLayout, out: Float64Array): Float64Array {
   const d = L.dpr;
-  // Reserve space for the key, both axes and a separate infinity line at every width.
   const sideKey = L.w >= 460 * d;
   const left = L.left + 58 * d;
   const right = sideKey ? L.right - DIAGRAM_KEY_WIDTH * d : L.right;
@@ -329,7 +324,7 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
   ctx.lineTo(bx + size - inf, by + inf);
   ctx.stroke();
   ctx.setLineDash(DASH);
-  ctx.beginPath(); // ∞ line
+  ctx.beginPath();
   ctx.moveTo(bx, by);
   ctx.lineTo(bx + size - inf, by);
   ctx.stroke();

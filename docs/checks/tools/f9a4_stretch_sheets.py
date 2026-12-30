@@ -1,4 +1,3 @@
-# F9 attempt 4: grid sheets of the stretch screenshots (checker-owned).
 import glob
 import os
 

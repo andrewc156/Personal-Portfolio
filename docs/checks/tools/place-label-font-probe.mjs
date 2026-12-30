@@ -1,6 +1,3 @@
-// Checker throwaway probe (F16/F17 attempt 1, CI3 observation).
-// Measures how many priority-1 place labels the explorer places at 375 px when the label
-// font (PlaceLabels.astro: `600 11px system-ui, sans-serif`) resolves to different faces.
 // Usage: preview running on :4321, then
 //   DEJAVU_DIR=/path/to/dejavu-fonts-ttf-2.37/ttf node docs/checks/tools/place-label-font-probe.mjs
 import { chromium } from '@playwright/test';
@@ -39,7 +36,6 @@ for (const width of [375]) {
       await page.getByRole('checkbox', { name: 'Basin mask' }).check();
       await page.getByRole('checkbox', { name: 'Place labels' }).check();
       await page.waitForTimeout(300);
-      // Re-run layout after the font is definitely in use.
       await page.getByRole('checkbox', { name: 'Place labels' }).uncheck();
       await page.getByRole('checkbox', { name: 'Place labels' }).check();
       await page.waitForTimeout(200);

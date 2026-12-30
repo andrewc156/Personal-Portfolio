@@ -48,7 +48,6 @@ test('a held range thumb keeps its position until release, including release out
     .locator('[data-explorer]')
     .evaluate((root: HTMLElement) => root.__explorer!.scrubTo(0.8));
   await expect(slider).toHaveValue(held);
-  // Lift outside the track without changing its x-position.
   await page.mouse.move(box.x + box.width / 2, box.y - 20);
   await page.mouse.up();
   const progress = await page

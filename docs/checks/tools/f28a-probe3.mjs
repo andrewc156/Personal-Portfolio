@@ -1,4 +1,3 @@
-// F28a probe 3: 768 tablet drawer, close is instant, reduced-motion sheet first frame.
 import { chromium } from '@playwright/test';
 import { BASE, log, saveResults, compose } from './f28a-lib.mjs';
 
@@ -13,14 +12,12 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForTimeout(400);
   log(`tablet-768-${scheme}`, await page.evaluate(() => ({ role: document.getElementById('settings-panel').getAttribute('role'), modal: document.documentElement.hasAttribute('data-settings-modal') })));
   shots.push({ t: `768 ${scheme} drawer open`, b64: (await page.screenshot()).toString('base64') });
-  // close: two consecutive frames
   await page.evaluate(() => document.querySelector('[data-settings-close]').click());
   shots.push({ t: `768 ${scheme} +1 frame after close`, b64: (await page.screenshot()).toString('base64') });
   await ctx.close();
 }
 await compose(browser, 'tablet-768-drawer-open-close', shots, (s) => s.t);
 
-// reduced motion: sheet at its first frame
 {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const page = await ctx.newPage();

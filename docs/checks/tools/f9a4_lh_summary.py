@@ -1,4 +1,3 @@
-# F9 attempt 4: medians of Lighthouse runs per route, first run per route discarded. Checker-owned.
 import collections, glob, json, statistics
 runs = collections.defaultdict(list)
 for f in sorted(glob.glob('.lighthouseci/lhr-*.json')):

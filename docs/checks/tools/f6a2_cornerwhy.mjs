@@ -1,4 +1,3 @@
-// F6 attempt-2: what element does f6_cornercount's point for bottom-row cells hit at 1280?
 import { chromium } from '@playwright/test';
 const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();

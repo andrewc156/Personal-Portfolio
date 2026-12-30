@@ -1,7 +1,5 @@
-// CI3 checker: run in a throwaway copy of the repo where src/lib/viz/explorer/labels-old.ts is
-// `git show HEAD:src/lib/viz/explorer/labels.ts`. Not part of the repo's test suite.
-// (a) Wherever HEAD placed every priority-1 label, the new layout must be identical.
-// (b) New layout: P1 count never below HEAD; independent geometry invariants hold.
+// run in a throwaway copy of the repo where src/lib/viz/explorer/labels-old.ts is
+// `git show HEAD:src/lib/viz/explorer/labels.ts`.
 import { describe, expect, it } from 'vitest';
 import labels from '../../../public/data/colorado/labels.json';
 import meta from '../../../public/data/colorado/meta.json';
@@ -20,7 +18,6 @@ function rng(seed: number) {
   return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
-/** Independent checks (no helpers from labels.ts other than the box/candidate shapes). */
 function violations(cs: C[], boxes: B[], W: number, H: number): string[] {
   const by = new Map(cs.map((c) => [c.id, c]));
   const v: string[] = [];
@@ -64,7 +61,6 @@ function violations(cs: C[], boxes: B[], W: number, H: number): string[] {
       if (seg(ca, ta, b)) v.push(`leader ${a.id} x ${b.id}`);
     }
   }
-  // Every P1 marker (always drawn when placed) must not sit under any placard.
   return v;
 }
 
@@ -148,7 +144,6 @@ describe('CI3 checker', () => {
       if (p1(cs, nw) < total) newFail++;
       const v = violations(cs, nw, W, H);
       if (v.length) bad.push(`seed ${seed}: ${v[0]}`);
-      // determinism under input order
       if (JSON.stringify(NEW.placeLabelBoxes([...cs].reverse(), W, H)) !== JSON.stringify(nw))
         bad.push(`order-dependent seed ${seed}`);
     }

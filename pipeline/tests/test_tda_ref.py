@@ -19,9 +19,6 @@ def load(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text())
 
 
-# --- golden and checkerboard (criteria 2, 3) -----------------------------------------------
-
-
 @pytest.mark.parametrize("case", load("golden.json")["cases"], ids=lambda c: c["name"])
 def test_golden_fixtures(case: dict) -> None:
     grid = np.array(case["heights"], dtype=np.float32).reshape(case["H"], case["W"])
@@ -67,8 +64,6 @@ def test_rejects_bad_input() -> None:
         compute_h0(np.zeros((2, 2)), connectivity=6)
 
 
-# --- shared fixtures with the TypeScript engine (criterion 5) ------------------------------
-
 AGREEMENT = load("agreement.json")["cases"]
 
 
@@ -99,9 +94,6 @@ def test_fixture_agreement(case: dict) -> None:
         assert b.birth == flat[b.birth_cell] and b.death == flat[b.death_cell]
 
 
-# --- invariants ----------------------------------------------------------------------------
-
-
 def test_invariant_under_increasing_transform() -> None:
     rng = np.random.default_rng(7)
     for _ in range(50):
@@ -129,9 +121,6 @@ def test_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert _main([str(path), "7", "1", "--min-persistence", "2"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out == {"b": [3.0, 1.0], "d": [8.0, None], "bi": [3, 1], "di": [2, -1]}
-
-
-# --- independent comparisons on tie-free grids (criterion 6) -------------------------------
 
 
 def tie_free_grids(count: int, seed: int) -> list[np.ndarray]:
@@ -247,9 +236,6 @@ def test_gudhi_agreement_8_connectivity() -> None:
             if math.isfinite(i[1])
         ]
         assert_multisets_close(finite_multiset(compute_h0(grid, 8)), ref)
-
-
-# --- islands (H1), spec stretch S2 ---------------------------------------------------------
 
 
 def _grid(case: dict) -> np.ndarray:

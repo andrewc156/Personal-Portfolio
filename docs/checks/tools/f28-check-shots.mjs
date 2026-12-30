@@ -1,4 +1,3 @@
-// F28 check: §11.5 screenshots of the current build or the base (HEAD) build.
 // Usage (preview on 4321): node docs/checks/tools/f28-check-shots.mjs <cur|base>
 // 375 and 768 use touch emulation (coarse pointer, so the approved 16 px rule shows);
 // 1280 uses a mouse. Reduced motion holds the hero at its static frame for stable shots.
@@ -35,7 +34,6 @@ for (const scheme of ['light', 'dark']) {
       const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       meta.push({ name, overflowPx: ov });
       if (url === '/rising-water/') {
-        // explorer controls row (Play / Speed / Pacing)
         const box = await page.locator('.ex-controls').first().boundingBox();
         if (box) {
           await page.locator('.ex-controls').first().scrollIntoViewIfNeeded();

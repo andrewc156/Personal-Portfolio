@@ -1,4 +1,3 @@
-// Summarize LHCI lhr-*.json: per URL, discard first run (warm-up), median of the rest.
 import fs from 'node:fs';
 const dir = process.argv[2];
 const files = fs.readdirSync(dir).filter((f) => /^lhr-.*\.json$/.test(f));

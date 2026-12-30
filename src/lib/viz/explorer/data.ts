@@ -3,20 +3,13 @@ import type { Bar, H0Result } from '../../tda/index.ts';
 import type { BarcodeFile, ColoradoMeta } from './types.ts';
 import { withBase } from '../../url.ts';
 
-/**
- * Loading and verification of the Colorado data (spec §6.4, docs/data.md). Pure functions apart
- * from `sha256Hex`, which uses Web Crypto (browser and Node ≥ 20).
- */
-
 export const DATA_BASE = withBase('/data/colorado/');
 
-/** Problems found while checking the grid file against meta.json / barcode.json. */
 export interface GridCheck {
   ok: boolean;
   problems: string[];
 }
 
-/** Byte-level checks of grid.f32: length vs W·H·4, meta.files and barcode.grid. */
 export function checkGridBytes(
   byteLength: number,
   meta: ColoradoMeta,
@@ -95,7 +88,6 @@ export function exportedBars(result: H0Result, minPersistence: number): Bar[] {
 
 export interface BarcodeMatch {
   ok: boolean;
-  /** Bars compared (live exported vs file). */
   live: number;
   file: number;
   /** Bars whose (bi, di, mi, b, d) agree exactly. */
@@ -159,7 +151,6 @@ export function compareBarcode(
   };
 }
 
-/** Fetch a data file, failing loudly on a non-2xx response. */
 export async function fetchData(name: string, kind: 'json'): Promise<unknown>;
 export async function fetchData(name: string, kind: 'buffer'): Promise<ArrayBuffer>;
 export async function fetchData(name: string, kind: 'json' | 'buffer'): Promise<unknown> {

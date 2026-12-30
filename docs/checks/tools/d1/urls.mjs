@@ -1,4 +1,3 @@
-// Extract every URL-ish attribute/CSS url()/fetch-like literal from every text file in a dist dir.
 // Usage: node urls.mjs <distDir> [--js]  -> prints "file\tkind\tvalue" sorted
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

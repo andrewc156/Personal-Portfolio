@@ -28,7 +28,7 @@ h = list(struct.unpack(f'<{n}f', raw))
 bars = h0_unionfind(h, W, H)
 finite = [b for b in bars if b[1] is not None and b[1] > b[0]]
 ess = [b for b in bars if b[1] is None]
-ranked = sorted(finite, key=lambda b: -(b[1] - b[0]))  # stable
+ranked = sorted(finite, key=lambda b: -(b[1] - b[0]))
 
 # geometry (meta.cellCenter convention, partial edge blocks)
 west, south, east, north = meta['native']['extent']

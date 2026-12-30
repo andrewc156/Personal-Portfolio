@@ -1,5 +1,3 @@
-// F9: reproduce CI CLS on / . Lighthouse-like mobile (412×823, DPR 1.75), with variants:
-// fonts normal / delayed / blocked, CPU throttle, and a "wide fallback" font (simulates Linux DejaVu).
 import { chromium } from '@playwright/test';
 const BASE = process.env.BASE || 'http://localhost:4321';
 let url2 = '/';

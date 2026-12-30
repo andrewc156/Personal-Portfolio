@@ -1,4 +1,3 @@
-// F5 checker screenshots → docs/checks/F5/attempt-1/. Needs preview on 4321.
 import { chromium } from 'playwright';
 const B = 'http://localhost:4321';
 const D = 'docs/checks/F5/attempt-1';
@@ -25,7 +24,7 @@ const ov = (p) => p.evaluate(() => document.documentElement.scrollWidth - docume
 for (const theme of ['light', 'dark'])
   for (const [w, h] of [[375, 812], [768, 1024], [1280, 800]]) {
     const { c, p } = await page(theme, w, h, w < 500 ? { isMobile: true, hasTouch: true } : {});
-    await p.waitForTimeout(1200); // let it play a bit (live frame)
+    await p.waitForTimeout(1200);
     let f = `${D}/home-${w}x${h}-${theme}-closed.png`;
     await p.screenshot({ path: f });
     console.log(f, 'overflowX', await ov(p));
@@ -34,7 +33,6 @@ for (const theme of ['light', 'dark'])
     await p.waitForTimeout(600);
     f = `${D}/home-${w}x${h}-${theme}-open.png`;
     await p.screenshot({ path: f });
-    // full panel content (scrolled) to check every control fits
     const panelBody = p.locator('#settings-panel');
     const sh = await p.evaluate(() => { const el = document.getElementById('settings-panel'); const sc = [...el.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY !== 'visible'); if (sc) { sc.scrollTop = sc.scrollHeight; return { scroller: sc.className, sh: sc.scrollHeight, ch: sc.clientHeight }; } return null; });
     await p.waitForTimeout(100);
@@ -45,7 +43,6 @@ for (const theme of ['light', 'dark'])
     await panelBody.screenshot({ path: `${D}/panel-${w}x${h}-${theme}.png` }).catch(() => {});
     await c.close();
   }
-// hover highlight (bar hover, finite bar) light + dark at 1280
 for (const theme of ['light', 'dark']) {
   const { c, p } = await page(theme, 1280, 800);
   await pause(p, 0.62);
@@ -56,7 +53,6 @@ for (const theme of ['light', 'dark']) {
   const f = `${D}/hover-1280-${theme}.png`;
   await p.locator('.hero__figure').screenshot({ path: f });
   console.log(f, 'row', k, 'readout:', await p.locator('[data-hero-readout]').textContent());
-  // diagram view with a highlighted point
   await p.evaluate(() => document.querySelector('[data-hero]').__hero.update({ view: 'diagram' }));
   await p.evaluate((kk) => document.querySelector('[data-hero]').__hero.highlightRow(kk), k);
   await p.waitForTimeout(150);
@@ -64,13 +60,11 @@ for (const theme of ['light', 'dark']) {
   console.log(`${D}/diagram-1280-${theme}.png`);
   await c.close();
 }
-// diagram at 375 (narrow)
 {
   const { c, p } = await page('light', 375, 812, { isMobile: true, hasTouch: true });
   await p.evaluate(() => document.querySelector('[data-hero]').__hero.update({ view: 'diagram' }));
   await pause(p, 0.7);
   await p.locator('.hero__figure').screenshot({ path: `${D}/diagram-375-light.png` });
-  // touch-tap highlight at 375
   await p.evaluate(() => document.querySelector('[data-hero]').__hero.update({ view: 'barcode' }));
   await pause(p, 0.7);
   const sb = await p.locator('[data-hero-strip]').boundingBox();
@@ -80,7 +74,6 @@ for (const theme of ['light', 'dark']) {
   console.log('tap readout:', await p.locator('[data-hero-readout]').textContent());
   await c.close();
 }
-// reduced motion static frame
 for (const theme of ['light', 'dark']) {
   const { c, p } = await page(theme, 1280, 800, { reducedMotion: 'reduce' });
   await p.waitForTimeout(600);
@@ -88,7 +81,6 @@ for (const theme of ['light', 'dark']) {
   console.log(`${D}/reduced-motion-1280-${theme}.png`);
   await c.close();
 }
-// each palette (light; plus dark for all at a glance)
 for (const theme of ['light', 'dark']) {
   const { c, p } = await page(theme, 1280, 800);
   for (const pal of ['delta', 'canyon', 'glacier', 'estuary', 'mono']) {
@@ -102,13 +94,11 @@ for (const theme of ['light', 'dark']) {
     await p.locator('.hero__figure').screenshot({ path: f });
     console.log(f);
   }
-  // colour by depth + shoreline off
   await p.evaluate(() => document.querySelector('[data-hero]').__hero.update({ colorBy: 'depth', palette: 'delta' }));
   await pause(p, 0.5);
   await p.locator('.hero__figure').screenshot({ path: `${D}/colorby-depth-1280-${theme}.png` });
   await c.close();
 }
-// DPR 3 crispness check
 {
   const { c, p } = await page('light', 1280, 800, { deviceScaleFactor: 3 });
   await pause(p, 0.5);

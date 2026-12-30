@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-if str(REPO) not in sys.path:  # local to this module; no conftest
+if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from pipeline import colorado_dem as cd
@@ -37,9 +37,6 @@ def meta() -> dict:
 def grid(meta) -> np.ndarray:
     raw = (OUT / "grid.f32").read_bytes()
     return np.frombuffer(raw, dtype="<f4").reshape(meta["height"], meta["width"])
-
-
-# --- bbox and shape --------------------------------------------------------
 
 
 def test_bbox_exact(meta):
@@ -98,9 +95,6 @@ def test_derived_values(meta):
     assert d["displayAspect"] == pytest.approx(0.63, abs=0.005)
 
 
-# --- values ----------------------------------------------------------------
-
-
 def test_no_nan(grid):
     assert np.isfinite(grid).all()
 
@@ -129,9 +123,6 @@ def test_min_max_records(meta, grid):
     assert meta["max"]["value"] == pytest.approx(float(grid.max()), abs=1e-3)
 
 
-# --- byte layout (what the JS loader does: new Float32Array(buf), LE) -------
-
-
 def test_byte_layout(meta, grid):
     raw = (OUT / "grid.f32").read_bytes()
     w, h = meta["width"], meta["height"]
@@ -145,7 +136,6 @@ def test_byte_layout(meta, grid):
 
 
 def test_north_row_first(meta):
-    # Cell latitude decreases with y (row 0 north) and matches the documented formula.
     n_edge = meta["native"]["extent"][3]
     w_edge = meta["native"]["extent"][0]
     for key in ("min", "max"):
@@ -161,9 +151,6 @@ def test_north_row_first(meta):
     assert meta["min"]["y"] > meta["height"] // 2
 
 
-# --- block reductions --------------------------------------------------------
-
-
 def test_block_min_partial_edges():
     a = np.arange(7 * 5, dtype=np.float32).reshape(7, 5)
     m = cd.block_min(a, 3)
@@ -177,9 +164,6 @@ def test_block_mean_partial_edges():
     assert m.shape == (3, 2)
     assert m[2, 1] == pytest.approx((33 + 34) / 2)
     assert m[0, 0] == pytest.approx(np.mean(a[:3, :3]))
-
-
-# --- other outputs -------------------------------------------------------------
 
 
 def test_sizes():
@@ -215,9 +199,6 @@ def test_meta_fields(meta):
     assert meta["source"]["tiles"]["requested"] == 108
     for rec in meta["source"]["tiles"]["missing"]:
         assert rec["reason"].startswith("all-ocean")
-
-
-# --- reproducibility -------------------------------------------------------------
 
 
 def _cache_complete() -> bool:

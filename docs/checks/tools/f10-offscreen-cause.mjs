@@ -1,6 +1,3 @@
-// F10 checker tool: attribute the extra draw seen after the hero goes off-screen. Logs every
-// setTimeout callback (delay, fire time) and every hero-map drawImage, relative to off-screen.
-// usage: node docs/checks/tools/f10-offscreen-cause.mjs http://localhost:4321
 import { chromium } from '@playwright/test';
 const base = process.argv[2] ?? 'http://localhost:4321';
 const browser = await chromium.launch();

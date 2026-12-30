@@ -1,4 +1,3 @@
-# Checker throwaway: stack PNGs vertically into contact sheets with labels.
 import sys
 from PIL import Image, ImageDraw
 

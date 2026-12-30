@@ -1,15 +1,5 @@
 import { test, expect, type Browser } from '@playwright/test';
 
-/**
- * F9-R1: no layout shift when the webfonts arrive late (spec §7: CLS < 0.05).
- *
- * Every woff2 request (preloads included) is held for FONT_DELAY ms, so the page
- * first paints in the platform fallback (the size-matched 'IBM Plex Sans Fallback'
- * faces in src/styles/fonts.css and the system serif) before the webfonts swap in. Layout-shift
- * entries are collected from the start with a PerformanceObserver and summed
- * once the fonts have loaded and the page is idle. Lighthouse-like mobile viewport.
- */
-
 const PAGES = ['/', '/garden/', '/cv/', '/rising-water/', '/rising-water/terrain/'];
 const FONT_DELAY = 1500;
 const VIEWPORT = { width: 412, height: 823 };
@@ -60,12 +50,10 @@ async function measure(browser: Browser, path: string): Promise<{ probe: Probe; 
   });
 
   await page.goto(path, { waitUntil: 'domcontentloaded' });
-  // Before any font is released: record the fallback-font nav row height.
   await page.waitForFunction(() => document.querySelector('.site-nav') !== null);
   const navBefore = await page.evaluate(
     () => document.querySelector('.site-nav')!.getBoundingClientRect().height,
   );
-  // Wait until every held font was released and Plex has loaded.
   await expect.poll(() => held > 0 && released === held, { timeout: 15_000 }).toBe(true);
   await page.waitForFunction(
     () =>
@@ -147,8 +135,6 @@ test.describe('mobile nav row is font-independent and fully reachable', () => {
           return { h: nav.getBoundingClientRect().height, rows: new Set(tops).size };
         });
 
-      // Where the focused link sits inside the nav list, measured synchronously after
-      // the key press (the reveal is an instant scrollLeft change, nothing to wait for).
       const focused = () =>
         page.evaluate((ring) => {
           const a = document.activeElement as HTMLElement;
@@ -168,8 +154,6 @@ test.describe('mobile nav row is font-independent and fully reachable', () => {
           };
         }, RING);
 
-      // Tab from the wordmark visits the links in order, Shift+Tab walks back; every
-      // focused link is fully visible inside the scrolling row.
       const walk = async (font: string) => {
         await page.evaluate(() => {
           document.querySelector('.site-nav ul')!.scrollLeft = 0;

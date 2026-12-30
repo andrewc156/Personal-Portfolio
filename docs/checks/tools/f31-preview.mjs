@@ -1,4 +1,3 @@
-// Run the checker probes on the production build using 4321, one process at a time.
 import { preview } from 'astro';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

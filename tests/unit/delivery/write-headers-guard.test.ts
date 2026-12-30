@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// scripts/write-headers.mjs public-URL guard (F24, QA-01).
 const SCRIPT = fileURLToPath(new URL('../../../scripts/write-headers.mjs', import.meta.url));
 const dirs: string[] = [];
 afterEach(() => {

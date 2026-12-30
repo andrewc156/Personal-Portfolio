@@ -1,10 +1,5 @@
 ---
 /**
- * Art settings panel shell (spec §4.1). Right-hand drawer on desktop, bottom
- * sheet on mobile. The desktop drawer is non-modal so the art stays visible while it
- * changes; the narrow sheet is a modal dialog (settings.ts, QA-03).
- * Behaviour lives in settings.ts (Esc closes, focus returns to the opener,
- * open/closed state remembered in localStorage).
  * The root is a div with role="complementary", not <aside>: settings.ts switches the role
  * to "dialog" on narrow screens, which ARIA in HTML doesn't allow on <aside>.
  */
@@ -46,8 +41,6 @@ const { title = 'Art settings' } = Astro.props;
     container-type: inline-size;
     position: fixed;
     z-index: 50;
-    /* Starts below the header (pinned through the drawer exit, see Header.astro) so the
-       gear and theme toggle stay visible and clickable. */
     inset: var(--shell-header-h, var(--header-h)) 0 0 auto;
     width: min(var(--panel-w), 100vw);
     display: flex;
@@ -56,7 +49,7 @@ const { title = 'Art settings' } = Astro.props;
     color: var(--color-text);
     border-left: 1px solid var(--color-border);
     box-shadow: var(--shadow-panel);
-    /* F28: enter/exit are transitions so they retarget when interrupted. These values
+    /* Enter/exit are transitions so they retarget when interrupted. These values
        apply while opening (the destination state's transition is the one used). Only
        transform moves; the surface stays opaque. Browsers without @starting-style or
        transition-behavior simply show and hide the panel instantly. */
@@ -76,9 +69,7 @@ const { title = 'Art settings' } = Astro.props;
   .settings[hidden] {
     display: none;
     transform: translateX(calc(100% + 2rem));
-    /* A tap on the leaving panel does nothing. */
     pointer-events: none;
-    /* Values used when closing: a little faster than the enter. */
     transition:
       transform var(--dur-drawer-out) var(--ease-drawer),
       display var(--dur-drawer-out) allow-discrete;
@@ -158,7 +149,6 @@ const { title = 'Art settings' } = Astro.props;
     }
   }
 
-  /* At enlarged text sizes use the full row for each field. */
   @container (width < 18rem) {
     .settings__head {
       gap: 3cqi;
@@ -186,15 +176,12 @@ const { title = 'Art settings' } = Astro.props;
     }
   }
 
-  /* F28: dim the page behind the modal sheet (narrow screens only: settings.ts sets
-     data-settings-modal for the sheet, never for the wide drawer). Opacity only. Pointer
-     events pass through to <body>, so the backdrop-click handler in settings.ts keeps
-     working unchanged. */
+  /* Pointer events pass through to <body>, so the backdrop-click handler keeps working. */
   :global(body)::after {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: 49; /* just under the panel (50) */
+    z-index: 49;
     background: var(--color-scrim);
     opacity: 0;
     pointer-events: none;
@@ -206,8 +193,6 @@ const { title = 'Art settings' } = Astro.props;
     transition-duration: var(--dur-drawer-in);
   }
 
-  /* Reduced motion: no movement at all. The panel appears and disappears in place
-     (durations are already 0 through tokens.css and the global reset). */
   @media (prefers-reduced-motion: reduce) {
     .settings,
     .settings[hidden] {

@@ -1,6 +1,3 @@
-// CI3 builder probe: with place labels already on, swap the placard face to a webfont that
-// arrives late (DejaVu Sans Bold, served after 800 ms) and check the placards are laid out
-// again from the newly drawn text, without toggling the checkbox. This exercises the
 // document.fonts 'loadingdone' relayout path (a font swap doesn't fire the ResizeObserver).
 // Usage: dev server running, then
 //   BASE=http://localhost:44NN DEJAVU_DIR=/path/to/dejavu-fonts-ttf-2.37/ttf node docs/builds/CI3/font-swap-probe.mjs

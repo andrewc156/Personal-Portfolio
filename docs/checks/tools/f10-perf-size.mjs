@@ -1,7 +1,3 @@
-// F10 checker tool: per-mode frame-time p95 (rAF deltas, 1280×800) and main-thread cost of the
-// mode's own frame work (wrapping the sim's step/draw), plus grid sizing and DPR cap at several
-// viewports and DPRs, plus third-party request audit.
-// usage: node docs/checks/tools/f10-perf-size.mjs http://localhost:4321
 import { chromium } from '@playwright/test';
 
 const base = process.argv[2] ?? 'http://localhost:4321';

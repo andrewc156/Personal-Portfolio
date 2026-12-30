@@ -1,9 +1,8 @@
-// F8 checker: own CSP probe against `wrangler pages dev dist`.
 // Usage: node docs/checks/tools/f8/csp_probe.mjs [origin] [shotDir]
 import { chromium } from '@playwright/test';
 const O = process.argv[2] || 'http://localhost:8788';
 const SHOTS = process.argv[3] || 'docs/checks/F8/attempt-1';
-const XO = O.replace('localhost', '127.0.0.1'); // a different origin, still local
+const XO = O.replace('localhost', '127.0.0.1');
 const log = [];
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; log.push(`${c ? 'OK  ' : 'FAIL'} ${m}`); };
@@ -34,7 +33,6 @@ await step('all pages zero violations', async () => {
     await page.waitForTimeout(p === 'rising-water/' ? 2500 : 600);
     const v = await V(page);
     const csp = r.headers()['content-security-policy'] || '';
-    // computed styles applied from the external sheet (style-src 'self') + fonts
     const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
     const fontsOk = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'loaded').length; });
     ok(v.length === 0 && csp.length > 100, `/${p} status ${r.status()} violations=${v.length} ${v.join(' ; ')} font="${font.slice(0, 30)}" loadedFonts=${fontsOk}`);

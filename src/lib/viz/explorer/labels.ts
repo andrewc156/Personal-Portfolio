@@ -36,7 +36,6 @@ export function placeFraction(place: Pick<PlaceLabel, 'lat' | 'lon'>, geo: GridG
   };
 }
 
-/** Fail the build if the locally published labels would be placed over a different grid. */
 export function checkPlaceLabels(file: PlaceLabelsFile, meta: ColoradoMeta): void {
   const geo = gridGeo(meta);
   const g = file.grid;
@@ -279,7 +278,6 @@ function compatible(a: Placement, b: Placement) {
   return !overlaps(a.box, b.box) && !leaderHits(a.leader, b.box) && !leaderHits(b.leader, a.box);
 }
 
-/** Try the candidate's slots in order; on success, record its placard, leader and marker. */
 function placeOne(
   candidate: LabelCandidate,
   width: number,

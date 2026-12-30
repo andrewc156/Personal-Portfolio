@@ -1,5 +1,3 @@
-// F6 checker: behaviour probe (play readouts vs my BFS, corrupted grid, keyboard scoping, reduced
-// motion, off-screen / hidden pause, DPR cap, summary cadence, CLS). Preview on :4321.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 const ROOT = new URL('../../../', import.meta.url).pathname;
@@ -29,7 +27,6 @@ async function open(opts = {}, route) {
 }
 const ready = (page) => page.waitForFunction(() => ['true'].includes(document.querySelector('[data-explorer]')?.dataset.ready) || document.querySelector('[data-explorer]')?.dataset.match === 'error', null, { timeout: 15000 });
 
-// A. play readouts, both pacings: in-page logger of (level, readout texts) on every mutation
 for (const pacing of ['percentile', 'linear']) {
   const { ctx, page, errors } = await open();
   await ready(page);
@@ -39,14 +36,12 @@ for (const pacing of ['percentile', 'linear']) {
     window.__ro = []; const rd = () => ['level', 'pct', 'lakes', 'area'].map((k) => document.querySelector(`[data-ro-${k}]`).textContent).join('|');
     new MutationObserver(() => window.__ro.push([performance.now(), rd()])).observe(document.querySelector('.ex-readouts'), { subtree: true, characterData: true, childList: true }); });
   await page.waitForTimeout(3000);
-  await page.click('[data-ex-play]'); // pause
+  await page.click('[data-ex-play]');
   await page.waitForTimeout(50);
   const d = await page.evaluate(() => ({ lv: window.__lv, ro: window.__ro, now: document.querySelector('[data-explorer]').__explorer.level, txt: ['level', 'pct', 'lakes', 'area'].map((k) => document.querySelector(`[data-ro-${k}]`).textContent).join('|') }));
-  // collapse readout mutations to final text per burst
   const bursts = []; for (const r of d.ro) { if (bursts.length && r[0] - bursts[bursts.length - 1][0] < 2) bursts[bursts.length - 1] = r; else bursts.push(r); }
   let good = 0, maxLag = 0;
   for (const [t, txt] of bursts) {
-    // find a level in the previous 250 ms whose expected text equals txt
     const cands = d.lv.filter(([tt]) => tt <= t + 1 && tt >= t - 250).reverse();
     let hit = false;
     for (const [tt, lv] of cands) { const c = comps(lv); const e = `${lv.toFixed(1)}`; const want = [Math.abs(lv) >= 1000 ? Number(e).toLocaleString('en-US', { minimumFractionDigits: 1 }) : e, c.pct, String(c.c), c.area];
@@ -73,7 +68,6 @@ for (const [off, mask, label] of [[4 * 17991 + 3, 0x40, 'exponent byte of lake-3
   await ctx.close();
 }
 
-// C. keyboard scoping
 {
   const { ctx, page, errors } = await open(); await ready(page);
   const st = () => page.evaluate(() => { const e = document.querySelector('[data-explorer]').__explorer; return { playing: e.playing, p: e.progress, sel: e.selected && e.selected.birthCell, y: scrollY }; });
@@ -97,7 +91,6 @@ for (const [off, mask, label] of [[4 * 17991 + 3, 0x40, 'exponent byte of lake-3
   await page.focus('[data-ex-units="ft"]'); await page.keyboard.press('Space'); const u = await page.evaluate(() => document.querySelector('[data-explorer]').__explorer.settings.units); const k2 = await st();
   ok(u === 'ft' && !k2.playing, `Space on units button toggles units only (units ${u}, playing ${k2.playing})`);
   ok(errors.length === 0, `keyboard console errors ${errors.length}`);
-  // summary cadence
   await page.evaluate(() => { window.__sum = 0; new MutationObserver(() => window.__sum++).observe(document.querySelector('[data-ex-summary]'), { subtree: true, characterData: true, childList: true }); });
   await page.evaluate(() => document.querySelector('[data-explorer]').__explorer.setPlaying(true)); await page.waitForTimeout(50);
   const s_a = await page.evaluate(() => window.__sum); await page.waitForTimeout(2000); const s_b = await page.evaluate(() => window.__sum);
@@ -106,7 +99,6 @@ for (const [off, mask, label] of [[4 * 17991 + 3, 0x40, 'exponent byte of lake-3
   await page.waitForTimeout(100); const s_d = await page.evaluate(() => window.__sum); await page.waitForTimeout(400); const s_e = await page.evaluate(() => window.__sum);
   const live = await page.evaluate(() => { const s = document.querySelector('[data-ex-summary]'); return [s.getAttribute('aria-live'), s.className, s.textContent]; });
   ok(s_b - s_a === 0 && s_c - s_b === 1 && s_d === s_c && s_e - s_d === 1, `summary cadence: during 2 s play +${s_b - s_a}, on pause +${s_c - s_b}, 5 scrubs → +${s_d - s_c} within 100 ms, +${s_e - s_d} after debounce; ${JSON.stringify(live).slice(0, 300)}`);
-  // off-screen + hidden
   await page.evaluate(() => document.querySelector('[data-explorer]').__explorer.setPlaying(true)); await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('#about-data').scrollIntoView({ behavior: 'instant' })); await page.waitForTimeout(400);
   const o1 = await page.evaluate(() => [document.querySelector('[data-explorer]').__explorer.frames, document.querySelector('[data-explorer]').dataset.running]); await page.waitForTimeout(800);
@@ -120,7 +112,6 @@ for (const [off, mask, label] of [[4 * 17991 + 3, 0x40, 'exponent byte of lake-3
   ok(v2[0] === v1 && v2[1] === 'false', `hidden tab (emulated): frames ${v1}→${v2[0]}, running ${v2[1]}`);
   await ctx.close();
 }
-// D. reduced motion
 for (const w of [1280, 375]) {
   const { ctx, page, errors } = await open({ reducedMotion: 'reduce', viewport: { width: w, height: 800 } }); await ready(page);
   const a = await page.evaluate(() => { const e = document.querySelector('[data-explorer]').__explorer; return [e.playing, e.progress, e.frames, document.querySelector('[data-ex-play]').textContent.trim()]; });
@@ -128,7 +119,6 @@ for (const w of [1280, 375]) {
   ok(!a[0] && a[1] === 0.45 && b === a[2] && a[3] === 'Play' && errors.length === 0, `reduced motion ${w}: playing ${a[0]}, progress ${a[1]}, frames ${a[2]}→${b}, button "${a[3]}"`);
   await ctx.close();
 }
-// E. DPR cap + CLS (incl. after data load)
 for (const [dpr, w] of [[3, 1280], [3, 375], [1, 768]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, deviceScaleFactor: dpr }); const page = await ctx.newPage();
   await page.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });

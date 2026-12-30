@@ -4,7 +4,6 @@ import type { H0Result } from '../../../../src/lib/tda/index.ts';
 import { decodeGrid } from '../../../../src/lib/viz/explorer/data.ts';
 import type { BarcodeFile, ColoradoMeta } from '../../../../src/lib/viz/explorer/types.ts';
 
-/** The committed Colorado data files, read once per test file. */
 const DIR = 'public/data/colorado/';
 
 export const gridBytes: Buffer = readFileSync(DIR + 'grid.f32');

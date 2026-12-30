@@ -1,4 +1,3 @@
-// Measure Garden chip-group label/chip alignment and the /about/ "or the CV" gap.
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 for (const w of [375, 640, 641, 768, 1280]) {

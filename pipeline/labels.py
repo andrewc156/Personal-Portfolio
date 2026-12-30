@@ -89,15 +89,13 @@ class Pick:
     fid: int
     st: str  # GNIS state file the record is read from
     gnis_name: str  # must equal feature_name in the file
-    name: str  # display name on the map
+    name: str
     category: str
     priority: int  # 1 = always shown, 2, 3 = first to drop when labels collide
     why: str  # selection reason (docs only; not exported)
 
 
-# Selection (docs/data.md "Place labels (stretch S4)"). Ordered by priority, then category.
 SELECTION: tuple[Pick, ...] = (
-    # priority 1: the frame of the map and the longest-lived lakes
     Pick(45730, "AZ", "Colorado River", "Colorado River", "water", 1,
          "the river; GNIS point is its mouth, near the grid minimum (essential lake)"),
     Pick(1431462, "UT", "Lake Powell", "Lake Powell", "water", 1, "reservoir"),
@@ -118,7 +116,6 @@ SELECTION: tuple[Pick, ...] = (
     Pick(43534, "AZ", "Tucson", "Tucson", "city", 1, "city"),
     Pick(847388, "NV", "Las Vegas", "Las Vegas", "city", 1, "city"),
     Pick(1454997, "UT", "Salt Lake City", "Salt Lake City", "city", 1, "city"),
-    # priority 2
     Pick(1428399, "UT", "Green River", "Green River", "water", 2,
          "GNIS point is its mouth, the confluence with the Colorado"),
     Pick(42838, "AZ", "Gila River", "Gila River", "water", 2,
@@ -143,7 +140,6 @@ SELECTION: tuple[Pick, ...] = (
     Pick(29046, "AZ", "Flagstaff", "Flagstaff", "city", 2, "city"),
     Pick(204662, "CO", "Grand Junction", "Grand Junction", "city", 2, "city"),
     Pick(14111, "AZ", "Yuma", "Yuma", "city", 2, "city"),
-    # priority 3
     Pick(31050, "AZ", "Little Colorado River", "Little Colorado River", "water", 3,
          "GNIS point is its mouth, at the Colorado"),
     Pick(42942, "AZ", "Theodore Roosevelt Lake", "Roosevelt Lake", "water", 3,
@@ -162,9 +158,6 @@ SELECTION: tuple[Pick, ...] = (
 
 def log(msg: str) -> None:
     print(f"[labels] {msg}", flush=True)
-
-
-# --- download (cached, with a sidecar) ------------------------------------------------------
 
 
 def gnis_url(st: str) -> str:
@@ -240,9 +233,6 @@ def download_gnis(st: str, cache_dir: Path, log=log) -> tuple[Path, dict]:
     return path, rec
 
 
-# --- reading ---------------------------------------------------------------------------------
-
-
 def read_gnis_zip(path: Path, st: str) -> tuple[dict[int, dict], dict]:
     """Records keyed by feature_id (all columns as strings) and the FGDC citation fields."""
     with zipfile.ZipFile(path) as zf:
@@ -271,9 +261,6 @@ def read_gnis_zip(path: Path, st: str) -> tuple[dict[int, dict], dict]:
     return recs, meta
 
 
-# --- grid convention -------------------------------------------------------------------------
-
-
 def point_cell(win: cd.NativeWindow, lat: float, lon: float) -> tuple[int, int] | None:
     """Cell (x, y) whose native pixels contain (lat, lon); None outside the native raster."""
     col = math.floor(lon * cd.PX_PER_DEG + 0.5) - win.k0
@@ -286,9 +273,6 @@ def point_cell(win: cd.NativeWindow, lat: float, lon: float) -> tuple[int, int] 
 def in_bbox(lat: float, lon: float, bbox=cd.BBOX) -> bool:
     w, s, e, n = bbox
     return w < lon < e and s < lat < n
-
-
-# --- build -----------------------------------------------------------------------------------
 
 
 def compute(raw_dir: Path, grid_meta: dict, grid_sha: str, log=log) -> dict:

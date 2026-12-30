@@ -15,7 +15,6 @@ for name, (cell, mrds, wiki) in CASES.items():
     x, y = cell % 326, cell // 326
     w, n = EW + 30*x/1200, EN - 30*y/1200   # block NW edge
     la, lo = math.floor(n - 1e-9), math.floor(w)
-    # mosaic the 2 x 2 tiles around the block (NW tile + east and south neighbours)
     a = np.full((2400, 2400), np.nan, np.float32)
     for dy, tla in enumerate((la, la - 1)):
         for dx, tlo in enumerate((lo, lo + 1)):
@@ -31,7 +30,6 @@ for name, (cell, mrds, wiki) in CASES.items():
     blk = a[r0:r0+30, c0:c0+30]
     rr, cc = np.unravel_index(np.argmin(blk), blk.shape)
     plat = tr.f + (r0+rr+0.5)*tr.e; plon = tr.c + (c0+cc+0.5)*tr.a
-    # surroundings: 5 km box
     win = np.nan_to_num(a, nan=1e9)[max(r0-60,0):r0+90, max(c0-60,0):c0+90]
     print(f"{name}: block min {blk.min():.1f} m at ({plat:.5f},{plon:.5f}); "
           f"dist to USGS MRDS {km((plat,plon),mrds):.2f} km, to Wikipedia {km((plat,plon),wiki):.2f} km; "

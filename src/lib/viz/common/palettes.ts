@@ -1,11 +1,8 @@
 /**
- * Art palettes (spec §4.2): Delta, Canyon, Glacier, Estuary, Mono, each with a light and a dark
- * variant. `identity` is the categorical lake-identity set. Every identity set is checked in
- * tests/unit/viz/palettes.test.ts:
+ * Every identity set is checked in tests/unit/viz/palettes.test.ts:
  * - minimum pairwise CIEDE2000 ≥ IDENTITY_MIN_DELTA_E with normal vision and under simulated
  *   protanopia, deuteranopia and tritanopia (Machado et al. 2009, severity 1.0, linear RGB);
  * - contrast ≥ 3:1 (WCAG non-text) against the barcode strip background (--color-surface).
- * Colour is never the only cue: a highlighted lake also gets an outline and a label.
  */
 
 export type ThemeName = 'light' | 'dark';
@@ -14,7 +11,6 @@ export type PaletteName = 'delta' | 'canyon' | 'glacier' | 'estuary' | 'mono';
 export interface PaletteTheme {
   /** Land elevation tint, low → high. */
   land: readonly string[];
-  /** Lake identity colours (categorical). */
   identity: readonly string[];
   /** "Color by depth" ramp, shallow → deep. */
   depth: readonly string[];

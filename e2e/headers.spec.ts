@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { RIVERNETS_POSTER } from './content';
 
 /**
- * F8/F24 response headers. Production is the Worker in worker/ (wrangler.jsonc), which
+ * Production is the Worker in worker/ (wrangler.jsonc), which
  * applies the rules from dist/_headers itself. `astro preview` serves neither, so this
  * spec only runs against `wrangler dev` and skips unless HEADERS_BASE_URL is set:
  *
@@ -37,7 +37,6 @@ const SECURITY: Record<string, string> = {
   'x-frame-options': 'DENY',
 };
 
-// Cloudflare Web Analytics is the only third-party origin (DECISIONS #88).
 const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
 const ANALYTICS_CONNECT = 'https://cloudflareinsights.com';
 
@@ -70,7 +69,6 @@ function expectSecurityHeaders(headers: Record<string, string>): void {
   const csp = headers['content-security-policy'] ?? '';
   for (const d of REQUIRED_CSP) expect(csp, d).toContain(d);
   expect(csp).not.toMatch(/__INLINE_|unsafe-inline|unsafe-eval|\*/);
-  // Exactly two origins, each in exactly one directive.
   expect(csp.match(/https?:\/\/[^\s;]+/g)).toEqual([ANALYTICS_SCRIPT, ANALYTICS_CONNECT]);
   const d = directives(csp);
   expect(d.get('connect-src')).toEqual(["'self'", ANALYTICS_CONNECT]);
@@ -231,7 +229,6 @@ test.describe('response headers', () => {
     expect(res.status()).toBe(301);
     const headers = res.headers();
     expect(headers.location).toBe('https://andrewchincea.com/about/?x=1');
-    // The Worker creates this response before fetching any asset.
     expectSecurityHeaders(headers);
   });
 

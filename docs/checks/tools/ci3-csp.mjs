@@ -1,6 +1,3 @@
-// CI3 checker: load /rising-water/ from preview (:4321) with the built dist/_headers CSP injected on
-// the document, toggle place labels (light/dark, 320/375/1280), collect CSP violations, console
-// errors, and all request origins/font files.
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const csp = readFileSync('dist/_headers', 'utf8').match(/Content-Security-Policy: (.*)/)[1].replace(/; upgrade-insecure-requests/, '');

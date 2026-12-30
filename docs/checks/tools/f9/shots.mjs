@@ -1,5 +1,3 @@
-// F9 checker: full visual review. Every page × 3 widths × 2 themes (viewport + full-page),
-// plus key states. Needs a server on BASE (default preview on 4321). Output → docs/checks/F9/attempt-1/.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 const BASE = process.env.BASE || 'http://localhost:4321';
@@ -41,7 +39,6 @@ for (const theme of ['light', 'dark'])
       await p.screenshot({ path: `${D}${tag}-full.png`, fullPage: true });
       const m = await p.evaluate(() => {
         const de = document.documentElement;
-        // clipped text: elements whose content overflows horizontally with overflow hidden
         const clipped = [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); return e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible' && s.display !== 'inline' && !e.closest('.visually-hidden') && e.clientWidth > 0; }).map((e) => `${e.tagName}.${e.className}`.slice(0, 60));
         const fonts = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight} ${f.style}`);
         return { sw: de.scrollWidth, cw: de.clientWidth, clipped, fonts: fonts.length, theme: getComputedStyle(de).colorScheme };
@@ -49,15 +46,12 @@ for (const theme of ['light', 'dark'])
       log.push(`${tag}: status ${resp.status()} overflowX ${m.sw - m.cw} fontsLoaded ${m.fonts} clipped [${m.clipped.join(', ')}] errors ${errs.length}${errs.length ? ' ' + errs.join(' | ') : ''}`);
       await p.close();
     }
-    // key states
     const p = await c.newPage(); const errs = []; p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.goto(BASE + '/'); await settle(p);
     const tag = `${w}-${theme}`;
-    // hero bar highlight
     await p.evaluate(async () => { const h = document.querySelector('[data-hero]').__hero; h.scrubTo(0.7); const k = h.drawnRows.findIndex((r) => Number.isFinite(r.death) && r.death <= h.level()); h.highlightRow(Math.max(0, k)); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
     await p.waitForTimeout(250);
     await p.screenshot({ path: `${D}state-hero-highlight-${tag}.png` });
-    // hero diagram view via settings panel
     await p.getByRole('button', { name: 'Art settings', exact: true }).click(); await p.waitForTimeout(500);
     await p.screenshot({ path: `${D}state-settings-open-${tag}.png` });
     await p.selectOption('#hero-view', { index: 1 }); await p.waitForTimeout(300);
@@ -67,7 +61,6 @@ for (const theme of ['light', 'dark'])
     await p.close();
     const q = await c.newPage(); q.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await q.goto(BASE + '/rising-water/'); await settle(q);
-    // explorer: click lake 3 row's Show button (same as clicking its bar), then screenshot card
     await q.getByRole('button', { name: 'Show lake 3 on the map' }).click(); await q.waitForTimeout(400);
     const card = await q.evaluate(() => [document.querySelector('[data-explorer]').dataset.selected, document.querySelector('[data-ex-card], .ex-card')?.textContent.replace(/\s+/g, ' ').trim()]);
     await q.evaluate(() => window.scrollTo(0, document.querySelector('[data-explorer]').getBoundingClientRect().top + scrollY - 10)); await q.waitForTimeout(250);

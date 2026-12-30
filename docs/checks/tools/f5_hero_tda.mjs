@@ -1,7 +1,3 @@
-// F5 checker: hero renderer data model vs my own brute-force H0 (f5_brute.mjs).
-// Input: the builder's terrain generator (not under test). Under test: selectBars / drawBarcode /
-// drawDiagram / MapPainter colour assignment (renderer data model).
-// Usage: node docs/checks/tools/f5_hero_tda.mjs
 import { bruteH0, componentsAt } from './f5_brute.mjs';
 import { generateTerrain, heightRange } from '../../../src/lib/viz/hero/terrain.ts';
 import { selectBars, buildLakeTable } from '../../../src/lib/viz/hero/model.ts';
@@ -81,9 +77,8 @@ for (const [seed, W, H] of cases) {
   const bf = bruteH0(h, W, H);
   const pos = bf.finite.filter((b) => b.death > b.birth);
   const zero = bf.finite.length - pos.length;
-  const result = computeH0(h, W, H); // input to the renderer
+  const result = computeH0(h, W, H);
   const [minH, maxH] = heightRange(h);
-  // (a) selectBars == brute rows, for several threshold/cap settings
   for (const [minP, cap] of [
     [0, 1e9],
     [10, 30],
@@ -97,7 +92,6 @@ for (const [seed, W, H] of cases) {
     if (JSON.stringify(got) !== JSON.stringify(exp))
       fail(`seed ${seed} ${W}x${H} minP ${minP} cap ${cap}: rows differ (${got.length} vs ${exp.length})`);
   }
-  // elder: engine mergedInto vs my survivor for every positive bar
   const surv = new Map(bf.finite.map((b) => [b.birthCell, b.survivor]));
   for (const b of result.bars)
     if (Number.isFinite(b.death) && surv.get(b.birthCell) !== b.mergedInto) fail(`seed ${seed}: mergedInto ${b.birthCell}`);
@@ -132,7 +126,6 @@ for (const [seed, W, H] of cases) {
       const e = ctx.rects.find((r) => Math.abs(r.x + r.w - L.right) < 1e-6 && Math.abs(x2l(r.x) - bf.essential[0].birth) < tol);
       if (!e) fail(`seed ${seed}: essential bar does not reach right edge at top`);
     }
-    // diagram: number of points == born rows
     const dctx = recCtx();
     drawDiagram(dctx, {
       L, rows, fills: rows.map(() => '#000'), level, minH, maxH,
@@ -150,7 +143,6 @@ for (const [seed, W, H] of cases) {
   painter.setColors(pal, '#000000', '#ffffff', false);
   const flood = new Flood(h, W, H, { order: result.order });
   const out = new Uint32Array(W * H);
-  // levels: forward, then backward (F3 note: backward advanceTo replays from the bottom)
   for (const p of [0.2, 0.5, 0.8, 0.35, 0.05, 0.6]) {
     const level = minH + p * (maxH - minH);
     flood.advanceTo(level);

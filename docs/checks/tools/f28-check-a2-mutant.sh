@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# F28b attempt-2 check: do the new/changed inert assertions discriminate? Copies the working
-# tree to scratch (no node_modules/dist/docs; node_modules symlinked), reverts ONLY
-# src/components/site/settings.ts to HEAD (pre-fix), builds, and runs the inert + F25 tests
+# Copies the working tree to scratch, reverts ONLY
+# src/components/site/settings.ts to HEAD, builds, and runs the inert + F25 tests
 # there on 4321. Expect the new inert tests and the 3 modified F25 assertions to FAIL.
 # Also runs f28-check-a2-exit.mjs against the mutant (expect WebKit Tab-into-panel failures).
 # Usage: bash docs/checks/tools/f28-check-a2-mutant.sh

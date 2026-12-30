@@ -1,4 +1,3 @@
-# Checks only (spec §10/F8.4). This workflow never deploys and needs no secrets:
 # Cloudflare Workers Builds handles deployment separately.
 name: CI
 

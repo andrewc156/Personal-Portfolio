@@ -11,7 +11,6 @@ import PlaceLabels from './PlaceLabels.astro';
 
 interface Props {
   meta: ColoradoMeta;
-  /** basin-mask.json (stretch S3); null hides the toggle. */
   basin: BasinMaskFile | null;
   places: PlaceLabelsFile | null;
 }
@@ -27,8 +26,6 @@ const hsBlock = Math.round(hs.cellDeg / meta.native.pixelDeg);
 const shadeHeight = ((hs.height * hsBlock) / meta.native.height) * 100;
 const shadeScaleX = (aspect * meta.native.height) / meta.native.width;
 const D = EXPLORER_DEFAULTS;
-// The map's focus stop, its description and these shortcuts are added by explorer-client.ts once
-// the explorer runs, so without JavaScript (or after a data error) the map is not a dead tab stop.
 const keys = 'Space ArrowLeft ArrowRight Home End ArrowUp ArrowDown Escape Enter PageUp PageDown';
 const hoverHint =
   'Point or tap for elevation and coordinates. With the map focused, press Enter for a cell cursor and move with the arrow keys.';
@@ -430,7 +427,6 @@ const inlineCss =
     background: var(--color-surface-sunken);
   }
 
-  /* data-focus-ring: focus moved here by a keyboard-activated "Show" (explorer-client.ts). */
   .ex-stage:focus-visible,
   .ex-stage[data-focus-ring]:focus {
     outline: 2px solid var(--color-focus);

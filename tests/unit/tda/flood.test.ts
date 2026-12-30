@@ -90,7 +90,6 @@ describe('Flood', () => {
           );
           expect(events.filter((e) => e.type === 'birth').length).toBe(res.stats.births);
           expect(f.alive()).toBe(1);
-          // Going back down replays to the same state.
           const mid = f.levelAtPercentile(40);
           f.advanceTo(mid);
           const g2 = new Flood(h, g.W, g.H, { connectivity: conn });

@@ -1,10 +1,7 @@
-// F11a checker oracle: independent brute-force islands (H1) vs the engine.
 // Usage: node docs/checks/tools/f11a_islands_oracle.mjs [dumpPath]
-// Written by the checker; uses only the engine's public API for the comparison side.
 import { writeFileSync } from 'node:fs';
 import { computeH1Islands, Islands } from '../../../src/lib/tda/index.ts';
 
-// ---------- seeded RNG ----------
 let seed = 0x5eed1234;
 const rnd = () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -15,8 +12,6 @@ const rnd = () => {
 };
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 
-// ---------- brute force ----------
-// total order: a before b iff (h[a], a) < (h[b], b)
 const before = (h, a, b) => h[a] < h[b] || (h[a] === h[b] && a < b);
 const nbrs = (W, H, i, land) => {
   const x = i % W, y = (i - x) / W, out = [];
@@ -33,7 +28,6 @@ const onBorder = (W, H, i) => {
   const x = i % W, y = (i - x) / W;
   return x === 0 || y === 0 || x === W - 1 || y === H - 1;
 };
-// components of the cell set `inSet` (boolean array); returns {comp: Int32Array, list:[{cells, peak, border}]}
 function components(h, W, H, inSet, land) {
   const n = W * H, comp = new Int32Array(n).fill(-1), list = [];
   for (let s = 0; s < n; s++) {
@@ -65,7 +59,7 @@ function islandsAt(h, W, H, t, land) {
 // cell-step brute force with the elder rule (mainland eldest, else ≺-greatest peak)
 function cellStepBars(h, W, H, land) {
   const n = W * H;
-  const R = [...Array(n).keys()].sort((a, b) => (before(h, a, b) ? 1 : -1)); // descending
+  const R = [...Array(n).keys()].sort((a, b) => (before(h, a, b) ? 1 : -1));
   const inSet = new Array(n).fill(false);
   let prev = components(h, W, H, inSet, land);
   const bars = [];
@@ -75,7 +69,6 @@ function cellStepBars(h, W, H, land) {
     const cur = components(h, W, H, inSet, land);
     const newId = cur.comp[c];
     const newC = cur.list[newId];
-    // old comps contained in newC
     const olds = prev.list.filter((o) => cur.comp[o.cells[0]] === newId);
     if (olds.length === 0) {
       if (!onBorder(W, H, c)) births++;
@@ -84,18 +77,16 @@ function cellStepBars(h, W, H, land) {
       let eld = null;
       if (!toMain) for (const o of olds) if (eld === null || before(h, eld, o.peak)) eld = o.peak;
       for (const o of olds) {
-        if (o.border) continue; // was already mainland
+        if (o.border) continue;
         if (!toMain && o.peak === eld) continue;
         bars.push([h[c], h[o.peak], o.peak, c, toMain ? -1 : eld]);
       }
-      // a lone border cell joining nothing is just mainland
     }
     prev = cur;
   }
   return { bars, births };
 }
 
-// ---------- grid generators ----------
 function gen(kind) {
   const W = ri(1, 10), H = ri(1, 10), n = W * H, a = new Float32Array(n);
   if (kind === 'ties') for (let i = 0; i < n; i++) a[i] = ri(0, 3);
@@ -122,27 +113,20 @@ const adversarial = [
   G(6, 2, [1, 9, 2, 8, 3, 7, 4, 6, 5, 5, 6, 4], 'adv 2-row strip'),
   G(5, 5, Array(25).fill(2), 'adv all-equal 5x5'),
   G(3, 3, Array(9).fill(0), 'adv all-equal 3x3'),
-  // diagonal pinch: two interior peaks touching only at a corner
   G(6, 6, [0,0,0,0,0,0, 0,5,0,0,0,0, 0,0,6,0,0,0, 0,0,0,7,0,0, 0,0,0,0,4,0, 0,0,0,0,0,0], 'adv diagonal chain'),
   G(5, 5, [0,0,0,0,0, 0,5,0,0,0, 0,0,5,0,0, 0,0,0,5,0, 0,0,0,0,0], 'adv diagonal plateau chain'),
-  // hill touching border diagonally only
   G(4, 4, [3,0,0,0, 0,6,0,0, 0,0,0,0, 0,0,0,0], 'adv diag to corner'),
-  // border-touching hill with apex on border
   G(5, 5, [0,0,9,0,0, 0,5,6,5,0, 0,4,5,4,0, 0,0,0,0,0, 0,0,0,0,0], 'adv apex on border'),
-  // whole border floods first (border all lowest), central multi-peak
   G(6, 6, [0,0,0,0,0,0, 0,3,3,3,3,0, 0,3,8,2,7,0, 0,3,3,3,3,0, 0,3,3,3,3,0, 0,0,0,0,0,0], 'adv border floods first'),
   G(5, 5, [1,1,1,1,1, 1,2,2,2,1, 1,2,2,2,1, 1,2,2,2,1, 1,1,1,1,1], 'adv central plateau'),
-  // checkerboards
   G(4, 4, [0,1,0,1, 1,0,1,0, 0,1,0,1, 1,0,1,0], 'adv checker 4x4'),
   G(5, 5, [1,0,1,0,1, 0,1,0,1,0, 1,0,1,0,1, 0,1,0,1,0, 1,0,1,0,1], 'adv checker 5x5'),
   // ring with a diagonal gap (water 4 cannot leak through the diagonal)
   G(7, 7, [9,9,9,9,9,9,9, 9,1,1,1,1,1,9, 9,1,3,3,3,1,9, 9,1,3,6,3,1,9, 9,1,3,3,3,1,9, 9,1,1,1,1,1,9, 9,9,9,9,9,9,9], 'adv ring'),
-  // negative and -0 values
   G(4, 4, [-0, 0, -1, -1, 0, -0.5, -0.5, 0, -1, -0.5, 3, -1, 0, 0, 0, -0], 'adv signed zero'),
   G(3, 3, [2,0,2,0,3,0,2,0,2], 'adv dual checker'),
 ];
 
-// ---------- comparison ----------
 const key = (b) => b.join(',');
 const sameMultiset = (A, B) => {
   const a = A.map(key).sort(), b = B.map(key).sort();
@@ -167,7 +151,6 @@ function check(g) {
     if (res.stats.births !== bf.births) fail(g, conn, `births eng=${res.stats.births} bf=${bf.births}`);
     if (res.stats.zeroLength !== bf.bars.filter((b) => b[0] === b[1]).length) fail(g, conn, 'zeroLength count');
     if (res.bars.some((b) => !(b.death > b.birth)) || res.zeroLength.some((b) => b.death !== b.birth)) fail(g, conn, 'bars/zeroLength split');
-    // level-wise: at -inf, every distinct level, and midpoints
     const lv = [...new Set(Array.from(a))].sort((x, y) => x - y);
     const levels = [-Infinity, ...lv];
     for (let k = 0; k + 1 < lv.length; k++) levels.push((lv[k] + lv[k + 1]) / 2);
@@ -200,7 +183,6 @@ function check(g) {
 for (const g of adversarial) check(g);
 const kinds = ['ties', 'ints', 'float', 'plateau', 'lowborder'];
 for (let r = 0; r < 150; r++) check(gen(kinds[r % kinds.length]));
-// engine on larger grids vs brute force (fewer, bigger)
 for (let r = 0; r < 10; r++) {
   const W = ri(11, 16), H = ri(11, 16), a = new Float32Array(W * H);
   for (let i = 0; i < a.length; i++) a[i] = ri(0, 5);

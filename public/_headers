@@ -1,5 +1,3 @@
-# Cloudflare response headers (spec §10/F8). See docs/deploy.md.
-#
 # Single source of truth for response headers. Production is a Worker with
 # assets.run_worker_first (wrangler.jsonc); Cloudflare does not apply _headers
 # to responses that pass through Worker code, so worker/index.ts bundles
@@ -17,10 +15,6 @@
 # HTML, robots.txt and the sitemaps keep the Cloudflare default
 # (public, max-age=0, must-revalidate): always revalidated, so a deploy is
 # visible at once.
-#
-# Cloudflare Web Analytics is kept (DECISIONS #88): script-src allows exactly
-# https://static.cloudflareinsights.com (the beacon) and connect-src exactly
-# https://cloudflareinsights.com (where it reports). Nothing broader.
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com __INLINE_SCRIPT_HASHES__; style-src 'self' __INLINE_STYLE_HASHES__; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
@@ -42,7 +36,6 @@
 /data/*
   Cache-Control: public, max-age=86400, must-revalidate
 
-# Social card: fixed name, fetched by link-preview crawlers, not by pages.
 /og/*
   Cache-Control: public, max-age=86400, must-revalidate
 

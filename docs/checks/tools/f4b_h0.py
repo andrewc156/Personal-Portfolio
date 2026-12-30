@@ -69,7 +69,6 @@ def h0_bfs(h, W, H):
     added = [False] * n
     bars = []
     for c in order:
-        # label components of added set
         comp_min = [-1] * n
         for s in range(n):
             if added[s] and comp_min[s] == -1:
@@ -92,7 +91,6 @@ def h0_bfs(h, W, H):
             rs = sorted(ids, key=lambda b: rank[b])
             for b in rs[1:]:
                 bars.append((h[b], h[c], b, c, rs[0]))
-    # essential: components of full grid
     seen = [False] * n
     ess = []
     for s in range(n):
@@ -114,7 +112,6 @@ def h0_bfs(h, W, H):
 
 
 def selftest():
-    # golden 1x7
     g = h0_unionfind([10, 1, 8, 3, 6, 5, 10], 7, 1)
     print("golden:", g)
     assert sorted(g, key=str) == sorted([(5, 6, 5, 4, 3), (3, 8, 3, 2, 1), (1, None, 1, -1, -1)], key=str)
@@ -126,7 +123,7 @@ def selftest():
     for t in range(300):
         W, H = rnd.randint(1, 9), rnd.randint(1, 9)
         if t % 2:
-            h = [float(rnd.randint(0, 4)) for _ in range(W * H)]  # heavy ties
+            h = [float(rnd.randint(0, 4)) for _ in range(W * H)]
         else:
             h = [rnd.random() for _ in range(W * H)]
         a, b = h0_unionfind(h, W, H), h0_bfs(h, W, H)

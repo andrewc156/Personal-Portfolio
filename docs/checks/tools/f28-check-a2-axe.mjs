@@ -1,5 +1,3 @@
-// F28b attempt-2 check: axe (all impacts reported, serious/critical counted) on /, /garden/
-// with Settings closed and open (/ only), light + dark, 1280 and 375, Chromium and WebKit.
 // Usage: bash docs/checks/tools/f28-check-run.sh . docs/checks/tools/f28-check-a2-axe.mjs
 import fs from 'node:fs';
 import { chromium, webkit } from '@playwright/test';

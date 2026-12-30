@@ -1,4 +1,3 @@
-// F5 checker: level slider dragged down (backward) → state vs my BFS; summary after debounce.
 import { chromium } from 'playwright';
 import { bruteH0, componentsAt } from './f5_brute.mjs';
 const b = await chromium.launch();

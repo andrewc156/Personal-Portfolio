@@ -1,5 +1,3 @@
-// F25 attempt-2 checker: independent QA-11 repro (D01 steps), default + reduced motion,
-// optional `scrollend` suppression, 1024/1280/1440. Also checks focus timing after Back.
 // Usage: node docs/checks/tools/f25-a2-qa11.mjs [base]   env: RM=1 (reduce), NOSE=1 (swallow scrollend)
 import { chromium } from '@playwright/test';
 const B = process.argv[2] ?? 'http://localhost:4321';
@@ -35,7 +33,6 @@ for (const w of [1024, 1280, 1440]) {
   const p = await ctx.newPage();
   await p.goto(B + '/');
   const sb = await p.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
-  // Header nav "Research" via keyboard
   await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Research', exact: true }).focus();
   await p.keyboard.press('Enter');
   await settle(p);
@@ -43,7 +40,6 @@ for (const w of [1024, 1280, 1440]) {
   await p.keyboard.press('Tab');
   await settle(p);
   const onCard = await state(p);
-  // Same-document Back, sample focus state over time
   await p.evaluate(() => {
     window.__trace = [];
     const t0 = performance.now();
@@ -59,7 +55,6 @@ for (const w of [1024, 1280, 1440]) {
   await p.keyboard.press('Tab');
   await settle(p);
   const tab = await state(p);
-  // Full D01 path: Research -> article -> Back x2 (real nav to article page)
   await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Research', exact: true }).focus();
   await p.keyboard.press('Enter'); await settle(p);
   await p.keyboard.press('Tab'); await settle(p);

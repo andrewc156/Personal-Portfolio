@@ -1,4 +1,3 @@
-// Issue #54 checker: independent per-route median summary of LHRs in a directory.
 // Usage: node issue54-summary.mjs <dir-with-lhr-*.json>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +8,6 @@ for (const f of files) {
   const lhr = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const u = new URL(lhr.finalDisplayedUrl || lhr.finalUrl).pathname;
   const rs = Object.fromEntries(lhr.audits['resource-summary'].details.items.map((i) => [i.resourceType, i]));
-  // Independent third-party count: requests whose origin differs from the page origin.
   const origin = new URL(lhr.finalDisplayedUrl || lhr.finalUrl).origin;
   const reqs = lhr.audits['network-requests'].details.items;
   const offOrigin = reqs.filter((r) => !r.url.startsWith('data:') && !r.url.startsWith('blob:') && new URL(r.url).origin !== origin);

@@ -1,5 +1,3 @@
-// F28b attempt-2 copy of f28-check-probe.mjs (output dir changed to attempt-2/probe).
-// Usage: node docs/checks/tools/f28-check-probe.mjs <chromium|webkit> <label> [sections]
 // Needs a production preview on 4321 (f28-check-run.sh). Writes JSON + PNG strips into
 // docs/checks/F28b/attempt-2/probe/.
 import fs from 'node:fs';
@@ -51,7 +49,6 @@ async function compose(name, shots) {
   console.log('PNG', file);
 }
 
-// ---- helpers evaluated in the page ----
 const panelState = () =>
   (() => {
     const p = document.getElementById('settings-panel');
@@ -74,7 +71,6 @@ const panelState = () =>
     };
   })();
 
-// 1. Drawer/sheet strips, timings, opacity, interruption.
 if (want('drawer')) {
   for (const [w, h, touch] of [
     [1280, 800, false],
@@ -85,7 +81,6 @@ if (want('drawer')) {
       const page = await ctx.newPage();
       await ready(page);
       const key = `drawer-${w}-${scheme}`;
-      // open, paused + seeked
       const open = [];
       const shotsO = [];
       await page.evaluate(() => {
@@ -124,7 +119,6 @@ if (want('drawer')) {
       }
       await ctx.close();
     }
-    // deterministic interrupts at several points
     {
       const ctx = touch ? await touchCtx(w, h) : await mouseCtx(w, h);
       const page = await ctx.newPage();
@@ -144,17 +138,17 @@ if (want('drawer')) {
         };
         const out = [];
         for (const t of [20, 60, 100, 150, 220]) {
-          g.click(); // open
+          g.click();
           tr().pause();
           tr().currentTime = t;
           const before = off();
-          g.click(); // close mid-open
+          g.click();
           const afterC = off();
           const a2 = tr();
           a2.pause();
           a2.currentTime = Math.min(t, 150);
           const mid = off();
-          g.click(); // reopen mid-close
+          g.click();
           const afterR = off();
           out.push({ t, before, afterC, mid, afterR });
           await settle();
@@ -166,7 +160,6 @@ if (want('drawer')) {
         return out;
       }, w > 640 ? 'x' : 'y');
       log(`interrupt-seek-${w}`, res);
-      // real-time spam: click every ~70 ms, sample every frame
       const spam = await page.evaluate(async (axis) => {
         const p = document.getElementById('settings-panel');
         const g = document.querySelector('[data-settings-toggle]');
@@ -199,7 +192,7 @@ if (want('drawer')) {
       for (let i = 1; i < spam.length; i++) {
         const prev = spam[i - 1].off;
         const cur = spam[i].off;
-        const target = spam[i].hidden ? 'up' : 'down'; // hidden → offset increasing
+        const target = spam[i].hidden ? 'up' : 'down';
         if (target === 'down' && cur > prev + 0.5) violations.push({ i, prev, cur, why: 'moved away while opening' });
         if (target === 'up' && cur < prev - 0.5) violations.push({ i, prev, cur, why: 'moved away while closing' });
       }
@@ -209,7 +202,6 @@ if (want('drawer')) {
   }
 }
 
-// 2. Exit window: focus, AX tree, axe.
 if (want('exit')) {
   for (const [w, h, touch] of [
     [1280, 800, false],
@@ -258,7 +250,6 @@ if (want('exit')) {
     }
     log(`exit-focus-${w}`, runs);
 
-    // Freeze the exit at 50 ms and inspect AX tree / axe / aria snapshot.
     await page.focus('[data-settings-toggle]');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(450);
@@ -289,7 +280,6 @@ if (want('exit')) {
     } catch (e) {
       axe = String(e);
     }
-    // Is the frozen-closing panel's close button focusable (programmatic)?
     const focusable = await page.evaluate(() => {
       const b = document.querySelector('[data-settings-close]');
       b.focus();
@@ -297,7 +287,6 @@ if (want('exit')) {
     });
     log(`exit-frozen-${w}`, { frozen, axPanelNodes: ax, ariaSnapshotHasPanel: ariaHasPanel, axe, closeBtnFocusable: focusable });
     await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
-    // Steady closed state for comparison
     await page.waitForTimeout(300);
     let axClosed = null;
     if (ENGINE === 'chromium') {
@@ -310,7 +299,6 @@ if (want('exit')) {
   }
 }
 
-// 3. F25 modal semantics at 375 touch.
 if (want('f25')) {
   const ctx = await touchCtx(375, 812);
   const page = await ctx.newPage();
@@ -352,7 +340,6 @@ if (want('f25')) {
   await ctx.close();
 }
 
-// 4. Scrim + CLS.
 if (want('scrim')) {
   for (const scheme of ['light', 'dark']) {
     const out = {};
@@ -398,7 +385,6 @@ if (want('scrim')) {
   }
 }
 
-// 5. Hover gating: touch taps leave no hover; mouse hover works.
 if (want('hover')) {
   const targets = [
     ['/', '.hero__btn[data-hero-new]', 'btn New terrain'],
@@ -467,7 +453,6 @@ if (want('hover')) {
   log('hover-mouse-1280', mouse);
 }
 
-// 6. Press feedback + reduced motion.
 if (want('press')) {
   for (const rm of ['no-preference', 'reduce']) {
     const ctx = await mouseCtx(1280, 800, { reducedMotion: rm });
@@ -493,7 +478,6 @@ if (want('press')) {
       res.push({ sel, ...st, tap, userSelect_touchAction: us });
       await page.close();
     }
-    // reduced/default: panel transform per frame and transitions on open + theme
     const page = await ctx.newPage();
     await ready(page);
     const m = await page.evaluate(async () => {
@@ -514,7 +498,6 @@ if (want('press')) {
     log(`press-${rm}`, { controls: res, panel: m });
     await ctx.close();
   }
-  // touch press (Chromium: CDP touchStart hold)
   if (ENGINE === 'chromium') {
     const ctx = await touchCtx(375, 812);
     const page = await ctx.newPage();
@@ -533,7 +516,6 @@ if (want('press')) {
   }
 }
 
-// 7. Theme switch in one frame, both directions.
 if (want('theme')) {
   const ctx = await mouseCtx(1280, 800);
   const page = await ctx.newPage();
@@ -554,7 +536,6 @@ if (want('theme')) {
     });
     out.push(r);
   }
-  // hover transition still works after switching
   const loc = page.locator('.hero__btn[data-hero-new]');
   await loc.hover();
   const hov = await page.evaluate(() => document.getAnimations().filter((a) => a.constructor.name === 'CSSTransition').map((a) => a.transitionProperty));
@@ -562,7 +543,6 @@ if (want('theme')) {
   await ctx.close();
 }
 
-// 8. Font sizes + overflow.
 if (want('fonts')) {
   const sel = ['#hero-mode', '#hero-seed', '#hero-pacing', '#hero-view', '#hero-palette', '#hero-color-by'];
   const vsel = ['#ex-speed', '#ex-pacing'];
@@ -607,7 +587,6 @@ if (want('fonts')) {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
       }
-      // toolbar / explorer controls rows
       const tb = await page.evaluate(() => {
         const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.height)]; };
         return { heroMode: r('#hero-mode'), heroSettingsBtn: r('.hero__toolbar button'), exSpeed: r('#ex-speed'), exPacing: r('#ex-pacing') };
@@ -619,7 +598,6 @@ if (want('fonts')) {
   log('overflow', ov);
 }
 
-// 9. body min-height and short pages.
 if (want('svh')) {
   const out = [];
   for (const [mode, w, h] of [
@@ -639,7 +617,6 @@ if (want('svh')) {
   log('svh', out);
 }
 
-// 10. Instant readouts.
 if (want('instant')) {
   const ctx = await mouseCtx(1280, 800);
   const page = await ctx.newPage();
@@ -688,7 +665,6 @@ if (want('instant')) {
   await ctx.close();
 }
 
-// 11. CSP: inject the built CSP header into preview responses, collect violations.
 if (want('csp')) {
   const hdr = fs.readFileSync('dist/_headers', 'utf8');
   const csp = hdr.split('\n').find((l) => /^\s*Content-Security-Policy:/i.test(l)).split(/:(.+)/)[1].trim();

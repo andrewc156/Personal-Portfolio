@@ -1,4 +1,3 @@
-// F24 checker: independent parity check between dist/_headers and a running Worker.
 // My own _headers interpretation (Cloudflare docs): every matching rule applies in order,
 // duplicates joined with ", ", "! Name" detaches. Compares against live responses.
 import { readFileSync } from 'node:fs';

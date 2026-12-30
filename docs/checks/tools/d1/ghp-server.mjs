@@ -1,7 +1,4 @@
 // Minimal GitHub-Pages-like static server. Usage: node ghp-server.mjs <rootDir> <port> <base e.g. /Personal-Portfolio/>
-// - serves files; directories -> index.html; dir without trailing slash -> 301 to slash
-// - unknown path under base -> <root><base>404.html with status 404; outside base -> plain 404
-// - logs every request to stdout as "STATUS PATH"
 import { createServer } from 'node:http';
 import { stat, readFile } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';

@@ -56,7 +56,6 @@ export class Flood {
     this.dy = Int32Array.from(connectivity === 4 ? [-1, 1, 0, 0] : [-1, 1, 0, 0, -1, -1, 1, 1]);
   }
 
-  /** Back to an empty (dry) grid. */
   reset(): void {
     this.added = 0;
     this.lakes = 0;
@@ -117,7 +116,6 @@ export class Flood {
     return this.heights[this.order[k]];
   }
 
-  /** Number of lakes (connected components of the flooded region) right now. */
   alive(): number {
     return this.lakes;
   }
@@ -155,7 +153,6 @@ export class Flood {
       const j = ny * W + nx;
       if (rank[j] >= k) continue; // not yet added
       const r = this.find(j);
-      // Insert r into roots[0..nr) kept sorted by rank (oldest first), skipping duplicates.
       let p = nr;
       let dup = false;
       while (p > 0) {

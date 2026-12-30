@@ -1,6 +1,3 @@
-// Lighthouse CI against the static build. Uses Playwright's Chromium unless
-// CHROME_PATH is set. Routes, runs and budgets (spec §7) live in
-// scripts/lighthouse-budgets.cjs; see there for the median-of-three noise rule.
 const path = require('node:path');
 const { chromium } = require('playwright-core');
 const { RUNS, resolveRoutes, buildAssert } = require('./scripts/lighthouse-budgets.cjs');

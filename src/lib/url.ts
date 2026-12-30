@@ -1,13 +1,3 @@
-/**
- * Base-path support (DECISIONS #57–58). Cloudflare Pages serves the site from the domain
- * root (base '/'); GitHub Pages serves it under a sub-path such as '/Personal-Portfolio/'.
- * astro.config.mjs sets `base` from BASE_PATH, and Vite exposes it as
- * `import.meta.env.BASE_URL` both at build time and in client bundles.
- *
- * Content and code keep root-relative paths ('/garden/?tag=x', '/#mission'); every place
- * that renders or fetches one passes it through `withBase`.
- */
-
 /** Normalise a base to a leading and trailing slash: '' | '/' → '/', 'a' → '/a/'. */
 export function normalizeBase(base: string | undefined): string {
   const trimmed = (base ?? '').replace(/^\/+|\/+$/g, '');
@@ -28,7 +18,7 @@ export const BASE: string = normalizeBase(import.meta.env.BASE_URL);
 export function withBase(path: string, base: string = BASE): string {
   const b = normalizeBase(base);
   if (b === '/' || !path.startsWith('/') || path.startsWith('//')) return path;
-  const bare = b.slice(0, -1); // '/Personal-Portfolio'
+  const bare = b.slice(0, -1);
   if (
     path === bare ||
     path.startsWith(b) ||

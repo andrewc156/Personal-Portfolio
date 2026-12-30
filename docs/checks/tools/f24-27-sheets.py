@@ -1,5 +1,3 @@
-# F24–F27 checker: contact sheets of the visual matrix so every PNG is reviewed.
-# Usage: pipeline/.venv/bin/python docs/checks/tools/f24-27-sheets.py
 import glob, os
 from PIL import Image, ImageDraw
 D = 'docs/checks/F25/attempt-1/visual'

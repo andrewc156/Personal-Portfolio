@@ -1,4 +1,3 @@
-// F6 attempt-2: error-state screenshots (grid exponent byte of lake-3 pit flipped) at 3 widths × 2 themes.
 import { chromium } from '@playwright/test';
 const D = 'docs/checks/F6/attempt-2/';
 const b = await chromium.launch();

@@ -1,10 +1,4 @@
 ---
-/**
- * One Garden row (spec §4.1): type tag (mono, small caps) → title → one-line
- * description (plus venue) → date as "Mon YYYY" (a range for projects, or the status of
- * a submitted item). A poster with a reading version has two sibling links.
- * Empty fields render nothing.
- */
 import './content.css';
 import DateRange from './DateRange.astro';
 import DraftBadge from './DraftBadge.astro';
@@ -112,7 +106,6 @@ const Tag = destination && !hasAlternate ? 'a' : 'div';
     }
   }
 
-  /* Allow the type and date to stack when text is enlarged. */
   @container (width < 15rem) {
     .work-row__inner {
       grid-template-columns: minmax(0, 1fr);
@@ -158,7 +151,6 @@ const Tag = destination && !hasAlternate ? 'a' : 'div';
     }
   }
 
-  /* F28: pressed state for every input type; colour only, no movement. */
   a.work-row__inner:active,
   .work-row__inner:has(.work-row__links a:first-child:active) {
     background: var(--color-surface-sunken);

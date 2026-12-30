@@ -23,7 +23,6 @@ export interface Grid {
   ties: boolean;
 }
 
-/** Random W×H grid, 1..maxSide per side; with ties uses a small integer range. */
 export function randomGrid(r: () => number, maxSide: number, ties: boolean): Grid {
   const W = randInt(r, 1, maxSide);
   const H = randInt(r, 1, maxSide);

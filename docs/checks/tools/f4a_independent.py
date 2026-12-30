@@ -17,7 +17,7 @@ raw_dir, grid_path, meta_path = sys.argv[1:4]
 W_, S_, E_, N_ = (-115.201667, 31.817500, -107.060833, 42.157500)
 P = 1200
 
-# 1. Read every tile; locate each pixel centre on the global 1/1200 lattice
+# Read every tile; locate each pixel centre on the global 1/1200 lattice
 #    using the tile's own geotransform (rasterio xy = pixel centre).
 tiles = sorted(glob.glob(os.path.join(raw_dir, "Copernicus_DSM_COG_30_*_DEM.tif")))
 print("tiles found:", len(tiles))
@@ -55,7 +55,6 @@ print("AREA_OR_POINT values:", {i[7] for i in infos}, "nodata values:", {i[8] fo
 print("example", infos[[i[0] for i in infos].index(
     "Copernicus_DSM_COG_30_N36_00_W112_00_DEM.tif")])
 
-# 2. Full mosaic over the union of tiles (row 0 = largest m)
 Hm, Wm = mmax - mmin + 1, kmax - kmin + 1
 mos = np.full((Hm, Wm), np.nan, dtype=np.float32)
 for t, (k0, m0, w, h) in placed.items():
@@ -66,7 +65,7 @@ for t, (k0, m0, w, h) in placed.items():
     mos[r0:r0 + h, c0:c0 + w] = a
 print("union mosaic", Wm, "x", Hm, "NaN:", int(np.isnan(mos).sum()))
 
-# 3. Select pixel centres inside the bbox: lon in [W, E), lat in (S, N] with a
+# Select pixel centres inside the bbox: lon in [W, E), lat in (S, N] with a
 #    tolerance of 0.001 px (the bbox edges sit on centre lines).
 lon = (kmin + np.arange(Wm)) / P
 lat = (mmax - np.arange(Hm)) / P
@@ -76,8 +75,8 @@ rows_incl = np.nonzero((lat >= S_ - tol) & (lat <= N_ + tol))[0]
 print("closed-bbox centres:", len(cols_incl), "x", len(rows_incl))
 print("edge centres: W", lon[cols_incl[0]], "E", lon[cols_incl[-1]], "N", lat[rows_incl[0]],
       "S", lat[rows_incl[-1]])
-cols = cols_incl[:-1]  # drop east edge column
-rows = rows_incl[:-1]  # drop south edge row
+cols = cols_incl[:-1]
+rows = rows_incl[:-1]
 nat = mos[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
 h, w = nat.shape
 print("half-open native:", w, "x", h)
@@ -85,7 +84,6 @@ print("footprint (W,S,E,N):", lon[cols[0]] - 0.5 / P, lat[rows[-1]] - 0.5 / P,
       lon[cols[-1]] + 0.5 / P, lat[rows[0]] + 0.5 / P)
 print("native NaN:", int(np.isnan(nat).sum()), " <= -1000:", int((nat <= -1000).sum()))
 
-# 4. Raw extremes (plain argmin/argmax, first occurrence)
 fl = nat.ravel()
 imn, imx = int(np.argmin(fl)), int(np.argmax(fl))
 for tag, i in (("raw min", imn), ("raw max", imx)):
@@ -99,7 +97,6 @@ ys, xs = np.nonzero(z | neg)
 print("  zero/neg lat range", lat[rows[0] + ys.max()], lat[rows[0] + ys.min()],
       "lon range", lon[cols[0] + xs.min()], lon[cols[0] + xs.max()])
 
-# 5. Block minima by explicit loops
 B = 30
 GH, GW = -(-h // B), -(-w // B)
 mine = np.empty((GH, GW), dtype=np.float32)
@@ -108,11 +105,10 @@ for by in range(GH):
         mine[by, bx] = nat[by * B:(by + 1) * B, bx * B:(bx + 1) * B].min()
 print("my grid:", GW, "x", GH, "last col px", w - (GW - 1) * B, "last row px", h - (GH - 1) * B)
 
-# 6. Compare with grid.f32 read by struct (explicit little-endian)
 raw = open(grid_path, "rb").read()
 print("grid.f32 bytes:", len(raw), "expected", GW * GH * 4)
 vals = np.array(struct.unpack(f"<{GW * GH}f", raw), dtype=np.float32)
-theirs = vals.reshape(GH, GW)  # i = y*W + x
+theirs = vals.reshape(GH, GW)
 print("full-grid exact equality:", bool(np.array_equal(theirs, mine)),
       " max abs diff:", float(np.abs(theirs - mine).max()))
 be = np.frombuffer(raw, dtype=">f4").reshape(GH, GW)
@@ -136,7 +132,6 @@ for tag, i in (("grid min", gi), ("grid max", ga)):
 print("grid ties at max:", int((mine == mine.ravel()[ga]).sum()), "at min:",
       int((mine == mine.ravel()[gi]).sum()))
 
-# 7. meta checks
 meta = json.load(open(meta_path))
 print("meta.bbox == spec:", meta["bbox"] == [W_, S_, E_, N_], meta["bbox"])
 print("meta width/height/cells:", meta["width"], meta["height"], meta["cells"])

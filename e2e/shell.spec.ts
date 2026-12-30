@@ -238,7 +238,6 @@ test.describe('theme', () => {
     await expect(html).toHaveAttribute('data-theme', 'light');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
-    // Clearing the preference returns the open tab to following the OS.
     await cv.evaluate(() => localStorage.removeItem('theme'));
     await expect(html).not.toHaveAttribute('data-theme', /.*/);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -288,7 +287,6 @@ test.describe('theme', () => {
       return document.getAnimations().filter((a) => a.constructor.name === 'CSSTransition').length;
     });
     expect(n).toBe(0);
-    // Transitions come back afterwards (hover colour fades still work).
     await expect
       .poll(() =>
         page.evaluate(() => document.documentElement.hasAttribute('data-theme-switching')),
@@ -441,12 +439,11 @@ test.describe('header and navigation', () => {
     await page.goto('/');
     const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
     await expect(links).toHaveCount(4);
-    await page.keyboard.press('Tab'); // skip link
-    await page.keyboard.press('Tab'); // wordmark
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press('Tab');
       await expect(links.nth(i)).toBeFocused();
-      // ratio 1: fully visible, not just a sliver at the clipped edge of the row.
       await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
     }
   });
@@ -527,7 +524,7 @@ test.describe('header and navigation', () => {
 
   test('focus is visible on interactive elements', async ({ page }) => {
     await page.goto('/');
-    await page.keyboard.press('Tab'); // skip link
+    await page.keyboard.press('Tab');
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press('Tab');
       const outline = await page.evaluate(() => {
@@ -572,14 +569,12 @@ test.describe('settings panel', () => {
     await expect(gear).toHaveAttribute('aria-expanded', 'false');
     await expect(gear).toBeFocused();
 
-    // Esc from a control inside the panel also closes and returns focus.
     await gear.click();
     await panel.locator('input[type="range"]').first().focus();
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(gear).toBeFocused();
 
-    // Close button
     await gear.click();
     await panel.getByRole('button', { name: 'Close art settings' }).click();
     await expect(panel).toBeHidden();
@@ -657,10 +652,9 @@ test.describe('settings panel', () => {
       expect(header && pbox).toBeTruthy();
       if (header && pbox) expect(pbox.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
 
-      // Still pinned and clickable after scrolling the page.
       await page.mouse.wheel(0, 600);
       await expect(gear).toBeInViewport();
-      await toggle.click(); // Playwright fails this if anything covers the toggle.
+      await toggle.click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', /light|dark/);
       await gear.click();
       await expect(panel).toBeHidden();
@@ -683,7 +677,6 @@ test.describe('settings panel', () => {
     await expect(gear).toBeFocused();
   });
 
-  // QA-03: on narrow screens the bottom sheet is modal.
   for (const opener of ['header gear', 'hero Settings'] as const) {
     test(`narrow sheet keeps focus inside, background inert, focus returns (${opener})`, async ({
       page,
@@ -702,13 +695,11 @@ test.describe('settings panel', () => {
       await expect(page.locator('#settings-title')).toBeFocused();
       await expect(panel).toHaveAttribute('aria-modal', 'true');
       await expect(panel).toHaveAttribute('role', 'dialog');
-      // The dialog role is allowed on the panel element (axe aria-allowed-role, any impact).
       const roles = await new AxeBuilder({ page })
         .include('#settings-panel')
         .withRules(['aria-allowed-role'])
         .analyze();
       expect(roles.violations.map((v) => v.id)).toEqual([]);
-      // Everything outside the sheet is inert.
       const inert = await page.evaluate(() =>
         ['header.site-header', 'main', 'footer', '.skip-link'].map(
           (s) => (document.querySelector(s) as HTMLElement | null)?.inert ?? null,
@@ -716,7 +707,6 @@ test.describe('settings panel', () => {
       );
       expect(inert).toEqual([true, true, true, true]);
 
-      // Tab forward and backward past both edges: focus never leaves the sheet.
       const inside = () =>
         page.evaluate(() => !!document.activeElement?.closest('#settings-panel'));
       for (let i = 0; i < 60; i++) {
@@ -727,30 +717,25 @@ test.describe('settings panel', () => {
         await page.keyboard.press('Shift+Tab');
         expect(await inside(), `Shift+Tab ${i + 1}`).toBe(true);
       }
-      // Shift+Tab from the first control wraps to the last one.
       await panel.getByRole('button', { name: 'Close art settings' }).focus();
       await page.keyboard.press('Shift+Tab');
       expect(await inside()).toBe(true);
 
-      // Esc closes, restores the background and returns focus to the opener.
       await page.keyboard.press('Escape');
       await expect(panel).toBeHidden();
       await expect(button).toBeFocused();
-      // Only the closed panel itself stays inert; nothing in the background does.
       expect(
         await page.evaluate(() => document.querySelectorAll('[inert]:not(#settings-panel)').length),
       ).toBe(0);
       await expect(page.locator('#settings-panel')).toHaveJSProperty('inert', true);
       await expect(panel).not.toHaveAttribute('aria-modal', 'true');
 
-      // Close button.
       await button.click();
       await expect(panel).toBeVisible();
       await panel.getByRole('button', { name: 'Close art settings' }).click();
       await expect(panel).toBeHidden();
       await expect(button).toBeFocused();
 
-      // Backdrop: a tap on the covered page above the sheet dismisses it.
       await button.click();
       await expect(panel).toBeVisible();
       await animationsSettled(page, '#settings-panel');
@@ -759,7 +744,6 @@ test.describe('settings panel', () => {
       await page.mouse.click(195, Math.max(5, Math.round((box?.y ?? 100) / 2)));
       await expect(panel).toBeHidden();
       await expect(button).toBeFocused();
-      // Only the closed panel itself stays inert; nothing in the background does.
       expect(
         await page.evaluate(() => document.querySelectorAll('[inert]:not(#settings-panel)').length),
       ).toBe(0);
@@ -781,7 +765,6 @@ test.describe('settings panel', () => {
     expect(await page.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
     await page.mouse.click(100, 400);
     await expect(panel).toBeVisible();
-    // Crossing into the sheet breakpoint makes it modal; back out restores the page.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(panel).toHaveAttribute('aria-modal', 'true');
     await expect(panel).toHaveAttribute('role', 'dialog');
@@ -801,7 +784,6 @@ test.describe('settings panel', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     await expect(page.locator('#settings-panel')).toBeHidden();
-    // Only the closed panel itself stays inert; nothing in the background does.
     expect(
       await page.evaluate(() => document.querySelectorAll('[inert]:not(#settings-panel)').length),
     ).toBe(0);
@@ -826,7 +808,6 @@ test.describe('settings panel', () => {
       expect(r.shownWhileClosing).toBe(true);
       const midOpen = r.midOpen!;
       const midClose = r.midClose!;
-      // Genuinely mid-travel when interrupted.
       expect(midOpen).toBeGreaterThan(0);
       expect(midOpen).toBeLessThan(r.size!);
       expect(midClose).toBeGreaterThan(r.afterClose!);
@@ -834,7 +815,6 @@ test.describe('settings panel', () => {
       expect(Math.abs(r.afterClose! - midOpen)).toBeLessThan(1);
       expect(Math.abs(r.afterReopen! - midClose)).toBeLessThan(1);
       expect(r.openEnd).toBe(0);
-      // Exit is a little faster than enter (200 ms vs 260 ms).
       expect(r.exitMs).toBe(200);
       expect(r.enterMs).toBeCloseTo(260, 6);
       expect(r.exitMs!).toBeLessThan(r.enterMs!);
@@ -912,7 +892,6 @@ test.describe('settings panel', () => {
     await gear.click();
     await animationsSettled(page, 'body');
     await expect.poll(scrim).toBe('1');
-    // Backdrop tap still closes it (F25) and the scrim goes away.
     await page.mouse.click(187, 40);
     await expect(page.locator('#settings-panel')).toBeHidden();
     await expect.poll(scrim).toBe('0');
@@ -932,7 +911,6 @@ test.describe('settings panel', () => {
   });
 });
 
-// QA-11: history traversal keeps focus where the visitor can see it.
 test.describe('focus after history navigation', () => {
   const offscreenFocus = (page: Page) =>
     page.evaluate(() => {
@@ -942,7 +920,6 @@ test.describe('focus after history navigation', () => {
       return r.bottom <= 0 || r.top >= innerHeight;
     });
 
-  /** Resolve once scrollY has been unchanged for several frames (smooth scrolling done). */
   const scrollSettled = (page: Page) =>
     page.evaluate(
       () =>
@@ -960,7 +937,7 @@ test.describe('focus after history navigation', () => {
     );
 
   // Default motion animates both the fragment scroll and the Back scroll restoration
-  // (`scroll-behavior: smooth`), which is the case that broke attempt 1; reduced motion jumps.
+  // (`scroll-behavior: smooth`); reduced motion jumps.
   for (const motion of ['no-preference', 'reduce'] as const) {
     test.describe(`${motion} motion`, () => {
       test.use({ reducedMotion: motion });
@@ -978,10 +955,8 @@ test.describe('focus after history navigation', () => {
           await nav.getByRole('link', { name: 'Research', exact: true }).focus();
           await page.keyboard.press('Enter');
           await expect(page).toHaveURL(/#research$/);
-          // The QA steps: wait for the scroll to Research to settle, then Tab.
           await scrollSettled(page);
           await expect(page.locator('.wordmark')).not.toBeInViewport();
-          // The overview comes before links to specific topics.
           const overview = page.locator('#research a[href="/research/"]');
           const article = page.locator('#research ul a[href*="/research/"]').first();
           await page.keyboard.press('Tab');
@@ -990,14 +965,13 @@ test.describe('focus after history navigation', () => {
           await expect(article).toBeFocused();
           await scrollSettled(page);
 
-          // Same-document Back (/#research → /), the step that left focus offscreen in D01;
+          // Same-document Back (/#research → /);
           // bfcache restores of the article round trip end in this same state.
           await page.goBack();
           await expect(page).toHaveURL(/\/$/);
           await page.waitForFunction(() => window.scrollY <= 1);
           await scrollSettled(page);
           await expect.poll(() => offscreenFocus(page)).toBe(false);
-          // The next Tab stays near the top instead of jumping back to Research.
           await page.keyboard.press('Tab');
           await scrollSettled(page);
           const after = await page.evaluate(() => ({
@@ -1007,7 +981,6 @@ test.describe('focus after history navigation', () => {
           expect(after.y).toBeLessThan(200);
           expect(after.top).toBeLessThan(800);
 
-          // Full D01 path: Research → article → Back twice.
           await page.keyboard.press('Shift+Tab');
           await nav.getByRole('link', { name: 'Research', exact: true }).focus();
           await page.keyboard.press('Enter');
@@ -1082,7 +1055,6 @@ for (const colorScheme of THEMES) {
   });
 }
 
-// QA-16: script-only shell controls are not dead tab stops without JavaScript.
 test.describe('no-JS shell controls', () => {
   test('theme toggle and gear are disabled without JS and enabled with it', async ({
     browser,
@@ -1093,7 +1065,6 @@ test.describe('no-JS shell controls', () => {
     for (const path of ['/', '/garden/']) {
       await nojs.goto(path);
       await expect(nojs.locator('[data-theme-toggle]')).toBeDisabled();
-      // Looks unavailable without JS.
       expect(
         Number(
           await nojs.locator('[data-theme-toggle]').evaluate((el) => getComputedStyle(el).opacity),
@@ -1102,7 +1073,6 @@ test.describe('no-JS shell controls', () => {
     }
     await nojs.goto(TERRAIN);
     await expect(nojs.locator('[data-settings-toggle]')).toBeDisabled();
-    // Tabbing through the header never lands on either control.
     const stops: string[] = [];
     for (let i = 0; i < 12; i++) {
       await nojs.keyboard.press('Tab');

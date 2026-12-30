@@ -1,4 +1,3 @@
-// F19b: screenshot of the map-to-barcode link (hover a lake, its bar is outlined). Builder-owned.
 import { chromium } from '@playwright/test';
 const port = process.argv[2] ?? '4418';
 const b = await chromium.launch();

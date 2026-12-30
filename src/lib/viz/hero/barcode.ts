@@ -1,11 +1,5 @@
 import { barExtent, isAlive, type BarInterval } from './model.ts';
 
-/**
- * Barcode strip and persistence diagram under the hero map (spec §6.3). Geometry helpers are
- * pure; the draw functions take any object with the 2-D canvas methods they use, so tests can
- * record exactly what gets drawn. Coordinates are device pixels.
- */
-
 export type BarcodeView = 'barcode' | 'diagram' | 'islands';
 
 export interface StripLayout {
@@ -21,7 +15,6 @@ export interface StripLayout {
   monoWidths: number[];
 }
 
-/** The subset of CanvasRenderingContext2D the strip uses. */
 export interface StripCtx {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -64,13 +57,11 @@ export interface StripState {
   /** Axis tick labels: values (m) and their text, precomputed per terrain. */
   ticks: readonly number[];
   tickText: readonly string[];
-  /** Text for the current-level marker, e.g. "412 m". */
   levelText: string;
   /** Canvas font for labels (precomputed so frames don't build strings). */
   font: string;
 }
 
-/** Label font for a given device-pixel ratio. */
 export function stripFont(dpr: number): string {
   return `${11 * dpr}px "IBM Plex Mono", ui-monospace, monospace`;
 }
@@ -142,7 +133,6 @@ export function drawBarcode(ctx: StripCtx, s: StripState): void {
       ctx.strokeRect(x0 - L.dpr, y - L.dpr, x1 - x0 + 2 * L.dpr, thick + 2 * L.dpr);
     }
   }
-  // Current water level.
   const xl = levelToX(level, minH, maxH, L);
   ctx.strokeStyle = colors.level;
   ctx.lineWidth = L.dpr;
@@ -191,7 +181,6 @@ export function diagramBox(
   L: StripLayout,
   out: [number, number, number],
 ): [number, number, number] {
-  // Reserve the legend column at narrow widths, too.
   const size = Math.max(1, Math.min(L.bottom - L.top, L.right - L.left - 150 * L.dpr));
   out[0] = L.left + 44 * L.dpr;
   out[1] = L.top;
@@ -232,7 +221,6 @@ export function diagramPoint(
   return true;
 }
 
-/** Draw the persistence diagram: birth across, death up, the diagonal, and the ∞ line. */
 export function drawDiagram(ctx: StripCtx, s: StripState): void {
   const { L, rows, fills, level, minH, maxH, colors } = s;
   ctx.clearRect(0, 0, L.w, L.h);
@@ -247,12 +235,10 @@ export function drawDiagram(ctx: StripCtx, s: StripState): void {
   ctx.lineTo(bx, by + size);
   ctx.lineTo(bx + size - inf, by + size);
   ctx.stroke();
-  // Diagonal (death = birth).
   ctx.beginPath();
   ctx.moveTo(bx, by + size);
   ctx.lineTo(bx + size - inf, by + inf);
   ctx.stroke();
-  // ∞ line and level line.
   ctx.setLineDash(LEVEL_DASH);
   ctx.beginPath();
   ctx.moveTo(bx, by);
@@ -337,7 +323,7 @@ export function diagramHit(
   return best;
 }
 
-/** Horizontal slack (CSS px) around a drawn bar that still counts as a hit (QA-14). */
+/** Horizontal slack (CSS px) around a drawn bar that still counts as a hit. */
 export const BAR_HIT_TOLERANCE = 6;
 
 const hitExt: [number, number] = [0, 0];
@@ -345,7 +331,7 @@ const hitExt: [number, number] = [0, 0];
 /**
  * Row index of the barcode bar under (x, y), or −1. Only the part of a bar that is drawn at
  * `level` (birth … min(death, level)) can be hit, plus `BAR_HIT_TOLERANCE` CSS px either side
- * so short bars stay easy to pick; visibly blank space in the row returns −1 (QA-14).
+ * so short bars stay easy to pick; visibly blank space in the row returns −1.
  */
 export function barcodeHit(
   x: number,

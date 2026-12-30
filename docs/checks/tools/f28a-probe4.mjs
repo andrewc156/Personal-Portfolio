@@ -1,4 +1,3 @@
-// F28a probe 4: reduced-motion sheet visibility over time (Chromium + WebKit).
 import { chromium, webkit } from '@playwright/test';
 import { BASE, log, saveResults, compose } from './f28a-lib.mjs';
 

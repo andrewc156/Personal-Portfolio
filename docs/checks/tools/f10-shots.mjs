@@ -1,5 +1,3 @@
-// F10 checker tool: screenshots of / in every hero mode at 375/768/1280 × light/dark,
-// plus the settings panel open in an extra mode, and overflow/clip measurements.
 // usage: node docs/checks/tools/f10-shots.mjs http://localhost:4321 docs/checks/F10/attempt-1
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';

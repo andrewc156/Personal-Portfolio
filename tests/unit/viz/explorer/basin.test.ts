@@ -23,8 +23,6 @@ import { cellAtFraction, gridGeo } from '../../../../src/lib/viz/explorer/geo.ts
 import type { BasinMaskFile } from '../../../../src/lib/viz/explorer/types.ts';
 import { meta } from './helpers.ts';
 
-/** F12b: the basin mask (stretch S3) — decoding, checks, upsampling, hatching, hash state. */
-
 const DIR = 'public/data/colorado/';
 const binFile = readFileSync(DIR + 'basin-mask.bin');
 const jsonFile = readFileSync(DIR + 'basin-mask.json');
@@ -34,7 +32,6 @@ const geo = gridGeo(meta);
 const toBuf = (b: Buffer) =>
   b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 
-/** Grid cell of a point, the same way the explorer maps the native footprint (docs/data.md). */
 function cellOf(lat: number, lon: number): number {
   const fx = (lon - geo.west) / (geo.east - geo.west);
   const fy = (geo.north - lat) / (geo.north - geo.south);
@@ -58,7 +55,6 @@ function gnisPoints(): { place: string; lat: number; lon: number; expected: stri
 describe('basin-mask.bin decoding (plane 0 / plane 1, LSB first)', () => {
   it('bit i is (byte[i >> 3] >> (i & 7)) & 1', () => {
     const b = new Uint8Array([0b0000_0101, 0b1000_0000, 0b0000_0010, 0]);
-    // 10 cells → 2 bytes per plane.
     expect(planeBytes(10)).toBe(2);
     expect(Array.from(decodePlane(b, 10, 0))).toEqual([1, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
     expect(maskBit(b, 10, 0, 15)).toBe(1); // bit 7 of byte 1 (beyond 10 cells: padding)
@@ -196,7 +192,6 @@ describe('upsampling', () => {
         const c = cellAtFraction(0.5, (p + 0.5) / ny, geo);
         expect(rows[p]).toBe(Math.floor(c / geo.W));
       }
-      // Monotone, covers every cell, edges strictly increase.
       const ex = axisEdges(cols, geo.W);
       expect(ex[0]).toBe(0);
       expect(ex[geo.W]).toBe(nx);

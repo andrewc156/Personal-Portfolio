@@ -4,8 +4,6 @@ import { createHandler, type Env } from '../../../worker/handler';
 import { loadHeaderRules } from '../../../worker/headers';
 import { readFileSync } from 'node:fs';
 
-// scripts/check-production.mjs run against the real Worker handler and a fake asset
-// binding, so the smoke check and the Worker are tested against each other.
 const TEMPLATE = readFileSync(new URL('../../../public/_headers', import.meta.url), 'utf8');
 const RULES = loadHeaderRules(
   TEMPLATE.replace('__INLINE_SCRIPT_HASHES__', "'sha256-AAAA'").replace(
@@ -101,7 +99,6 @@ describe('check-production', () => {
 
   it('reports missing alias redirects (QA-12)', async () => {
     const good = site(ORIGIN);
-    // Serve every alias directly, as production did before F24.
     const noRedirects = async (url: string, init?: RequestInit) => {
       const u = new URL(url);
       u.protocol = 'https:';

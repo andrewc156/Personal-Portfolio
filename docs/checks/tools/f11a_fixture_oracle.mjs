@@ -1,6 +1,3 @@
-// F11a checker: replay islands.json (Python-generated expectations) and islands_golden.json
-// against the TS engine AND the checker's own cell-step brute force (imported logic duplicated
-// minimal: we spawn the oracle's functions by re-implementing below).
 import { readFileSync } from 'node:fs';
 import { computeH1Islands } from '../../../src/lib/tda/index.ts';
 const before = (h, a, b) => h[a] < h[b] || (h[a] === h[b] && a < b);

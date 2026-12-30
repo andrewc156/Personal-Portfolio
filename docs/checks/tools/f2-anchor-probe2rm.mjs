@@ -1,4 +1,3 @@
-// Mimics e2e/shell.spec.ts:150 step by step and logs scrollY over time.
 import { chromium, devices } from 'playwright';
 import { expect } from '@playwright/test';
 const b = await chromium.launch();

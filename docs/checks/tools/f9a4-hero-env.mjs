@@ -1,6 +1,3 @@
-// F9 attempt 4: environment check for local hero.spec.ts failures (checker-owned).
-// 1) blank-page rAF cadence; 2) per-mode rAF deltas during play on the real site;
-// 3) reduced-motion: frames rendered across a long idle window after load (no autoplay).
 // Needs `astro preview --port 4321` running. Run: node docs/checks/tools/f9a4-hero-env.mjs
 import { chromium } from '@playwright/test';
 const BASE = 'http://localhost:4321';

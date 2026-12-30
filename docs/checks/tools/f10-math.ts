@@ -1,9 +1,7 @@
 /*
- * F10 checker: independent numerical checks of the extra hero modes.
  * Bundle + run:
  *   npx esbuild docs/checks/tools/f10-math.ts --bundle --platform=node --format=esm \
  *     --outfile=<scratch>/f10-math.mjs && node <scratch>/f10-math.mjs
- * Uses the builder's modules only as the thing under test; every oracle here is my own.
  */
 import { streamField, velocityAt, DyeField } from '../../../src/lib/viz/hero/modes/dye.ts';
 import {
@@ -33,7 +31,6 @@ function rng(seed: number): () => number {
   };
 }
 
-/* ---------------- 1. Curl field ---------------- */
 {
   const r = rng(1);
   let maxDiv = 0;
@@ -124,7 +121,6 @@ function rng(seed: number): () => number {
   // freeze the current: zero both blend fields
   (f as unknown as { a: Float32Array }).a.fill(0);
   (f as unknown as { b: Float32Array }).b.fill(0);
-  // release a cloud at the centre and track variance growth over 120 steps
   f.release(200, 200);
   const x0 = Float64Array.from(f.px);
   const y0 = Float64Array.from(f.py);
@@ -143,7 +139,6 @@ function rng(seed: number): () => number {
   ok(Math.abs(varPerAxis / expect - 1) < 0.12, `brownian: per-axis var ${varPerAxis.toFixed(3)} vs 2DΔt·n ${expect.toFixed(3)} (n=${cnt})`);
 }
 
-/* ---------------- 2. Wave scheme ---------------- */
 {
   // own von Neumann check: max |g| over all wavenumbers for leapfrog 5-point
   const amp = (C: number) => {
@@ -239,13 +234,11 @@ function rng(seed: number): () => number {
   ok(threw, 'wave: constructor rejects C = 0.72 > 1/√2');
 }
 
-/* ---------------- 3. Koch geometry ---------------- */
 {
   for (let n = 0; n <= 5; n++) {
     const P = kochSnowflake(n);
     const N = P.length / 2;
     const side0 = Math.hypot(P[2] - P[0], P[3] - P[1]);
-    // own edge lengths, perimeter
     let minE = Infinity;
     let maxE = 0;
     let per = 0;
@@ -256,7 +249,6 @@ function rng(seed: number): () => number {
       maxE = Math.max(maxE, e);
       per += e;
     }
-    // own signed area
     let a = 0;
     for (let k = 0; k < N; k++) {
       const q = (k + 1) % N;
@@ -283,7 +275,6 @@ function rng(seed: number): () => number {
       sym = Math.max(sym, Math.hypot(x - P[2 * q], y - P[2 * q + 1]));
     }
     ok(sym < 1e-9, `koch level ${n}: 120° symmetry error ${sym.toExponential(2)}`);
-    // simple polygon (no edge crossings) for n ≤ 3, brute force
     if (n <= 3) {
       let cross = 0;
       const seg = (k: number) => [P[2 * k], P[2 * k + 1], P[2 * ((k + 1) % N)], P[2 * ((k + 1) % N) + 1]];
@@ -334,9 +325,7 @@ function rng(seed: number): () => number {
   ok(diff === 0, `koch raster: ${diff} cells differ from own winding test (${inside} inside of ${W * H})`);
 }
 
-/* ---------------- 4. Scheidegger + Strahler ---------------- */
 {
-  // own recursive Strahler
   const ownStrahler = (rec: Int32Array): number[] => {
     const n = rec.length;
     const kids: number[][] = Array.from({ length: n }, () => []);
@@ -344,7 +333,6 @@ function rng(seed: number): () => number {
     const memo = new Array<number>(n).fill(0);
     const go = (i: number): number => {
       if (memo[i]) return memo[i];
-      // iterative-safe for small trees
       const ks = kids[i].map(go);
       let o = 1;
       if (ks.length) {
@@ -357,7 +345,6 @@ function rng(seed: number): () => number {
     for (let i = 0; i < n; i++) go(i);
     return memo;
   };
-  // hand-made trees (receiver arrays) with expected orders
   const hand: [number[], number[]][] = [
     [[-1], [1]],
     [[2, 2, -1], [1, 1, 2]],
@@ -375,7 +362,6 @@ function rng(seed: number): () => number {
     const own = ownStrahler(r);
     ok(JSON.stringify(got) === JSON.stringify(own) && JSON.stringify(own) === JSON.stringify(want), `strahler hand tree ${JSON.stringify(rec)}: builder ${JSON.stringify(got)} own ${JSON.stringify(own)} (my hand expectation ${JSON.stringify(want)})`);
   }
-  // random forests
   const r = rng(99);
   let bad = 0;
   for (let t = 0; t < 300; t++) {
@@ -386,7 +372,6 @@ function rng(seed: number): () => number {
   }
   ok(bad === 0, `strahler: 300 random forests vs own recursion, ${bad} mismatches`);
 
-  // Scheidegger lattice
   for (const [W, H, seed] of [
     [60, 40, 1],
     [142, 160, 42],
@@ -407,7 +392,6 @@ function rng(seed: number): () => number {
         const tx = t % W;
         const tk = Math.floor(t / W);
         if (tx !== x + 1 || Math.abs(rowY(tx, tk) - rowY(x, k)) !== 0.5 || tk < 0 || tk >= H) badRec++;
-        // own walk to the outlet
         let c = i;
         let steps = 0;
         while (rec[c] !== -1 && steps <= W) {
@@ -417,7 +401,6 @@ function rng(seed: number): () => number {
         if (rec[c] !== -1 || c % W !== W - 1) badOut++;
         outlets.add(c);
       }
-    // strahler on the lattice vs own
     const own = ownStrahler(rec);
     const got = strahler(rec);
     let sm = 0;
@@ -426,12 +409,10 @@ function rng(seed: number): () => number {
   }
 }
 
-/* ---------------- 5. Collatz ---------------- */
 {
   const t = reverseTree(30, 5000);
   let bad = 0;
   for (let i = 1; i < t.count; i++) if (collatzStep(t.value[i]) !== t.value[t.parent[i]]) bad++;
-  // independent forward map
   let bad2 = 0;
   for (let i = 1; i < t.count; i++) {
     const n = t.value[i];

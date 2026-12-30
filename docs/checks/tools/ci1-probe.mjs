@@ -1,4 +1,3 @@
-// CI1 checker: minimal Chromium probe. 200px overflow-x list, 100px link at varying offsets; Tab-focus it, read scrollLeft.
 import { chromium } from '@playwright/test';
 const b = await chromium.launch(); const p = await b.newPage();
 const out = [];

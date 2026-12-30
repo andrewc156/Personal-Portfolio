@@ -36,7 +36,6 @@ function list(v: unknown): string[] {
   return Array.isArray(v) ? v.map(str).filter(Boolean) : [];
 }
 
-/** Parse and normalise profile YAML. Missing fields become empty, never invented. */
 export function parseProfile(source: string): Profile {
   const d = (parse(source) ?? {}) as Record<string, unknown>;
   const contact = (d.contact ?? {}) as Record<string, unknown>;
@@ -69,5 +68,4 @@ export function parseProfile(source: string): Profile {
 
 export const profile: Profile = parseProfile(raw);
 
-/** Name shown in the wordmark, footer and titles. */
 export const displayName: string = profile.display_name.text || profile.full_name;

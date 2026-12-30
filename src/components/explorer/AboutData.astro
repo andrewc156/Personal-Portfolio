@@ -1,9 +1,4 @@
 ---
-/**
- * "About the data" (spec §6.4), generated from meta.json and ATTRIBUTION.md at build time: key
- * facts, the attribution (with the licence's required notice verbatim — the build fails if it
- * isn't), the processing steps and the limitations, all as recorded in the data files.
- */
 import { attributionFile, labelsFile, metadataFile } from './build-data';
 import { DATA_BASE } from '../../lib/viz/explorer/data';
 import { regionsLabel } from '../../lib/viz/explorer/basin';
@@ -21,7 +16,6 @@ interface Props {
   meta: ColoradoMeta;
   gridFile: string;
   attribution: string;
-  /** basin-mask.json (stretch S3), or null. */
   basin: BasinMaskFile | null;
   places: PlaceLabelsFile | null;
   id: string;

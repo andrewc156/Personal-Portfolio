@@ -137,21 +137,18 @@ def write_dem(out: Path, raw_dir: Path) -> None:
     tiles = cd.tiles_for_window(win)
     log(f"bbox {cd.BBOX}; native window {win.width} x {win.height}; {len(tiles)} tiles")
 
-    # 1. download (resumable; cached tiles are reused)
     t0 = time.perf_counter()
     present, missing = cd.download_tiles(tiles, raw_dir, log)
     t_download = time.perf_counter() - t0
     ocean_tiles = [(r["lat"], r["lonW"]) for r in missing]
     log(f"tiles present {len(present)}, missing {len(missing)} ({t_download:.1f} s)")
 
-    # 2–3. mosaic + clip at native 3″, then 30x30 block minimum
     t0 = time.perf_counter()
     native, grid, _ = cd.compute_grid(raw_dir, ocean_tiles)
     raw_min = native_record(native, win, ordered_argmin(native))
     raw_max = native_record(native, win, ordered_argmax(native))
     log(f"native min {raw_min}; max {raw_max}")
 
-    # 4. hillshade: block mean to 30″, Horn hillshade with cos(lat) E–W spacing
     hs_elev = cd.block_mean(native, cd.HILLSHADE_BLOCK)
     del native
     hs_lat = cd.block_centers_lat(win, cd.HILLSHADE_BLOCK)
@@ -167,7 +164,6 @@ def write_dem(out: Path, raw_dir: Path) -> None:
     webp, quality = encode_webp(gray)
     t_process = time.perf_counter() - t0
 
-    # 6. export
     H, W = grid.shape
     assert grid.dtype == np.dtype("<f4") and np.isfinite(grid).all()
     grid_bytes = grid.tobytes(order="C")
@@ -178,7 +174,6 @@ def write_dem(out: Path, raw_dir: Path) -> None:
     fw, fs, fe, fn = win.footprint()
 
     (out / "grid.f32").write_bytes(grid_bytes)
-    # 5. reference barcode, computed on grid.f32 as read back from disk
     barcode, barcode_bytes = bc.write_barcode(out, W, H)
     if barcode["grid"]["sha256"] != hashlib.sha256(grid_bytes).hexdigest():
         raise RuntimeError("grid.f32 on disk differs from the grid just written")

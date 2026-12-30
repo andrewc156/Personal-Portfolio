@@ -6,13 +6,6 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { AREAS, readYamlDir, RIVERNETS_PDF, RIVERNETS_POSTER } from './content';
 
-/**
- * F2 content and pages: Garden filters and deep links, no-JS fallback, keyboard,
- * research pages and thumbnails, citations, CV, About, drafts hidden in the
- * production build, and the forbidden-words grep over dist/.
- * Runs against `astro preview` of the production build (playwright.config.ts).
- */
-
 interface WorkYaml {
   type: string;
   title?: string;
@@ -43,7 +36,6 @@ const PROFILE = parse(readFileSync(join(ROOT, 'src/data/profile.yaml'), 'utf8'))
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MON = `(${MONTHS.join('|')}) \\d{4}`;
 const MON_YYYY = new RegExp(`^${MON}$`);
-/** "Mon YYYY", "Mon YYYY – Mon YYYY" or "Mon YYYY – Present". */
 const DATE_TEXT = new RegExp(`^${MON}( – (${MON}|Present))?$`);
 const FORBIDDEN = /TODO|TBD|lorem|placeholder/i;
 /** Detect North American phone numbers without embedding private contact data. */
@@ -56,7 +48,6 @@ const PHONE =
  */
 const plain = (s = '') => s.replace(/\$([^$\n]+)\$|\^([^^\s]+)\^/g, (_m, a, b) => a ?? b);
 
-/** Expected display text of an item's date (or status) in Garden rows and citations. */
 function dateText(w: WorkYaml): string {
   if (w.status === 'submitted') return 'Submitted';
   if (!w.date) return '';
@@ -74,7 +65,6 @@ const PAGES = [
   '/cv/',
   '/about/',
 ];
-/** Every page, for the site-wide phone and References checks. */
 const ALL_PAGES = [
   ...PAGES,
   '/rising-water/',
@@ -83,7 +73,6 @@ const ALL_PAGES = [
 ];
 
 async function expectNoSeriousAxe(page: Page, label: string): Promise<void> {
-  // Let entry transitions finish before scanning.
   await page.evaluate(async () => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await Promise.all(
@@ -100,7 +89,6 @@ async function expectNoSeriousAxe(page: Page, label: string): Promise<void> {
   ).toEqual([]);
 }
 
-/** Email (mailto), GitHub and LinkedIn from profile.yaml; no ORCID and no phone link. */
 async function expectContactLinks(scope: Locator): Promise<void> {
   const c = PROFILE.contact;
   await expect(scope.getByRole('link', { name: c.email, exact: true })).toHaveAttribute(
@@ -187,7 +175,6 @@ test.describe('garden', () => {
       else await expect(row.locator('.work-row__date')).toHaveCount(0);
       if (w.data.status) await expect(row.locator('time')).toHaveCount(0);
       for (const t of await row.locator('time').all()) await expect(t).toHaveText(MON_YYYY);
-      // Order inside the row: type tag → title → description → date.
       const order = await row.evaluate((el) =>
         ['.work-row__type', '.work-row__title', '.work-row__desc', '.work-row__date']
           .map((s) => el.querySelector(s))
@@ -481,7 +468,6 @@ test.describe('garden', () => {
     await expect(visibleRows(page)).toHaveCount(PUBLIC_WORK.length);
   });
 
-  // QA-17: known types with nothing listed (e.g. preprint, software, dataset today).
   test('deep link to an unlisted type shows its active chip, a clear action and a plain empty state', async ({
     page,
   }) => {
@@ -506,7 +492,6 @@ test.describe('garden', () => {
         `Showing 0 of ${PUBLIC_WORK.length} items`,
       );
     }
-    // The clear action drops the type, keeps the area, and hides the unlisted chip.
     const t = unlisted[0];
     await page.goto(`/garden/?type=${t}&tag=${AREAS[0].id}`);
     const clear = page.locator('a[data-garden-clear="type"]:visible');
@@ -518,7 +503,6 @@ test.describe('garden', () => {
     await expect(page.locator('a[data-filter="type"][data-value=""]')).toBeFocused();
     const expected = PUBLIC_WORK.filter((w) => (w.data.tags ?? []).includes(AREAS[0].id)).length;
     await expect(visibleRows(page)).toHaveCount(expected);
-    // Back returns to the unlisted filter with its chip active again.
     await page.goBack();
     await expect(page.locator(`a[data-filter="type"][data-value="${t}"]`)).toHaveAttribute(
       'aria-current',
@@ -569,7 +553,6 @@ test.describe('garden', () => {
     await expect(visibleRows(page)).toHaveCount(
       PUBLIC_WORK.filter((w) => w.data.type === t).length,
     );
-    // Focus ring is visible on the focused chip.
     const outline = await chip.evaluate((el) => getComputedStyle(el).outlineStyle);
     expect(outline).not.toBe('none');
   });
@@ -583,7 +566,6 @@ test.describe('garden', () => {
           (li) => !li.hidden,
         ).length;
       const before = rows();
-      // A visible type/topic chip that isn't active and isn't an "All …" chip.
       const chip = Array.from(document.querySelectorAll<HTMLAnchorElement>('a.chip')).find(
         (c) =>
           c.getAttribute('aria-current') !== 'true' &&
@@ -591,7 +573,7 @@ test.describe('garden', () => {
           !/all/i.test(c.textContent ?? ''),
       )!;
       chip.click();
-      const after = rows(); // same task: no waiting for an animation
+      const after = rows();
       const list = document.querySelector('.garden-list')!;
       const anims = list.getAnimations({ subtree: true }).length;
       return { before, after, anims };
@@ -720,7 +702,6 @@ test.describe('citations', () => {
         expect(weight).toBeGreaterThanOrEqual(600);
         for (const t of await c.locator('time').all()) await expect(t).toHaveText(MON_YYYY);
         if (w.data.status === 'submitted') {
-          // "Submitted" replaces the date and the venue.
           await expect(c.locator('.citation__status')).toHaveText('Submitted');
           await expect(c.locator('time')).toHaveCount(0);
           await expect(c.locator('.citation__venue')).toHaveCount(0);
@@ -832,7 +813,7 @@ test.describe('cv and about', () => {
       .locator('main h2')
       .evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()));
     expect(h2s).toEqual([
-      'Contact', // visually hidden, labels the contact links
+      'Contact',
       'Education',
       'Research interests',
       'Publications and preprints',
@@ -872,13 +853,11 @@ test.describe('cv and about', () => {
       ).toHaveText(date);
     }
 
-    // The submitted manuscript, with "Submitted" in place of a date.
     const pubs = page.locator('section:has(#cv-publications) [data-citation]');
     await expect(pubs).toHaveCount(1);
     await expect(pubs).toContainText(
       'Tsz Ho Chan and Andrew Chincea. Largest kth-Power Divisor of a Random Integer. Submitted.',
     );
-    // Typeset as in the CV: italic k, superscript "th".
     await expect(pubs.locator('.citation__title i')).toHaveText('k');
     await expect(pubs.locator('.citation__title sup')).toHaveText('th');
 
@@ -926,7 +905,6 @@ test.describe('cv and about', () => {
     await page.goto('/about/');
     await expect(page.getByRole('heading', { level: 1, name: 'About', exact: true })).toBeVisible();
     await expect(page.locator('.about__bio')).toContainText('Kennesaw State University');
-    // First-person bio with the confirmed REU/PhD interest (DECISIONS #85, #86).
     await expect(page.locator('.about__bio')).toContainText(
       "I'm an undergraduate at Kennesaw State University",
     );
@@ -950,7 +928,6 @@ test.describe('cv and about', () => {
       'href',
       `mailto:${PROFILE.contact.email}`,
     );
-    // No teaching content exists, so the section is not rendered at all.
     await expect(page.locator('#teaching')).toHaveCount(0);
   });
 
@@ -1100,7 +1077,6 @@ test.describe('production build hygiene', () => {
   }) => {
     for (const path of ALL_PAGES) {
       await page.goto(path);
-      // Visible text plus every link target and meta value (not script or asset hashes).
       const text = [
         await page.locator('body').innerText(),
         ...(await page
@@ -1142,7 +1118,6 @@ test.describe('production build hygiene', () => {
     for (const path of PAGES) {
       await page.goto(path);
       const empties = await page.locator('main').evaluate((m) => {
-        // Read the rendered labels inside disclosures as well as the ones visible on load.
         for (const details of m.querySelectorAll('details')) details.open = true;
         return Array.from(
           m.querySelectorAll('li, dt, dd, time, em, strong, .work-row__title, .citation__title'),

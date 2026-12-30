@@ -1,11 +1,5 @@
 import type { BasinMaskFile, ColoradoMeta } from './types.ts';
 
-/**
- * "About the data" (spec §6.4) is generated at build time from meta.json and ATTRIBUTION.md.
- * This module turns ATTRIBUTION.md's small Markdown subset (headings, paragraphs, block quotes,
- * bare URLs) into blocks the page renders, without changing any text.
- */
-
 export type Segment = { text: string; href?: undefined } | { text: string; href: string };
 
 export interface Block {
@@ -78,7 +72,6 @@ export interface Fact {
   href?: string;
 }
 
-/** Key facts from meta.json for the "About the data" list. */
 export function dataFacts(meta: ColoradoMeta): Fact[] {
   const [w, s, e, n] = meta.bbox;
   return [
@@ -99,10 +92,6 @@ export function dataFacts(meta: ColoradoMeta): Fact[] {
   ];
 }
 
-/**
- * Key facts about the basin mask (stretch S3) from basin-mask.json and meta.json: source, release,
- * public-domain statement, cell rule and cell counts. Every value is copied from the files.
- */
 export function basinFacts(info: BasinMaskFile, meta: ColoradoMeta): Fact[] {
   const n = (v: number) => v.toLocaleString('en-US');
   const facts: Fact[] = [

@@ -1,4 +1,3 @@
-// F27 checker: does keyboard "Show" scroll the map into view? (playing vs paused, motion prefs)
 import { chromium } from '@playwright/test';
 const B = process.argv[2] ?? 'http://localhost:4321';
 const browser = await chromium.launch();

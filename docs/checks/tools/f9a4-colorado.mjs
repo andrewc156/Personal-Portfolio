@@ -1,5 +1,3 @@
-// F9 attempt 4: Colorado grid — TS engine vs barcode.json vs Python reference vs an independent
-// union-find written here vs BFS component counts at sampled levels. Checker-owned, throwaway.
 // Run: node docs/checks/tools/f9a4-colorado.mjs docs/checks/F9/attempt-4/py-colorado.json
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -64,7 +62,6 @@ for (let k = 0; k < Math.min(filt.length, bc.count); k++) {
 res.barcodeJson = { count: bc.count, engineFiltered: filt.length, pairsIdenticalInOrder: same, valuesExact,
   essentialAtGlobalMin: bc.bi[bc.count - 1] === mi && bc.d[bc.count - 1] === null };
 
-// BFS component count at 400 sampled levels vs engine alive bars.
 const levels = []; const sorted = Float32Array.from(h).sort();
 for (let q = 0; q < 400; q++) levels.push(sorted[Math.floor((q / 400) * n)]);
 let bad = 0;
@@ -85,7 +82,6 @@ for (const t of levels) {
 }
 res.bfsLevelChecks = { levels: levels.length, mismatches: bad };
 
-// Islands: TS vs Python
 const isl = computeH1Islands(h, W, H);
 const islK = isl.bars.concat(isl.zeroLength).map((b) => [b.peakCell, b.saddleCell, b.mergedInto]);
 res.islands = { tsBars: isl.bars.length, tsZero: isl.zeroLength.length, pyAll: py.islands.length,

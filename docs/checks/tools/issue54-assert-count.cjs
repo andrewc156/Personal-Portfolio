@@ -1,5 +1,3 @@
-// Issue #54 checker: replay the real config's assertions over real LHRs with
-// includePassedAssertions, listing each route's assertions, actual median values and pass state.
 // Usage (from repo root): node docs/checks/tools/issue54-assert-count.cjs <lhr-dir>
 const fs = require('node:fs');
 const path = require('node:path');

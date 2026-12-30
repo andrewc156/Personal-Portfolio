@@ -1,6 +1,3 @@
-# F9 attempt 4: cut every full-page PNG into segments and pack them into review sheets
-# (<= ~2000x1500 px each, so nothing is downscaled much when viewed). Checker-owned.
-# Run: pipeline/.venv/bin/python docs/checks/tools/f9a4_sheets.py
 import glob
 import json
 import os

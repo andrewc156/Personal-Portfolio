@@ -1,4 +1,3 @@
-// F28a probe 2: touch/hover, input zoom, WebKit, explorer readout cadence, focus after tap.
 import { chromium, webkit, devices } from '@playwright/test';
 import { BASE, log, saveResults, compose } from './f28a-lib.mjs';
 
@@ -21,13 +20,11 @@ for (const [engine, bt, ctxOpts] of [
   const page = await ctx.newPage();
   const shots = [];
 
-  // input zoom audit on pages with form controls
   for (const p of ['/', '/rising-water/', '/garden/']) {
     await page.goto(BASE + p);
     await page.waitForTimeout(400);
     log(`${engine}-zoom-${p}`, await page.evaluate(`(${zoomAudit})()`));
   }
-  // meta + tap highlight + viewport units
   await page.goto(BASE + '/');
   log(
     `${engine}-meta`,
@@ -44,7 +41,6 @@ for (const [engine, bt, ctxOpts] of [
     })),
   );
 
-  // sticky hover: tap a Garden chip, then read its state
   await page.goto(BASE + '/garden/');
   await page.waitForTimeout(300);
   const chipSel = '.chip:not([aria-current="true"])';
@@ -53,7 +49,6 @@ for (const [engine, bt, ctxOpts] of [
   const box = await chip.boundingBox();
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(300);
-  // the tapped chip is now current; tap "All" back, then check a non-current chip we tapped
   const after = await page.evaluate(
     ([x, y]) => {
       const el = document.elementFromPoint(x, y).closest('.chip');
@@ -62,7 +57,6 @@ for (const [engine, bt, ctxOpts] of [
     [box.x + box.width / 2, box.y + box.height / 2],
   );
   log(`${engine}-chip-tap`, { before, after });
-  // Tap a work row link? Navigates. Instead tap a .btn on home that does not navigate: New terrain.
   await page.goto(BASE + '/');
   await page.waitForFunction(() => !document.querySelector('.hero__btn[data-hero-new]').disabled);
   await page.$eval('.hero__btn[data-hero-new]', (b) => b.scrollIntoView({ block: 'center' }));
@@ -75,7 +69,6 @@ for (const [engine, bt, ctxOpts] of [
   log(`${engine}-btn-tap-sticky`, { bgBefore, after: st });
   shots.push({ t: `${engine}: after tap New terrain (500ms)`, b64: (await page.screenshot({ clip: { x: 0, y: nb.y - 60, width: 375, height: 130 } })).toString('base64') });
 
-  // focus ring after tapping the gear (sheet title gets focus)
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(300);
   const g = await (await page.$('[data-settings-toggle]')).boundingBox();
@@ -94,7 +87,6 @@ for (const [engine, bt, ctxOpts] of [
   await browser.close();
 }
 
-// --- explorer readout cadence (Chromium desktop)
 {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -154,7 +146,6 @@ for (const [engine, bt, ctxOpts] of [
   await page.click('[data-ex-units="ft"]').catch(() => {});
   await page.waitForTimeout(200);
   log('explorer-units-toggle-mutations', await read());
-  // controls font sizes + play button width stability
   log(
     'explorer-controls',
     await page.evaluate(() => {
@@ -166,7 +157,6 @@ for (const [engine, bt, ctxOpts] of [
   const w2 = await page.$eval('[data-ex-play]', (p) => [p.getBoundingClientRect().width, p.textContent]);
   await page.click('[data-ex-play]');
   log('explorer-play-width-playing', w2);
-  // hero play/pause width
   await page.goto(BASE + '/');
   await page.waitForFunction(() => !document.querySelector('.hero__btn[data-hero-play]').disabled);
   const hw = [];
@@ -175,7 +165,6 @@ for (const [engine, bt, ctxOpts] of [
     await page.click('.hero__btn[data-hero-play]');
   }
   log('hero-play-width', hw);
-  // hero readout cadence while playing
   await page.evaluate(() => {
     window.__n = 0;
     new MutationObserver(() => window.__n++).observe(document.querySelector('[data-hero-readout]'), { childList: true, characterData: true, subtree: true });

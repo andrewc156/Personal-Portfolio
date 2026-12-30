@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { canonicalRedirect, createHandler, type Env } from '../../../worker/handler';
 import { headersForPath, loadHeaderRules, parseHeadersFile } from '../../../worker/headers';
 
-// The real template, with its markers filled the way scripts/write-headers.mjs does.
 const TEMPLATE = readFileSync(new URL('../../../public/_headers', import.meta.url), 'utf8');
 const HEADERS_FILE = TEMPLATE.replace('__INLINE_SCRIPT_HASHES__', "'sha256-AAAA'").replace(
   '__INLINE_STYLE_HASHES__',

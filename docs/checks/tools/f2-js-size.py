@@ -1,4 +1,3 @@
-# Per-page JS: inline <script> bodies + referenced local .js files, gzip size.
 import sys, re, gzip, pathlib
 d = pathlib.Path(sys.argv[1])
 for f in sorted(d.rglob('*.html')):

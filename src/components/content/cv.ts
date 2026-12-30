@@ -1,8 +1,3 @@
-/**
- * CV-only sections (education details, research interests, skills, work experience) from
- * src/data/cv.yaml. Validated with zod so a typo fails the build instead of rendering
- * an empty section.
- */
 import { parse } from 'yaml';
 import { z } from 'astro/zod';
 import { monthField, rangeIsOrdered } from './dates';

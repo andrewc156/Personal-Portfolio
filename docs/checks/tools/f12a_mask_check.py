@@ -33,7 +33,6 @@ def plane(k):
 
 
 P0, P1 = plane(0), plane(1)
-# padding bits
 pad = N % 8
 if pad:
     for k in (0, 1):
@@ -48,7 +47,6 @@ assert meta["bbox"] == mm["grid"]["bbox"]
 assert meta["native"]["extent"] == mm["grid"]["extent"]
 
 
-# ---- own shapefile polygon reader ----
 def read_polys(shp):
     d = Path(shp).read_bytes()
     pos = 100
@@ -157,14 +155,12 @@ def shifted(M, dy, dx):
     return out
 
 
-# compare U with mask shifted; only interior region (exclude 1-cell frame)
 inner = np.zeros((H, W), bool)
 inner[1:-1, 1:-1] = True
 for dy, dx in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)]:
     S = shifted(P0, dy, dx)
     print(f"shift dy={dy:+d} dx={dx:+d}: disagreements {int(((S != U) & inner).sum())}")
 
-# boundary-ness: does the cell's 3x3 neighbourhood in U contain both values?
 mx = np.zeros_like(U)
 mn = np.ones_like(U)
 for dy in (-1, 0, 1):
@@ -197,7 +193,6 @@ for s, (dy, dx) in {"N": (-1, 0), "S": (1, 0), "E": (0, 1), "W": (0, -1)}.items(
     x2 = np.clip(xx + dx, 0, W - 1)
     # mask value read one cell off vs truth at this centre; plus truth vs full-grid shifted
 pass
-# plane 1 full grid
 dis1 = (C15 & ~C14) != (P1 & P0)
 print("plane1 full-grid disagreement vs centre-rule 15", int(dis1.sum()),
       "non-edge", int((dis1 & ~edge).sum()))

@@ -1,5 +1,3 @@
-// CI3 checker: screenshots (320/375 × light/dark × mask on/off, plus DejaVu-forced), late-font
-// relayout check (Plex woff2 delayed 2.5 s, labels on before it lands), CLS + GNIS attribution.
 // Usage: preview on :4321, DEJAVU=/path/DejaVuSans-Bold.ttf node docs/checks/tools/ci3-shots.mjs
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -63,7 +61,6 @@ for (const width of [320, 375])
         await ctx.close();
       }
 
-// Late webfont: labels enabled while Plex 600 is still loading.
 for (const width of [320, 375]) {
   const { ctx, page, errors } = await open(width, 'light', { delayPlex: 2500 });
   await page.getByRole('checkbox', { name: 'Place labels' }).check({ timeout: 15000 });
@@ -89,7 +86,6 @@ for (const width of [320, 375]) {
   await ctx.close();
 }
 
-// GNIS attribution + About-the-data list.
 {
   const { ctx, page } = await open(375, 'light');
   const t = await page.evaluate(() => {

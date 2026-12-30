@@ -1,7 +1,3 @@
-// F10 checker tool: (a) how often the hidden summary and canvas aria-label change during 4 s of
-// play per mode (must not be per frame); (b) keyboard: Space / N / Enter per mode, Enter must not
-// act in rivers/collatz; (c) reduced-motion static frames (screenshots); (d) CLS when loading
-// /?mode=<id> directly.
 // usage: node docs/checks/tools/f10-a11y-probe.mjs http://localhost:4321 docs/checks/F10/attempt-1
 import { chromium } from '@playwright/test';
 
@@ -36,7 +32,6 @@ for (const mode of ['dye', 'pond', 'rivers', 'collatz']) {
     mo.disconnect();
     return { summaryChanges: s, labelChanges: l, frames: root.__heroMode.frames - f0, cls: window.__cls };
   });
-  // keyboard
   await page.locator('[data-hero]').focus();
   const k = await page.evaluate(() => {
     const a = document.querySelector('[data-hero]').__heroMode;
@@ -56,7 +51,6 @@ for (const mode of ['dye', 'pond', 'rivers', 'collatz']) {
     `| Enter pokes ${k.pokes}→${k2.pokes} | Space playing ${k.playing}→${k2.playing} | N seed ${k.seed}→${k3}`,
   );
   await page.close();
-  // reduced motion static frame
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
   const p2 = await ctx.newPage();
   await p2.goto(`${base}/?seed=42&mode=${mode}`);

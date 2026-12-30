@@ -1,10 +1,3 @@
-/**
- * /rising-water/ client: loads grid.f32, meta.json and barcode.json after the first paint, checks
- * the grid (byte length, SHA-256), runs the F3 engine on it in the browser, compares the live
- * barcode with barcode.json, then starts ExplorerController and wires the page's controls.
- * The basin mask (F12b) is fetched only when its toggle is first switched on (or the URL hash asks
- * for it), and is verified against meta.json before it is shown.
- */
 import { computeH0 } from '../../lib/tda/index.ts';
 import {
   checkMaskFiles,
@@ -57,7 +50,6 @@ function idle(fn: () => void): void {
   else setTimeout(fn, 30);
 }
 
-/** Give the main thread back between steps (scheduler.yield where available). */
 function yieldToMain(): Promise<void> {
   const sch = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
   if (sch?.yield) return sch.yield();
@@ -66,9 +58,9 @@ function yieldToMain(): Promise<void> {
 
 /**
  * The map becomes a focus stop (with its description and shortcuts) only once the explorer runs:
- * without JavaScript, while loading, or after a data error it would be a dead stop (QA-10).
+ * without JavaScript, while loading, or after a data error it would be a dead stop.
  * The description reads the selected lake's card before the key help, so moving focus here from
- * a "Show" button announces the lake (QA-06).
+ * a "Show" button announces the lake.
  */
 function makeFocusable(stage: HTMLElement): void {
   stage.tabIndex = 0;
@@ -109,7 +101,6 @@ async function load(root: HTMLElement): Promise<void> {
   root.dataset.fetchMs = (performance.now() - tStart).toFixed(0);
   await yieldToMain();
 
-  // 1. Bytes: size, then SHA-256. Nothing is computed or drawn from a grid that fails either.
   const bytes = checkGridBytes(buffer.byteLength, meta, barcode);
   if (!bytes.ok) return reject(root, 'the grid file has the wrong size', bytes.problems);
   const hash = await sha256Hex(buffer);
@@ -126,7 +117,6 @@ async function load(root: HTMLElement): Promise<void> {
   const heights = decodeGrid(buffer);
   await yieldToMain();
 
-  // 2. The engine, then the comparison with barcode.json, each in its own task.
   const t0 = performance.now();
   const result = computeH0(heights, meta.width, meta.height, { connectivity: 4 });
   const computeMs = performance.now() - t0;
@@ -142,7 +132,6 @@ async function load(root: HTMLElement): Promise<void> {
   }
   await yieldToMain();
 
-  // 3. Verified: start the explorer.
   const t1 = performance.now();
   const els = {
     root,
@@ -194,10 +183,6 @@ async function load(root: HTMLElement): Promise<void> {
   root.dataset.ready = 'true';
 }
 
-/**
- * A check failed: one console.error and a polite visible message. Nothing from the grid is drawn
- * or shown, the controls stay disabled and the readouts stay at "–" (as for a load error).
- */
 function reject(root: HTMLElement, reason: string, problems: string[]): void {
   console.error(`${LOG} data check failed: ${reason}`, problems);
   root.dataset.match = 'false';
@@ -321,9 +306,6 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
     b.addEventListener('click', (e) => {
       const cell = Number(b.dataset.lakeCell);
       if (!ex.selectCell(cell)) return;
-      // Focus goes with the view (QA-06): to the map, whose description reads the selected lake
-      // and whose shortcuts work from there, so the next Tab continues to the controls. A
-      // keyboard activation (detail 0) always gets a visible ring.
       const stage = ex.els.stage;
       const keyboard = e.detail === 0;
       if (keyboard) stage.dataset.focusRing = '';
@@ -345,7 +327,6 @@ function wire(root: HTMLElement, ex: ExplorerController): void {
   sync();
 }
 
-/** A failed basin-mask check: the reason shown to the reader, plus details for the console. */
 class MaskError extends Error {
   constructor(
     readonly reason: string,
@@ -355,7 +336,6 @@ class MaskError extends Error {
   }
 }
 
-/** Fetch basin-mask.bin and basin-mask.json, verify both against meta.json, decode the planes. */
 async function loadBasin(meta: ColoradoMeta): Promise<{ mask: BasinMask; info: BasinMaskFile }> {
   const bm = meta.basinMask;
   if (!bm) throw new MaskError('meta.json does not list a basin mask');
@@ -388,11 +368,6 @@ async function loadBasin(meta: ColoradoMeta): Promise<{ mask: BasinMask; info: B
   return { mask: decodeMask(bytes, meta.cells), info };
 }
 
-/**
- * The "Basin mask" toggle: off by default; lazy, verified load; URL hash "#mask=basin"; the
- * lakes table's "Pit in basin" column. A failed load is reported next to the toggle and leaves
- * everything else running.
- */
 function wireBasin(root: HTMLElement, ex: ExplorerController, meta: ColoradoMeta): void {
   const box = root.querySelector<HTMLInputElement>('[data-ex-basin]');
   const status = root.querySelector<HTMLElement>('[data-ex-basin-status]');
@@ -449,7 +424,7 @@ function wireBasin(root: HTMLElement, ex: ExplorerController, meta: ColoradoMeta
       showColumn(true);
       setMsg(okText(mask.count), 'ok');
     } catch (e) {
-      if (loaded === pending) loaded = null; // allow a retry
+      if (loaded === pending) loaded = null;
       if (current !== revision) return;
       const reason = e instanceof MaskError ? e.reason : 'it could not be read';
       console.error(`${LOG} basin mask failed: ${reason}`, e instanceof MaskError ? e.problems : e);

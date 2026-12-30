@@ -1,4 +1,3 @@
-// F28 check: why does the routed-CSP run stall in WebKit? Compare with/without the CSP header.
 // Usage (preview on 4321): node docs/checks/tools/f28-check-csp-webkit.mjs <distDir>
 import fs from 'node:fs';
 import { webkit, chromium } from '@playwright/test';

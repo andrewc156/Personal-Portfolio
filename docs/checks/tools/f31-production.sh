@@ -1,5 +1,4 @@
 #!/bin/bash
-# Build the public origin into a throwaway output directory. Preserve the local build.
 set -euo pipefail
 out="docs/checks/tools/.pw-results/f31-${F31_ATTEMPT:-1}/production"
 export SITE_URL=https://andrewchincea.com

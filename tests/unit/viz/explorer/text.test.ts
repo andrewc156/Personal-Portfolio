@@ -160,7 +160,6 @@ describe('About the data (from meta.json and ATTRIBUTION.md)', () => {
     const blocks = attributionBlocks(attributionMd, meta);
     const quote = blocks.find((b) => b.kind === 'quote')!;
     expect(blockText(quote)).toBe(meta.licence.requiredNotice);
-    // Every non-heading line of ATTRIBUTION.md survives (whitespace-normalised).
     const all = blocks.map(blockText).join(' ').replace(/\s+/g, ' ');
     for (const line of attributionMd.split('\n')) {
       const t = line.replace(/^#+\s*|^>\s?/, '').trim();

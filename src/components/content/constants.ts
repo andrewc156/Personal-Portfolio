@@ -1,5 +1,3 @@
-/** Shared content constants (spec §7). Used by the content config and the pages. */
-
 export const WORK_TYPES = [
   'preprint',
   'paper',
@@ -14,7 +12,6 @@ export type WorkType = (typeof WORK_TYPES)[number];
 /** Types whose `date` is required once the item is no longer a draft. */
 export const DATED_TYPES: readonly WorkType[] = ['paper', 'preprint', 'poster', 'talk'];
 
-/** Labels for type chips and row tags. */
 export const TYPE_LABELS: Record<WorkType, string> = {
   preprint: 'Preprint',
   paper: 'Paper',
@@ -25,7 +22,6 @@ export const TYPE_LABELS: Record<WorkType, string> = {
   dataset: 'Dataset',
 };
 
-/** Plural labels for CV headings and chips. */
 export const TYPE_PLURALS: Record<WorkType, string> = {
   preprint: 'Preprints',
   paper: 'Papers',
@@ -46,7 +42,7 @@ export const STATUS_LABELS: Record<WorkStatus, string> = {
 
 export const POSTER_TEXT_LABEL = 'Read full poster (HTML)';
 
-/** Citation buttons, in display order (spec §4.3). `site` links the title instead. */
+/** Citation buttons, in display order. `site` links the title instead. */
 export const LINK_BUTTONS = [
   ['pdf', 'PDF'],
   ['doi', 'DOI'],

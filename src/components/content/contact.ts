@@ -1,4 +1,3 @@
-/** Contact links built from profile.yaml. Only fields Andrew has filled in appear. */
 import { profile } from '../site/profile';
 
 export interface ContactLink {

@@ -42,7 +42,6 @@ export const IDENTITY: Record<ThemeName, readonly string[]> = {
   ],
 };
 
-/** The one colour every other lake shares on the map. */
 export const NEUTRAL_WATER: Record<ThemeName, string> = { light: '#b4c8e0', dark: '#105054' };
 
 /** Map overlay opacity (0–255): identity lakes, neutral lakes. */

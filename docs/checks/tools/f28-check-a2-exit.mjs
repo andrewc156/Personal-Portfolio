@@ -1,9 +1,4 @@
-// F28b attempt-2 checker probe (independent of the builder's webkit-exit-tab.mjs).
 // Needs a production preview on 4321: bash docs/checks/tools/f28-check-run.sh . docs/checks/tools/f28-check-a2-exit.mjs
-// Sections: (A) Tab / Shift+Tab right after closing (Esc, real gear click, real Close click,
-// Enter on Close), plus focus() into the leaving panel; (B) inert semantics with a
-// MutationObserver + focusin log (order of inert vs hidden, inert at the moment focus enters);
-// (C) F25 modal behaviour; (D) no-JS fallback. Chromium + WebKit, 1280 and 375.
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, webkit } from '@playwright/test';
@@ -50,7 +45,6 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     R.B.push({ ename, w, onLoad: load });
     check(load.inert && load.attr && load.hidden, `${ename} ${w} not inert on load`);
 
-    // ---- A + B: close paths
     const ways = w > 640 ? ['Escape', 'gear-click', 'close-click', 'close-enter'] : ['Escape', 'close-click', 'close-enter'];
     for (const how of ways) {
       for (const dir of ['Tab', 'Shift+Tab']) {
@@ -65,12 +59,10 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
           const firstIn = openLog.find((e) => e.k === 'focus' && e.inPanel);
           const inertAttrIdx = openLog.findIndex((e) => e.k === 'attr' && e.a === 'inert' && e.v === null);
           const hiddenAttrIdx = openLog.findIndex((e) => e.k === 'attr' && e.a === 'hidden' && e.v === null);
-          // a Tab inside the open panel reaches a real control
           await page.keyboard.press('Tab');
           const tabInside = await page.evaluate(desc);
           await page.keyboard.press('Shift+Tab');
-          await page.evaluate(() => { window.__log.length = 0; }); // only log from the close on
-          // close
+          await page.evaluate(() => { window.__log.length = 0; });
           if (how === 'Escape') await page.keyboard.press('Escape');
           else if (how === 'gear-click') { const bb = await page.locator('[data-settings-toggle]').boundingBox(); await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); }
           else if (how === 'close-click') { const bb = await page.locator('[data-settings-close]').boundingBox(); await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); }
@@ -98,7 +90,6 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
         }
       }
     }
-    // control: where does Shift+Tab / Tab from the gear go when the panel was never opened?
     await page.reload();
     await page.waitForFunction(() => !document.querySelector('[data-settings-toggle]').disabled);
     const ctl = {};
@@ -125,7 +116,6 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await ctx.close();
   }
 
-  // ---- C: F25 modal (390) + drawer (1280)
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     const page = await ctx.newPage();
@@ -145,7 +135,6 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
       const esc = await page.evaluate((o) => ({ hidden: document.getElementById('settings-panel').hidden, focusIsOpener: document.activeElement === document.querySelector(o), bgInert: document.querySelectorAll('[inert]:not(#settings-panel)').length, panelInert: document.getElementById('settings-panel').inert, modal: document.getElementById('settings-panel').getAttribute('aria-modal') }), opener);
-      // backdrop
       await page.focus(opener);
       await page.keyboard.press('Enter');
       await page.waitForTimeout(450);
@@ -171,7 +160,6 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await p2.mouse.click(100, 400);
     await p2.waitForTimeout(300);
     dr.openAfterBgClick = !(await p2.evaluate(() => document.getElementById('settings-panel').hidden));
-    // remembered open drawer reload: open on load and not inert
     await p2.reload();
     await p2.waitForFunction(() => !document.querySelector('[data-settings-toggle]').disabled);
     dr.reloadOpen = await p2.evaluate(() => ({ hidden: document.getElementById('settings-panel').hidden, inert: document.getElementById('settings-panel').inert }));
@@ -182,7 +170,6 @@ for (const [ename, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await c2.close();
   }
 
-  // ---- D: no JS
   for (const [w, h] of [[1280, 800], [375, 812]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false });
     const page = await ctx.newPage();

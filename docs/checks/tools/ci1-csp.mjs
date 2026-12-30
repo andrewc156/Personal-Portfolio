@@ -1,5 +1,3 @@
-// CI1 checker: load / at 412px from wrangler pages dev, collect console errors + CSP violations,
-// and confirm the inline focusin script actually executes under the CSP (Tab to "CV" reveals it).
 import { chromium } from '@playwright/test';
 const base = process.argv[2];
 const b = await chromium.launch();

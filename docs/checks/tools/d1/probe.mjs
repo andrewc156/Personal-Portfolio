@@ -1,5 +1,3 @@
-// D1 checker probe: crawl the base build served under ORIGIN+BASE, record every request, DOM URL
-// attribute and console error; then exercise behaviours. Usage: node probe.mjs [origin] [base]
 import { chromium } from '@playwright/test';
 const ORIGIN = process.argv[2] || 'http://localhost:4321';
 const BASE = process.argv[3] ?? '/Personal-Portfolio/';
@@ -48,7 +46,6 @@ while (queue.length) {
     for (const m of t.matchAll(/<loc>([^<]+)<\/loc>|Sitemap:\s*(\S+)/g)) {
       const v = m[1] || m[2];
       if (!v.startsWith('https://andrewc156.github.io/Personal-Portfolio/')) badAttr.push(`${key} loc ${v}`);
-      // map the public URL onto our local server and crawl it
       queue.push(v.replace('https://andrewc156.github.io', ORIGIN));
     }
   }

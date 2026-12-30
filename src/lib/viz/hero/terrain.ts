@@ -1,7 +1,5 @@
 import { fbm2 } from '../common/noise.ts';
 
-/** Synthetic terrain for the home-page hero (spec §6.3). Pure and deterministic per seed. */
-
 export interface TerrainParams {
   seed: number;
   /** Feature size: larger means broader valleys and ridges. */
@@ -16,7 +14,6 @@ export const ROUGHNESS_RANGE = { min: 0.3, max: 0.75, step: 0.05 } as const;
 
 /** Heights are rescaled to 0 … RELIEF_M metres. */
 export const RELIEF_M = 1000;
-/** Target cell size in CSS px and the hard cap on cells (spec §6.3: ~4–6 px, ≤ 40k). */
 export const CELL_PX = 4;
 export const MAX_CELLS = 40_000;
 
@@ -81,7 +78,6 @@ export function generateTerrain(W: number, H: number, p: TerrainParams): Float32
   return out;
 }
 
-/** Min and max of a height grid. */
 export function heightRange(h: Float32Array): [number, number] {
   let lo = Infinity;
   let hi = -Infinity;

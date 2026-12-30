@@ -1,4 +1,3 @@
-// F24–F27 checker: visual matrix (viewport shots), axe in both themes, reduced motion, no-JS.
 // Usage: node docs/checks/tools/f24-27-visual.mjs   (preview on :4321)
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -28,13 +27,13 @@ for (const theme of ['light', 'dark']) {
         axe[`${k}-${w}-${theme}`] = r.violations.map((v) => `${v.impact}:${v.id}(${v.nodes.length})`);
       }
     }
-    if (w === 1280) { // settings drawer open at wide width
+    if (w === 1280) {
       await p.goto(B + '/'); await p.waitForFunction(() => !!document.querySelector('[data-hero]')?.__hero);
       await p.locator('header button[aria-controls="settings-panel"]').click(); await p.waitForTimeout(500);
       await p.screenshot({ path: `${D}/home-drawer-${w}-${theme}.png` });
       const r = await new AxeBuilder({ page: p }).analyze(); axe[`home-drawer-${w}-${theme}`] = r.violations.map((v) => `${v.impact}:${v.id}(${v.nodes.length})`);
     }
-    if (w === 375) { // narrow sheet open + axe
+    if (w === 375) {
       await p.goto(B + '/'); await p.waitForFunction(() => !!document.querySelector('[data-hero]')?.__hero);
       await p.locator('.hero__toolbar button[aria-controls="settings-panel"]').click(); await p.waitForTimeout(500);
       await p.screenshot({ path: `${D}/home-sheet-${w}-${theme}.png` });
@@ -43,7 +42,6 @@ for (const theme of ['light', 'dark']) {
     await ctx.close();
   }
 }
-// no-JS and reduced motion
 for (const [name, opts] of [['nojs', { javaScriptEnabled: false }], ['reduced', { reducedMotion: 'reduce' }]]) {
   for (const w of [375, 1280]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 812 }, ...opts });

@@ -1,7 +1,3 @@
-// F6 attempt-2 checker: corrupted-data probe. Four corruptions (a) low mantissa bit, (b) exponent byte
-// of a top lake's pit, (c) truncation by 4 bytes, (d) barcode.json one bar's di changed (grid intact),
-// plus the normal path. Counts rAF callbacks after the check, all painted pixels on both canvases,
-// control disabled state, readouts, console errors, and static table/sections. Preview on :4321.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 const OUT = process.argv[2] || 'docs/checks/F6/attempt-2';
@@ -16,7 +12,6 @@ const cases = [
   ['d barcode.json bar 7 di changed', ['**/data/colorado/barcode.json', async (route) => { const r = await route.fetch(); const j = JSON.parse(await r.text()); j.di[7] = j.di[7] + 1; await route.fulfill({ response: r, body: JSON.stringify(j) }); }]],
   ['normal', null],
 ];
-// rank-1 pit from file: largest finite persistence
 const file = JSON.parse(fs.readFileSync('public/data/colorado/barcode.json', 'utf8'));
 let best = -1, bk = -1; for (let k = 0; k < file.b.length; k++) if (file.d[k] !== null && file.d[k] - file.b[k] > best) { best = file.d[k] - file.b[k]; bk = k; }
 const pit1 = file.bi[bk];
@@ -33,7 +28,6 @@ for (const theme of ['light']) for (const [label, rt] of cases) {
   await page.waitForFunction(() => { const r = document.querySelector('[data-explorer]'); return r && (r.dataset.ready === 'true' || ['false', 'error'].includes(r.dataset.match)); }, null, { timeout: 20000 });
   const raf0 = await page.evaluate(() => window.__raf);
   await page.waitForTimeout(1500);
-  // try interacting: click Play (force), press keys on stage, click a table button (force)
   if (label !== 'normal') {
     await page.locator('[data-ex-stage]').focus().catch(() => {});
     await page.keyboard.press('Space'); await page.keyboard.press('End');

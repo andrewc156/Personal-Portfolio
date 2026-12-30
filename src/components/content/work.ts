@@ -1,7 +1,3 @@
-/**
- * Content access for pages. Drafts are included only in `astro dev`; production
- * builds never see them (spec §7).
- */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { compareWork } from './format';
 import { withBase } from '../../lib/url';

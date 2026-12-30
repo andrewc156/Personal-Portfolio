@@ -1,4 +1,3 @@
-// Issue #50 extra: other hero modes follow a cross-tab change; adopt starts no CSS transitions (F28).
 import { chromium } from '@playwright/test';
 const BASE = 'http://localhost:4321';
 const OUT = new URL('../Issue50/attempt-1/', import.meta.url).pathname;
@@ -36,7 +35,6 @@ for (const m of modes.slice(1)) {
   if (!ok) fail++;
   console.log(`${ok ? 'PASS' : 'FAIL'} mode=${m} prev=${cur} now=${attr} lum ${before} -> ${after}`);
 }
-// F28: no running transitions right after a cross-tab adopt.
 await a.bringToFront();
 await a.evaluate(() => { window.__t = 0; document.addEventListener('transitionrun', () => window.__t++, true); });
 await o.locator('[data-theme-toggle]').click();

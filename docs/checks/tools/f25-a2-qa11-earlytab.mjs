@@ -1,5 +1,3 @@
-// F25 attempt-2 checker: what happens if the visitor presses Tab DURING the smooth Back restore
-// (before focus is reconciled)? Informational only. Usage: node docs/checks/tools/f25-a2-qa11-earlytab.mjs [base]
 import { chromium } from '@playwright/test';
 const B = process.argv[2] ?? 'http://localhost:4321';
 const settle = (p) => p.evaluate(() => new Promise((res) => { let l = scrollY, s = 0; const t = () => { s = scrollY === l ? s + 1 : 0; l = scrollY; s >= 12 ? res() : requestAnimationFrame(t); }; requestAnimationFrame(t); }));

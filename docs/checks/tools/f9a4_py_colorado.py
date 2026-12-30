@@ -1,5 +1,3 @@
-# F9 attempt 4: dump Python reference (pipeline/tda_ref.py) H0 + islands on the Colorado grid
-# for comparison with the TypeScript engine. Checker-owned, throwaway.
 # Run: pipeline/.venv/bin/python docs/checks/tools/f9a4_py_colorado.py > out.json
 import json
 import sys

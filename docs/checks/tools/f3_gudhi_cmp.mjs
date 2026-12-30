@@ -1,4 +1,3 @@
-// Compare TS computeH0 with GUDHI dumps from f3_gudhi.py (finite bars as multisets, tol 1e-9).
 import { readFileSync } from 'node:fs';
 import { computeH0, allFiniteBars } from '../../../src/lib/tda/index.ts';
 const cases = JSON.parse(readFileSync(process.argv[2], 'utf8'));

@@ -1,9 +1,5 @@
 ---
 /**
- * Search and social metadata for every page (spec §5): description, canonical URL,
- * Open Graph and Twitter cards. Every absolute URL is built from `Astro.site`, which
- * astro.config.mjs reads from SITE_URL (spec §7). No third-party scripts.
- *
  * The 404 page has no canonical or og:url, because it has no address of its own. It is not
  * `noindex`: the HTTP 404 status keeps it out of indexes (DECISIONS #53).
  */
@@ -11,7 +7,6 @@ import { displayName } from './profile';
 import { stripBase, withBase } from '../../lib/url';
 
 interface Props {
-  /** Full document title, as rendered in <title>. */
   title: string;
   description?: string;
 }

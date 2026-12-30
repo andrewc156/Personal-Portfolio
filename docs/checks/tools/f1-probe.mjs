@@ -1,4 +1,3 @@
-// Checker-owned probe for F1. Run against preview on :4321.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 const B = 'http://localhost:4321';
@@ -7,7 +6,6 @@ const browser = await chromium.launch();
 
 async function ctx(opts = {}) { return browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts }); }
 
-// 1. axe after the panel animation has settled, both themes, 3 widths, + 404, + reduced motion
 out.axe = [];
 for (const colorScheme of ['light', 'dark']) for (const width of [375, 768, 1280]) for (const rm of ['no-preference', 'reduce']) {
   const c = await ctx({ colorScheme, viewport: { width, height: 800 }, reducedMotion: rm });
@@ -23,7 +21,7 @@ for (const colorScheme of ['light', 'dark']) for (const width of [375, 768, 1280
   await c.close();
 }
 
-// 2. axe immediately after open (no wait) to confirm animation-race hypothesis
+// axe immediately after open (no wait) to confirm animation-race hypothesis
 {
   const c = await ctx(); const p = await c.newPage(); await p.goto(B + '/');
   await p.locator('[data-settings-toggle]').click();
@@ -37,7 +35,6 @@ for (const colorScheme of ['light', 'dark']) for (const width of [375, 768, 1280
   await c.close();
 }
 
-// 3. No flash: stored theme != OS, check data-theme AND computed bg at the moment <body> exists, plus first paint via rAF
 for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   const c = await ctx({ colorScheme: os });
   await c.addInitScript((t) => {
@@ -52,7 +49,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   await c.close();
 }
 
-// 4. localStorage throws: page works, theme follows OS, toggle + panel work, no page errors
 {
   const c = await ctx({ colorScheme: 'dark' });
   await c.addInitScript(() => {
@@ -72,7 +68,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   await c.close();
 }
 
-// 5. Third-party requests on / (+settings open), /404.html, unknown route, in both themes
 {
   const foreign = []; const all = [];
   for (const colorScheme of ['light', 'dark']) {
@@ -85,7 +80,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   out.requests = { foreign, uniqueSameOrigin: [...new Set(all)] };
 }
 
-// 6. Focus visible on every focusable element (tab through whole page with panel open)
 {
   const c = await ctx(); const p = await c.newPage(); await p.goto(B + '/');
   await p.locator('[data-settings-toggle]').click(); await p.waitForTimeout(400);
@@ -101,7 +95,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   await c.close();
 }
 
-// 7. Esc / focus return / gear absent on 404, aria-expanded, open from keyboard
 {
   const c = await ctx(); const p = await c.newPage(); await p.goto(B + '/');
   await p.locator('[data-settings-toggle]').focus(); await p.keyboard.press('Enter');
@@ -112,7 +105,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   const g404 = await p.evaluate(() => [document.querySelectorAll('[data-settings-toggle]').length, document.querySelectorAll('#settings-panel').length]);
   await p.goto(B + '/nope/');
   const gUnknown = await p.evaluate(() => [document.querySelectorAll('[data-settings-toggle]').length, document.title, document.querySelector('h1')?.textContent]);
-  // skip link
   await p.goto(B + '/'); await p.keyboard.press('Tab');
   const skipBox = await p.locator('.skip-link').boundingBox();
   await p.keyboard.press('Enter');
@@ -123,7 +115,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   await c.close();
 }
 
-// 8. Reduced motion: scroll-behavior, panel animation duration
 {
   for (const rm of ['no-preference', 'reduce']) {
     const c = await ctx({ reducedMotion: rm }); const p = await c.newPage(); await p.goto(B + '/');
@@ -133,7 +124,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   }
 }
 
-// 9. Nav scroll to anchors at 375 (mobile) — target top visible under header?
 {
   const c = await ctx({ viewport: { width: 375, height: 812 } }); const p = await c.newPage(); await p.goto(B + '/');
   const res = [];
@@ -145,7 +135,6 @@ for (const [os, stored] of [['light', 'dark'], ['dark', 'light']]) {
   await c.close();
 }
 
-// 10. Contrast: compute token pairs from live computed styles
 out.fontsLoaded = await (async () => { const c = await ctx(); const p = await c.newPage(); await p.goto(B + '/'); const f = await p.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((x) => x.status === 'loaded').map((x) => `${x.family} ${x.weight} ${x.style}`); }); await c.close(); return f; })();
 
 await browser.close();

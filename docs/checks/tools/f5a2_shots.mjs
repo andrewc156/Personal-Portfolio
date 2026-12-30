@@ -1,4 +1,3 @@
-// F5 attempt-2 checker screenshots + layout probes → docs/checks/F5/attempt-2/. Needs preview on 4321.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 const B = 'http://localhost:4321';
@@ -30,7 +29,6 @@ async function page(theme, w, h, extra = {}, url = '/') {
 }
 const ov = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const fit = (p) => p.locator('[data-hero-readout]').evaluate((el) => ({ text: el.textContent.trim(), sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight, ov: getComputedStyle(el).overflow, to: getComputedStyle(el).textOverflow }));
-// Choose the bar with the longest readout among drawn rows (finite, born and dead at level).
 const longestRow = (p) => p.evaluate(() => {
   const h = document.querySelector('[data-hero]').__hero; const lv = h.level();
   let best = -1, bl = -1;
@@ -38,7 +36,6 @@ const longestRow = (p) => p.evaluate(() => {
   return best;
 });
 
-// 1. Home closed/open at 3 widths × 2 themes
 for (const theme of ['light', 'dark'])
   for (const [w, hh] of [[375, 812], [768, 1024], [1280, 800]]) {
     const { c, p } = await page(theme, w, hh, w < 500 ? { isMobile: true, hasTouch: true } : {});
@@ -58,7 +55,6 @@ for (const theme of ['light', 'dark'])
     await c.close();
   }
 
-// 2. Bar highlight at all 3 widths (light+dark), longest readout; fit + CLS + bar-row height
 for (const theme of ['light', 'dark'])
   for (const [w, hh] of [[375, 812], [768, 1024], [1280, 800]]) {
     const { c, p } = await page(theme, w, hh, w < 500 ? { isMobile: true, hasTouch: true } : {});
@@ -74,14 +70,12 @@ for (const theme of ['light', 'dark'])
     const r = await fit(p);
     await p.locator('.hero__figure').screenshot({ path: `${D}/highlight-${w}-${theme}.png` });
     console.log(`highlight ${w} ${theme} row ${k}: ${JSON.stringify(r)} barH ${before}→${after} CLS load ${cls0.toFixed(5)} after-highlight ${cls1.toFixed(5)}`);
-    // essential bar readout too
     const ke = await p.evaluate(() => document.querySelector('[data-hero]').__hero.drawnRows.findIndex((r) => !Number.isFinite(r.death)));
     await p.evaluate((kk) => document.querySelector('[data-hero]').__hero.highlightRow(kk), ke);
     await p.waitForTimeout(150);
     console.log(`  essential: ${JSON.stringify(await fit(p))} barH ${(await p.locator('.hero__bar').boundingBox()).height}`);
     await c.close();
   }
-// 2b. Real mouse hover at 1280 + real tap at 375 (CLS includes input-excluded? we report raw too)
 {
   const { c, p } = await page('light', 1280, 800);
   await pause(p, 0.62);
@@ -102,7 +96,6 @@ for (const theme of ['light', 'dark'])
   await c.close();
 }
 
-// 3. Reduced motion static frame with readout
 for (const theme of ['light', 'dark'])
   for (const [w, hh] of [[375, 812], [1280, 800]]) {
     const { c, p } = await page(theme, w, hh, { reducedMotion: 'reduce', ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
@@ -112,7 +105,7 @@ for (const theme of ['light', 'dark'])
     await c.close();
   }
 
-// 4. Markers near map edges at 375 for several seeds: record label boxes from fillText/measureText
+// Markers near map edges at 375 for several seeds: record label boxes from fillText/measureText
 //    on the real map context (independent of placeLabel), and check inside + no overlap.
 let markerBad = 0, markerCases = 0;
 for (const seed of [42, 7, 2026, 123456, 99, 31337]) {
@@ -143,7 +136,6 @@ for (const seed of [42, 7, 2026, 123456, 99, 31337]) {
     const ovl = boxes.length === 2 && boxes[0].x < boxes[1].x + boxes[1].w && boxes[1].x < boxes[0].x + boxes[0].w && boxes[0].y < boxes[1].y + boxes[1].h && boxes[1].y < boxes[0].y + boxes[0].h;
     const pit = res.arcs.find((a) => a.r > 3 * res.dpr) ?? res.arcs[0];
     const pitIn = pit && pit.x - pit.r >= 0 && pit.y - pit.r >= 0 && pit.x + pit.r <= res.W && pit.y + pit.r <= res.H;
-    // label vs marker overlap (pit ring)
     const hitsPit = pit && boxes.some((q) => q.x < pit.x + pit.r && pit.x - pit.r < q.x + q.w && q.y < pit.y + pit.r && pit.y - pit.r < q.y + q.h);
     const ok = inside && !ovl && pitIn && !hitsPit && boxes.length >= 1;
     if (!ok) markerBad++;
@@ -154,7 +146,6 @@ for (const seed of [42, 7, 2026, 123456, 99, 31337]) {
 }
 console.log(`marker cases ${markerCases}, bad ${markerBad}`);
 
-// 5. Diagram view (with highlight) light/dark 1280 + 375; strip aria-label per view
 for (const theme of ['light', 'dark'])
   for (const [w, hh] of [[1280, 800], [375, 812]]) {
     const { c, p } = await page(theme, w, hh, w < 500 ? { isMobile: true, hasTouch: true } : {});

@@ -1,6 +1,3 @@
-// F24 checker: run the real worker/index.ts (bundled with esbuild, dist/_headers inlined
-// as text exactly as wrangler's Text rule does) in Node against a fake ASSETS binding.
-// Usage: node docs/checks/tools/f24-27-worker-node.mjs
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

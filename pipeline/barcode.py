@@ -152,9 +152,6 @@ def write_barcode(out_dir: Path, width: int, height: int) -> tuple[dict, bytes]:
     return doc, data
 
 
-# --- lakes table (docs/data.md) ---------------------------------------------------
-
-
 def cell_latlon(win: cd.NativeWindow, width: int, cell: int) -> tuple[float, float]:
     y, x = divmod(int(cell), width)
     return cd.block_center_lonlat(win, cd.BLOCK, y, x)
@@ -201,8 +198,6 @@ def lakes_markdown(doc: dict, n: int = 10) -> str:
     )
     return "\n".join(rows)
 
-
-# --- geography check (docs/data.md) --------------------------------------------------
 
 # Primary-source reference points (read 2026-11-24). WGS84 / NAD83 decimal degrees as published.
 #

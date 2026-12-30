@@ -8,7 +8,6 @@ import {
 } from '../../../src/lib/viz/hero/barcode.ts';
 import type { BarInterval } from '../../../src/lib/viz/hero/model.ts';
 
-/** F26 QA-14: only the drawn bar (plus a small tolerance) is a hit target. */
 describe('barcodeHit', () => {
   const minH = 0;
   const maxH = 1000;
@@ -28,7 +27,6 @@ describe('barcodeHit', () => {
       expect(barcodeHit(x(300), yOf(1), rows, maxH, minH, maxH, L)).toBe(1);
       expect(barcodeHit(x(171) - tol + 0.5, yOf(1), rows, maxH, minH, maxH, L)).toBe(1);
       expect(barcodeHit(x(414) + tol - 0.5, yOf(1), rows, maxH, minH, maxH, L)).toBe(1);
-      // A short bar is still easy to pick.
       expect(barcodeHit(x(610), yOf(2), rows, maxH, minH, maxH, L)).toBe(2);
     });
 
@@ -38,7 +36,6 @@ describe('barcodeHit', () => {
       expect(barcodeHit(x(171) - tol - 1, yOf(1), rows, maxH, minH, maxH, L)).toBe(-1);
       expect(barcodeHit(x(414) + tol + 1, yOf(1), rows, maxH, minH, maxH, L)).toBe(-1);
       expect(barcodeHit(x(50), yOf(2), rows, maxH, minH, maxH, L)).toBe(-1);
-      // Below the last row.
       expect(barcodeHit(x(300), L.top + rows.length * pitch + 1, rows, maxH, minH, maxH, L)).toBe(
         -1,
       );

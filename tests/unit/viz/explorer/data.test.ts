@@ -12,10 +12,6 @@ import {
 import type { BarcodeFile } from '../../../../src/lib/viz/explorer/types.ts';
 import { barcode, gridBuffer, heights, liveResult, meta } from './helpers.ts';
 
-/**
- * Acceptance criterion 2 (§10/F6): the engine run on the real grid.f32 gives exactly the bars in
- * barcode.json — identical (bi, di, mi) in the same order and identical b, d values.
- */
 describe('Colorado data files', () => {
   it('grid.f32 has the size meta.json and barcode.json describe', () => {
     const c = checkGridBytes(gridBuffer.byteLength, meta, barcode);

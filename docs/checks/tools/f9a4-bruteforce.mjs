@@ -1,4 +1,3 @@
-// F9 attempt 4 — independent brute-force oracle (checker-owned, throwaway).
 // H0: add cells one at a time in (h, index) order; after every step, relabel ALL components of
 // the added set with BFS from scratch (no union-find). A component's identity is its ≺-minimum
 // cell. When a step makes several old components one, every non-eldest dies at that cell.
@@ -7,7 +6,6 @@
 // H1 islands: at every distinct level t, BFS the land {h > t} with the complementary
 // neighbourhood; islands = land components touching no border cell. Their count and their
 // ≺-maximum cells (peaks) must equal the engine's alive island bars at t.
-// Run: node docs/checks/tools/f9a4-bruteforce.mjs
 import { computeH0, computeH1Islands } from '../../../src/lib/tda/index.ts';
 
 function rng(seed) {
@@ -53,7 +51,6 @@ function bruteH0(h, W, H, conn) {
   for (const c of order) {
     added[c] = 1;
     const { lab } = labels(added, n, W, H, conn);
-    // old components (by prevLab) adjacent to c, identified by their ≺-min cell
     const oldIds = new Map();
     for (let i = 0; i < n; i++) if (prevLab[i] >= 0 && lab[i] === lab[c]) {
       const id = prevLab[i];
@@ -126,7 +123,6 @@ for (let g = 0; g < 160; g++) {
     grids++;
   }
 }
-// Golden and checkerboard (§10 F3)
 const gold = computeH0(new Float32Array([10, 1, 8, 3, 6, 5, 10]), 7, 1);
 const goldStr = gold.bars.map((b) => `${b.birth}->${b.death}(${b.birthCell},${b.deathCell})`).join(' ');
 const cb4 = computeH0(new Float32Array([0, 1, 1, 0]), 2, 2, { connectivity: 4 });

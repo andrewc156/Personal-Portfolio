@@ -5,7 +5,6 @@ const expectedBase = process.env.EXPECT_BASE ?? '/';
 describe('checker D1 url edge cases', () => {
   it('BASE from Vite env', () => {
     expect(BASE).toBe(expectedBase);
-    // default-arg path uses BASE
     expect(withBase('/cv/')).toBe(expectedBase === '/' ? '/cv/' : '/Personal-Portfolio/cv/');
   });
   it('root base is identity for everything', () => {

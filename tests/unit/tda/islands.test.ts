@@ -56,7 +56,6 @@ function islandLabels(
   return label;
 }
 
-/** The set of island peaks in a label array. */
 const peaksOf = (label: Int32Array) => new Set([...label].filter((v) => v >= 0));
 
 /**
@@ -93,13 +92,10 @@ function randomSmallGrid(r: () => number) {
   const mode = randInt(r, 0, 3);
   const levels = randInt(r, 1, 6);
   for (let i = 0; i < heights.length; i++) {
-    if (mode === 0)
-      heights[i] = randInt(r, 0, levels); // ties
-    else if (mode === 1)
-      heights[i] = r() < 0.4 ? 0 : randInt(r, -levels, levels); // plateaus
-    else if (mode === 2)
-      heights[i] = r() * 100; // tie-free
-    else heights[i] = Math.round(4 * Math.sin(i * 0.7 + r()) + 3 * r()); // bumpy, ties
+    if (mode === 0) heights[i] = randInt(r, 0, levels);
+    else if (mode === 1) heights[i] = r() < 0.4 ? 0 : randInt(r, -levels, levels);
+    else if (mode === 2) heights[i] = r() * 100;
+    else heights[i] = Math.round(4 * Math.sin(i * 0.7 + r()) + 3 * r());
   }
   return { W, H, heights };
 }
@@ -215,7 +211,6 @@ describe('islands brute-force oracle (S2 criterion 3)', () => {
       for (const { W, H, heights } of grids) {
         const res = computeH1Islands(heights, W, H, { connectivity: conn });
         const bf = bruteForceBars(heights, W, H, landConn);
-        // Same multiset of (peak, saddle, mergedInto), zero-length bars included.
         const got = allBars(res).map((b) => [b.peakCell, b.saddleCell, b.mergedInto]);
         const key = (a: number[]) => a.join(',');
         expect(got.map(key).sort()).toEqual(bf.bars.map(key).sort());
@@ -316,7 +311,6 @@ describe('Islands incremental view', () => {
         }
         isl.advanceTo(Infinity);
         expect(isl.alive()).toBe(0);
-        // Lowering replays from the bottom.
         const t = levels[Math.floor(levels.length / 2)];
         isl.advanceTo(t);
         const label = islandLabels(heights, W, H, landConn, (i) => heights[i] > t);

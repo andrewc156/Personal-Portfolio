@@ -42,7 +42,6 @@ describe('colour maths', () => {
     for (const c of g) expect(Math.abs(c - 128)).toBeLessThan(1.5);
     const red = simulateCvd([200, 60, 60], 'deuteranopia');
     const green = simulateCvd([60, 140, 60], 'deuteranopia');
-    // Red and green move much closer together than in normal vision.
     const d = (a: readonly number[], b: readonly number[]) =>
       Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     expect(d(red, green)).toBeLessThan(d([200, 60, 60], [60, 140, 60]) / 2);

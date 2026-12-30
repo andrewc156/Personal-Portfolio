@@ -1,9 +1,3 @@
-/**
- * Placement of the pit/pass markers and their labels on the hero map. Pure geometry (device
- * px): markers are clamped inside the canvas (clear of its rounded corners) and labels are
- * placed so they stay inside the canvas and don't overlap each other or the markers.
- */
-
 export interface Box {
   x: number;
   y: number;
@@ -115,7 +109,6 @@ export function placeLabel(
   for (const c of candidates) {
     if (inside(c, W, H, pad) && !avoid.some((a) => overlaps(c, a))) return c;
   }
-  // Nothing fits cleanly: clamp inside, preferring a spot that clears the other boxes.
   const clampBox = (b: Box): Box => ({
     x: Math.min(W - pad - w, Math.max(pad, b.x)),
     y: Math.min(H - pad - h, Math.max(pad, b.y)),

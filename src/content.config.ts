@@ -1,7 +1,3 @@
-/**
- * Content collections (spec §7). Work items and research areas are YAML files under
- * src/content/; site copy and repositories live in src/data/.
- */
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,14 +22,12 @@ export const workSchema = z
     /** Empty only while the item is a draft. */
     title: z.string().trim().default(''),
     date: dateField,
-    /** End of a dated span, e.g. a project that ran Jan–May 2026. */
     end: dateField,
     /** Still running ("– Present"). Exclusive with `end`. */
     ongoing: z.boolean().optional(),
     /** Publication status, e.g. a submitted manuscript; shown in place of date and venue. */
     status: z.enum(WORK_STATUSES).optional(),
     description: z.string().trim().max(160),
-    /** Text alternative for a poster on its research page. */
     posterSummary: z.array(z.string().trim().min(1)).min(1).optional(),
     venue: z.string().trim().optional(),
     authors: z.array(z.string().trim().min(1)).min(1),
@@ -76,7 +70,6 @@ export const workSchema = z
     if (d.draft) return;
     if (!d.title)
       ctx.addIssue({ code: 'custom', path: ['title'], message: 'title is required unless draft' });
-    // A submitted paper has no date until it is published.
     const undatedOk = d.type === 'paper' && d.status === 'submitted';
     if (DATED_TYPES.includes(d.type) && !d.date && !undatedOk)
       ctx.addIssue({
@@ -118,7 +111,6 @@ export const researchSchema = z
     order: z.number().int(),
     /** One-line description for cards (`$…$` marks inline math). */
     summary: z.string().trim().min(1).max(160),
-    /** Longer description for the topic page; omitted until Andrew supplies one. */
     description: z.string().trim().optional(),
     /** Only methods Andrew has confirmed. Empty → the section is not rendered. */
     methods: z.array(z.string().trim().min(1)).default([]),
@@ -134,7 +126,6 @@ export const researchSchema = z
         start: monthField,
         end: monthField.optional(),
         ongoing: z.boolean().optional(),
-        /** Concise CV bullets. */
         highlights: z.array(z.string().trim().min(1)).default([]),
       })
       .strict()

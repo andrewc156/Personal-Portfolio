@@ -1,30 +1,8 @@
-// Writes dist/_headers from the public/_headers template (spec §10/F8, DECISIONS #55).
-//
-// The template's Content-Security-Policy contains two marker tokens:
-//   __INLINE_SCRIPT_HASHES__  -> hashes for script-src
-//   __INLINE_STYLE_HASHES__   -> hashes for style-src
-// This script scans every .html file under dist/ and computes 'sha256-…' (base64)
-// hashes of:
-//   - the text of every inline, executable <script> (no src attribute);
-//   - the text of every <style> element;
-//   - the value of every style="" attribute and on*="" event-handler attribute.
 // Attribute hashes only match when the directive also has 'unsafe-hashes' (CSP 3),
 // so that keyword is added to a directive only when the build actually has such
-// attributes. Hashes are deduped and sorted, so the output is deterministic.
+// attributes.
 //
-// Run after `astro build` (Astro copies the raw template to dist/_headers; this
-// overwrites it). It always reads the template from public/, so reruns are safe.
-//
-// Exits 1 if: a marker is missing or repeated, dist/ has no HTML, an attribute
-// value can't be decoded exactly, a javascript: URL is found, a marker survives, or
-// the file breaks Cloudflare's _headers limits (100 rules, 2,000 chars per line:
-// https://developers.cloudflare.com/pages/configuration/headers/).
-//
-// Public-URL guard (F24, QA-01): on Cloudflare's build machines (WORKERS_CI or
-// CF_PAGES set), or with --require-public-urls, it also exits 1 unless every
-// canonical / og:url / og:image / twitter:image in dist/**/*.html, the Sitemap: line in
-// dist/robots.txt and every <loc> in dist/sitemap*.xml is an https:// URL that isn't
-// localhost. Local builds keep their http://localhost:4321 URLs for the e2e suite.
+// Cloudflare's _headers limits (https://developers.cloudflare.com/pages/configuration/headers/).
 //
 // Usage: node scripts/write-headers.mjs [--dist dist] [--template public/_headers]
 //                                       [--out <dist>/_headers] [--require-public-urls]
@@ -107,7 +85,6 @@ function parseAttrs(src) {
   return attrs;
 }
 
-// Tokenises one HTML document: comments, raw-text elements (script/style) and tags.
 const TOKEN_RE =
   /<!--[\s\S]*?-->|<(script|style)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1\s*>|<([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
 
@@ -142,12 +119,9 @@ function scanHtml(html, where, found) {
   }
 }
 
-// --- Public-URL guard -------------------------------------------------------------
-
 const PUBLIC_META = new Set(['og:url', 'og:image', 'twitter:image']);
 const LOCAL_HOST_RE = /localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]/i;
 
-/** Absolute URLs a page advertises: canonical, og:url, og:image, twitter:image. */
 function advertisedUrls(html) {
   const urls = [];
   for (const m of html.matchAll(/<(link|meta)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
@@ -222,7 +196,6 @@ function sourceList(elementHashes, attrHashes) {
 function fillMarker(text, marker, value) {
   const count = text.split(marker).length - 1;
   if (count !== 1) fail(`template must contain ${marker} exactly once (found ${count})`);
-  // Drop the separating space too when there is nothing to insert.
   return value ? text.replace(marker, value) : text.replace(new RegExp(` ?${marker}`), '');
 }
 
@@ -233,7 +206,6 @@ function checkLimits(text) {
       fail(`line ${i + 1} is ${line.length} chars; Cloudflare's limit is ${MAX_LINE}`);
     }
   });
-  // A rule starts with an unindented, non-comment URL line.
   const rules = lines.filter((l) => l.trim() && !/^\s/.test(l) && !l.startsWith('#')).length;
   if (rules > MAX_RULES) fail(`${rules} header rules; Cloudflare's limit is ${MAX_RULES}`);
   const leftover = text.match(/__INLINE_[A-Z_]+__/);

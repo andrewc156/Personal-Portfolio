@@ -1,4 +1,3 @@
-// F5 a2 checker: readout lag during play (per-frame log), unmatched frames listed with index.
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 for (const seed of [42, 7, 2024]) {

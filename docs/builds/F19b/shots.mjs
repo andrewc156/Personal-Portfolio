@@ -1,6 +1,4 @@
-// F19b self-check screenshots (builder-owned). Usage: node docs/builds/F19b/shots.mjs <tag> [port]
-// Captures the home page's first viewport at 375 and 1280, light and dark, with and without
-// reduced motion, plus a frame 3 s into play. PNGs land next to this file (gitignored).
+// Usage: node docs/builds/F19b/shots.mjs <tag> [port]
 import { chromium } from '@playwright/test';
 
 const tag = process.argv[2] ?? 'shot';
@@ -21,7 +19,6 @@ for (const width of [375, 1280]) {
       const p = await ctx.newPage();
       await p.goto(`${base}/?seed=42`, { waitUntil: 'networkidle' });
       await p.waitForFunction(() => !!document.querySelector('[data-hero]')?.__hero);
-      // First frame: freeze the animation where it started.
       const info = await p.evaluate(() => {
         const h = document.querySelector('[data-hero]').__hero;
         h.setPlaying(false);
@@ -52,7 +49,6 @@ for (const width of [375, 1280]) {
     }
   }
 }
-// A frame mid-play at 1280 light (what a visitor sees after a few seconds).
 {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();

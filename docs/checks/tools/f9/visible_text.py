@@ -1,4 +1,3 @@
-# Extract visible text (and aria-labels, alt, title, meta description) from dist HTML files.
 import sys, re, html, pathlib
 from html.parser import HTMLParser
 class P(HTMLParser):

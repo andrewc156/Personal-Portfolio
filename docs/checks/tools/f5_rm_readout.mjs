@@ -1,4 +1,3 @@
-// F5 checker: visible readout text in the reduced-motion static frame (no interaction).
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 for (const opts of [{ reducedMotion: 'reduce' }, { reducedMotion: 'reduce', viewport: { width: 375, height: 812 }, isMobile: true }]) {

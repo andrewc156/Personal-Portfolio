@@ -1,6 +1,3 @@
-// F9 attempt 4: stretch-feature screenshots — hero modes (F10), islands view (F11b), settings
-// panel/toolbar (F14), explorer basin mask + place labels (F12b/F13b) and a selected lake.
-// Needs preview on :4321. Checker-owned. Run: node docs/checks/tools/f9a4-stretch-shots.mjs
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const BASE = 'http://localhost:4321';
@@ -18,7 +15,6 @@ for (const [w, h] of [[375, 812], [1280, 800]])
       await p.waitForTimeout(2500);
       await p.screenshot({ path: `${OUT}/hero-${mode}-${w}-${scheme}.png` });
     }
-    // islands view via settings panel
     await p.goto(`${BASE}/?seed=42`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(800);
     await p.getByRole('button', { name: 'Animation settings' }).click();
@@ -30,7 +26,6 @@ for (const [w, h] of [[375, 812], [1280, 800]])
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${OUT}/hero-islands-${w}-${scheme}.png` });
     const focusOk = await p.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label'));
-    // explorer with mask + labels and a selected lake
     await p.goto(`${BASE}/rising-water/`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(2000);
     await p.getByRole('checkbox', { name: 'Basin mask' }).check();

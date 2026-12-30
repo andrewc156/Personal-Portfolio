@@ -87,7 +87,6 @@ for (const width of [768, 880, 1280]) {
       if (reload) await page.reload();
       await expect(gear).toBeEnabled();
       if (!reload || sheet) {
-        // A remembered drawer never opens a modal over a fresh page.
         await expect(panel).toBeHidden();
         await gear.press('Enter');
       }

@@ -73,13 +73,12 @@ describe('selectRows', () => {
   it('returns engine Bar objects: lowest lake + longest bars ≥ min persistence, capped, in birth order', () => {
     const rows = selectRows(index, 10, 40, res.rank);
     expect(rows).toHaveLength(40);
-    for (const r of rows) expect(res.bars).toContain(r); // the same objects, not copies
+    for (const r of rows) expect(res.bars).toContain(r);
     expect(rows[0]).toBe(index.essential);
     for (let k = 1; k < rows.length; k++) {
       expect(res.rank[rows[k - 1].birthCell]).toBeLessThan(res.rank[rows[k].birthCell]);
     }
     const shortest = Math.min(...rows.filter((b) => !isEssential(b)).map((b) => b.death - b.birth));
-    // Exactly the 39 longest finite bars.
     const top = index.ranked.slice(0, 39);
     expect(new Set(rows.filter((b) => !isEssential(b)))).toEqual(new Set(top));
     expect(shortest).toBe(top[38].death - top[38].birth);
@@ -120,7 +119,6 @@ describe('LevelScale (pacing, percentile, area)', () => {
       for (const pacing of ['linear', 'percentile'] as const) {
         const lv = scale.levelAt(p, pacing);
         const back = scale.levelAt(scale.progressAt(lv, pacing), pacing);
-        // Same flooded set either way.
         expect(scale.countAtOrBelow(back)).toBe(scale.countAtOrBelow(lv));
       }
     }

@@ -1,4 +1,3 @@
-// F5 checker: in-browser drawn bars and lake colours vs my brute force (f5_brute.mjs).
 // Needs `astro preview --port 4321` running. Usage: node docs/checks/tools/f5_browser_tda.mjs
 import { chromium } from 'playwright';
 import { bruteH0, componentsAt } from './f5_brute.mjs';
@@ -24,7 +23,6 @@ for (const [vw, vh, seed] of [
   p.on('request', (r) => !r.url().startsWith(B) && !r.url().startsWith('data:') && offsite.push(r.url()));
   await p.goto(`${B}/?seed=${seed}`);
   await p.waitForFunction(() => !!document.querySelector('[data-hero]')?.__hero);
-  // Pause, install a fillRect recorder on the strip context.
   const info = await p.evaluate(() => {
     const h = document.querySelector('[data-hero]').__hero;
     h.setPlaying(false);
@@ -61,7 +59,6 @@ for (const [vw, vh, seed] of [
   const expJ = JSON.stringify(exp.map((x) => [x.birthCell, x.deathCell, x.birth, x.death === Infinity ? null : x.death]));
   const gotJ = JSON.stringify(info.rows.map((r) => [r[0], r[1], r[2], r[3] === null || r[3] === Infinity ? null : r[3]]));
   if (expJ !== gotJ) fail(`seed ${seed} ${vw}: __hero.drawnRows != brute rows\n got ${gotJ.slice(0, 200)}\n exp ${expJ.slice(0, 200)}`);
-  // Drawn rects at several levels (scrub forward then BACKWARD), and lake labels vs BFS.
   let rectN = 0;
   for (const prog of [0.2, 0.6, 1, 0.45, 0.1]) {
     const st = await p.evaluate(async (q) => {

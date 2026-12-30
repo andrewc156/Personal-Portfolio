@@ -2,12 +2,6 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 import sharp from 'sharp';
 import { AREAS, RIVERNETS_POSTER } from './content';
 
-/**
- * F7 SEO: canonical, description, Open Graph, Twitter, sitemap, robots.txt and the 404.
- * Expected absolute URLs use the origin the site is served from (the e2e build has no
- * SITE_URL, so astro.config.mjs falls back to the preview origin); no domain is hard-coded.
- */
-
 const PAGES = [
   '/',
   '/garden/',
@@ -40,7 +34,6 @@ async function one(page: Page, selector: string): Promise<string> {
   return values[0];
 }
 
-/** Width and height from a PNG's IHDR chunk. */
 function pngSize(buf: Buffer): { width: number; height: number } {
   expect(buf.subarray(1, 4).toString('latin1'), 'PNG signature').toBe('PNG');
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };

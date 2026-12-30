@@ -1,10 +1,4 @@
 ---
-/**
- * One work item in citation style (spec §4.3): authors with Andrew in bold, date as
- * "Mon YYYY" (or a range for projects), title, venue in italics, then small buttons only
- * for links that exist. A submitted item shows "Submitted" in place of date and venue.
- * Empty fields render nothing.
- */
 import './content.css';
 import DateRange from './DateRange.astro';
 import DraftBadge from './DraftBadge.astro';
@@ -17,7 +11,6 @@ import { displayName, profile } from '../site/profile';
 
 interface Props {
   item: WorkEntry;
-  /** Show the type tag before the citation (used where types are mixed). */
   showType?: boolean;
 }
 

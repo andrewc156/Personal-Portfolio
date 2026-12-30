@@ -1,5 +1,3 @@
-# F9: my own union-find H0 on grid.f32 (no imports from pipeline/ or src/), compared with barcode.json
-# and with pipeline.tda_ref. Prints a summary; writes my pairs to argv[1].
 import json, sys, struct, hashlib
 import numpy as np
 W, H = 326, 414

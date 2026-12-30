@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-if str(REPO) not in sys.path:  # local to this module; no conftest
+if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from pipeline import basin_mask as bm
@@ -45,7 +45,6 @@ GNIS_POINTS = [
     ("Denver", 201738, "CO", 39.7391536, -104.9847034, None),
     ("Albuquerque", 928679, "NM", 35.0844909, -106.6511367, None),
 ]
-# Outside the study-area bbox, so they cannot be on the grid at all.
 OFF_GRID = {"Denver", "Albuquerque"}
 
 
@@ -73,9 +72,6 @@ def cell_of(meta: dict, lat: float, lon: float) -> tuple[int, int] | None:
     if 0 <= x < meta["width"] and 0 <= y < meta["height"]:
         return x, y
     return None
-
-
-# --- format and grid alignment --------------------------------------------------------
 
 
 def test_files_size_and_hashes(meta, mmeta):
@@ -111,7 +107,7 @@ def test_dims_equal_grid(meta, mmeta, planes):
 
 def test_planes_consistent(planes, mmeta, meta):
     basin, lower = planes
-    assert not (lower & ~basin).any()  # region-15 bits only inside the basin
+    assert not (lower & ~basin).any()
     s = mmeta["stats"]
     assert int(basin.sum()) == s["basinCells"] == meta["basinMask"]["basinCells"]
     assert int(lower.sum()) == s["regions"]["15"]["cells"]
@@ -132,9 +128,6 @@ def test_bit_order_matches_js_formula(planes, meta):
         assert ((data[plane + (i >> 3)] >> (i & 7)) & 1) == lower[y, x]
 
 
-# --- sanity points (USGS GNIS) --------------------------------------------------------
-
-
 @pytest.mark.parametrize("name,fid,st,lat,lon,expected", GNIS_POINTS)
 def test_gnis_sanity_points(meta, planes, name, fid, st, lat, lon, expected):
     basin, lower = planes
@@ -142,7 +135,7 @@ def test_gnis_sanity_points(meta, planes, name, fid, st, lat, lon, expected):
     if name in OFF_GRID:
         w, s, e, n = meta["bbox"]
         assert not (w <= lon <= e and s <= lat <= n)
-        assert c is None  # off the grid, so it cannot be in the mask
+        assert c is None
         assert expected is None
         return
     assert c is not None, name
@@ -166,9 +159,6 @@ def test_grid_minimum_cell_in_mask(meta, planes, mmeta):
     assert [h["huc12"] for h in hits] == ["150301080302"]
 
 
-# --- plausibility ---------------------------------------------------------------------
-
-
 def test_fraction_plausible(mmeta, planes, meta):
     basin, _ = planes
     s = mmeta["stats"]
@@ -179,16 +169,10 @@ def test_fraction_plausible(mmeta, planes, meta):
     total = sum(r["wbdAreaKm2"] for r in s["regions"].values())
     assert s["basinAreaKm2"] < total
     assert 0.75 < s["basinAreaKm2"] / total < 0.95
-    # Majority-rule cells reproduce the pixel-level union area to within 0.5 %.
     assert s["basinAreaKm2"] == pytest.approx(s["pixelUnionAreaKm2"], rel=5e-3)
-    # The rasterized full-region polygons reproduce WBD's areasqkm attribute.
     for r in s["regions"].values():
         assert abs(r["rasterizedVsWbdPct"]) < 0.1
-    # Study area: the bbox footprint on the ellipsoid.
     assert s["studyAreaKm2"] == pytest.approx(830_000, rel=0.01)
-
-
-# --- metadata, attribution, docs ------------------------------------------------------
 
 
 def test_metadata_sources_and_attribution(mmeta):
@@ -217,9 +201,6 @@ def test_docs_mention_mask():
     assert "basin-mask.bin" in text and "Mexico" in text
     for hu in bm.REGIONS:
         assert bm.wbd_url(hu) in text
-
-
-# --- unit tests of the helpers (synthetic inputs) ----------------------------------------
 
 
 def test_pack_unpack_roundtrip():
@@ -293,7 +274,7 @@ def test_read_polygons_and_even_odd():
     assert len(recs) == 1 and len(recs[0]) == 2
     assert bm.ring_signed_area(recs[0][0]) == -16.0
     assert bm.point_in_rings(recs[0], 0.5, 0.5)
-    assert not bm.point_in_rings(recs[0], 2.0, 2.0)  # in the hole
+    assert not bm.point_in_rings(recs[0], 2.0, 2.0)
     assert not bm.point_in_rings(recs[0], 5.0, 2.0)
 
 
@@ -320,8 +301,6 @@ def test_band_area_matches_numerical_integral():
     closed = float(bm.band_area_km2(43.0, 31.0, 8.0))
     assert closed == pytest.approx(numeric, rel=1e-9)
 
-
-# --- recomputation from the cached WBD zips (skipped without the cache) -----------------------
 
 needs_cache = pytest.mark.skipif(
     not all((WBD_CACHE / f"WBD_{hu}_HU2_Shape.zip").exists() for hu in bm.REGIONS),

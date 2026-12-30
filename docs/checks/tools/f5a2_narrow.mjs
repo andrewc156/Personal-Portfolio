@@ -1,4 +1,3 @@
-// F5 a2 checker: readout fit for the worst-case highlight text at narrow widths (320, 360, 375).
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 for (const w of [320, 360, 375]) {

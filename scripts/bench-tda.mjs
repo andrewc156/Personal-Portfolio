@@ -1,16 +1,4 @@
-// Benchmark for the persistence engine (spec §6.2, F3 criterion 7).
 // Usage: node scripts/bench-tda.mjs   (Node ≥ 22.18 / 23.6 runs the .ts sources via type stripping)
-//
-// Measures, at 326×414 = 134,964 cells:
-//   - computeH0: one cold call, then repeated warm calls (median / p95).
-//   - Flood per frame: advanceTo(next level) + a recolor-equivalent pass over every cell
-//     (isWet + componentOf per cell, writing a packed RGBA Uint32Array), for 600 frames per sweep
-//     from the minimum to the maximum level, under both linear and percentile pacing.
-//   - Islands (H1, stretch S2): computeH1Islands cold + warm, and an Islands frame
-//     (advanceTo + islandOf for every cell) under linear pacing, at 326×414 and at 200×200
-//     (40k cells), next to computeH0 on the same grid for comparison.
-// Terrains: seeded fractal value noise (hero-like), white noise (worst case: most minima), and
-// the Colorado grid if public/data/colorado/grid.f32 exists.
 import { existsSync, readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { performance } from 'node:perf_hooks';
@@ -58,7 +46,7 @@ function valueNoise(seed) {
       }
     }
   }
-  for (let i = 0; i < N; i++) h[i] = Math.round(h[i] * 1000) / 10; // "metres", with ties
+  for (let i = 0; i < N; i++) h[i] = Math.round(h[i] * 1000) / 10;
   return h;
 }
 

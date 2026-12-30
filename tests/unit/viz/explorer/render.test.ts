@@ -119,7 +119,6 @@ describe('outline and basin', () => {
   });
 });
 
-/** Records the calls the strip makes. */
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string; alpha: number }[] = [];
   const arcs: {
@@ -410,7 +409,6 @@ describe('barcode strip draws the engine bars', () => {
       expect(v).toBeGreaterThanOrEqual(minH - 1e-9);
       expect(v).toBeLessThanOrEqual(maxH + 1e-9);
     }
-    // Feet ticks are round numbers of feet.
     for (const v of ft) expect(Math.abs(v / 0.3048 - Math.round(v / 0.3048))).toBeLessThan(1e-6);
   });
 });

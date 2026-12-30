@@ -8,5 +8,4 @@ for (const [fx, fy, name] of [[15/9769, 15/12408, 'cell0'], [(9750+9.5)/9769, 15
   await p.mouse.move(r.x, r.y); await p.waitForTimeout(60);
   console.log(name, JSON.stringify(r), (await p.textContent('[data-ex-hover]')).slice(0, 70));
 }
-// pointerdown (tap) at corner via touch emulation-free dispatch
 await b.close();

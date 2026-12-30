@@ -1,4 +1,3 @@
-// Same as the shell test, but waits for scrollY to settle before each click.
 import { chromium, devices } from 'playwright';
 import { expect } from '@playwright/test';
 const b = await chromium.launch();

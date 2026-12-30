@@ -22,7 +22,6 @@ bl = np.vectorize(border_lat)(LO)
 mex = LA < bl - 0.05
 print("cells clearly in Mexico:", int(mex.sum()), "of which in mask:", int((mex & P0).sum()))
 print("southernmost mask row lat:", lats[np.where(P0.any(1))[0].max()])
-# HU-12 dbf states == 'MX' count (own dBASE reader)
 def dbf(p):
     d = Path(p).read_bytes(); n = struct.unpack("<I", d[4:8])[0]; hl, rl = struct.unpack("<HH", d[8:12])
     f = []; o = 32

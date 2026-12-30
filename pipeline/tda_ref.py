@@ -143,7 +143,7 @@ def compute_h0(heights: np.ndarray, connectivity: int = 4) -> H0Result:
     for i in order.tolist():
         y, x = divmod(i, ncols)
         ri = rank[i]
-        comps: dict[int, int] = {}  # root -> birth cell
+        comps: dict[int, int] = {}
         for dy, dx in offsets:
             yy, xx = y + dy, x + dx
             if 0 <= yy < nrows and 0 <= xx < ncols:
@@ -153,14 +153,13 @@ def compute_h0(heights: np.ndarray, connectivity: int = 4) -> H0Result:
                     comps[r] = eldest[r]
         if not comps:
             births += 1
-            continue  # cell i is its own singleton component (parent[i] == i)
+            continue
         ranked = sorted(comps.items(), key=lambda item: rank[item[1]])
         survivor_birth = ranked[0][1]
         for _root, birth_cell in ranked[1:]:
             finite.append(
                 Bar(values[birth_cell], values[i], birth_cell, i, survivor_birth)
             )
-        # Merge everything (cell i and all neighbor roots) into one set, keep the eldest birth.
         members = [i] + [root for root, _ in ranked]
         big = max(members, key=lambda r: size[r])
         for r in members:
@@ -259,7 +258,7 @@ def compute_islands(heights: np.ndarray, connectivity: int = 4) -> IslandsResult
     )
     for step, i in enumerate(descending):
         y, x = divmod(i, ncols)
-        comps: dict[int, int] = {}  # root -> peak
+        comps: dict[int, int] = {}
         if y in (0, nrows - 1) or x in (0, ncols - 1):
             r = find(mainland)
             comps[r] = peak[r]

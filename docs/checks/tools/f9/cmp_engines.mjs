@@ -1,4 +1,3 @@
-// F9: compare src/lib/tda (TS) against brute_h0.py cases (independent reference).
 import { readFileSync } from 'node:fs';
 import { computeH0, allFiniteBars } from '../../../../src/lib/tda/index.ts';
 const cases = JSON.parse(readFileSync(process.argv[2], 'utf8'));

@@ -1,5 +1,3 @@
-// F6 checker: performance — compute time, rAF frame intervals during play (≥600 frames × 2 runs,
-// plus 4× CPU throttle), bytes over the wire on a cold cache, third-party requests. Preview :4321.
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };

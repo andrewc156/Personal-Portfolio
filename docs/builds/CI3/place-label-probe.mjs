@@ -1,5 +1,3 @@
-// CI3 builder probe: how many priority-1 place labels the explorer places when the label
-// face is forced to different fonts. Also dumps the layout candidates for offline tests.
 // Usage: dev server on :4417 (npx astro dev --port 4417), then
 //   DEJAVU_DIR=/path/to/dejavu-fonts-ttf-2.37/ttf node docs/builds/CI3/place-label-probe.mjs [--dump file.json]
 import { chromium } from '@playwright/test';
@@ -41,7 +39,6 @@ for (const width of (process.env.WIDTHS ?? '320,375').split(',').map(Number)) {
       await page.getByRole('checkbox', { name: 'Basin mask' }).check();
       await page.getByRole('checkbox', { name: 'Place labels' }).check();
       await page.waitForTimeout(400);
-      // Re-run layout after the forced face is definitely in use.
       await page.getByRole('checkbox', { name: 'Place labels' }).uncheck();
       await page.getByRole('checkbox', { name: 'Place labels' }).check();
       await page.waitForTimeout(300);

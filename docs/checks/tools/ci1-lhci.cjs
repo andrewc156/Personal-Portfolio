@@ -1,4 +1,3 @@
-// CI1 checker: Lighthouse mobile on / only, writes under docs/checks.
 const { chromium } = require('/Users/andrewchincea/personalPortfolio/node_modules/playwright-core');
 module.exports = { ci: {
   collect: { staticDistDir: '/Users/andrewchincea/personalPortfolio/dist', chromePath: chromium.executablePath(), numberOfRuns: 3,

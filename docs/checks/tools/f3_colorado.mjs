@@ -1,4 +1,3 @@
-// F3 checker: TS engine vs pipeline/tda_ref.py on the full Colorado grid.f32, both connectivities.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { computeH0, allFiniteBars } from '../../../src/lib/tda/index.ts';

@@ -17,7 +17,7 @@ describe('marker placement', () => {
     expect(clampMarker(-10, 300, 5, 6)).toBe(11);
     expect(clampMarker(400, 300, 5, 6)).toBe(289);
     expect(clampMarker(150, 300, 5, 6)).toBe(150);
-    expect(clampMarker(5, 10, 5, 6)).toBe(5); // too small: centre
+    expect(clampMarker(5, 10, 5, 6)).toBe(5);
   });
 
   it('draws a true-cell dot and leader when a measured location and symbol differ', () => {
@@ -38,10 +38,8 @@ describe('marker placement', () => {
       strokeStyle: '',
       fillStyle: '',
     };
-    // Near the frame and for a nearby pit/pass pair, the symbols are moved.
     drawMarkerAnchor(ctx, 1, 2, 11, 12, 5, 1, 'black', 'white');
     drawMarkerAnchor(ctx, 103, 100, 114, 100, 6, 1, 'black', 'white');
-    // An undisplaced symbol needs the dot only.
     drawMarkerAnchor(ctx, 12, 30, 12, 30, 5, 1, 'black', 'white');
     expect(arcs).toEqual([
       [1, 2],
@@ -119,8 +117,8 @@ describe('pit / pass separation', () => {
   it('pushes the other way when the edge blocks the natural direction', () => {
     const out: Point = { x: 0, y: 0 };
     const W = 400;
-    const px = clampMarker(W, W, pitR, margin); // pit at the right edge
-    const qx = clampMarker(W, W, passR, margin); // pass clamped next to it
+    const px = clampMarker(W, W, pitR, margin);
+    const qx = clampMarker(W, W, passR, margin);
     separatePass(px, 100, pitR, qx, 100, passR, gap, W, 200, margin, out);
     expect(out.x).toBeLessThan(px);
     expect(Math.hypot(out.x - px, out.y - 100)).toBeGreaterThanOrEqual(need - 1e-9);

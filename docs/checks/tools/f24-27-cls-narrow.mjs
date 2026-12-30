@@ -1,4 +1,4 @@
-// F26 checker: CLS on home at narrow widths with JS on (readout note -> live readout swap),
+// CLS on home at narrow widths with JS on (readout note -> live readout swap),
 // with the module script delayed so the no-JS note is painted first.
 import { chromium } from '@playwright/test';
 const B = process.argv[2] ?? 'http://localhost:4321';

@@ -1,4 +1,3 @@
-// F25 checker: instrument QA-11 same-document Back timing (scrollY at popstate and after rAFs).
 import { chromium } from '@playwright/test';
 const B = process.argv[2] ?? 'http://localhost:4321';
 const waitAfterEnter = Number(process.argv[3] ?? 1200);

@@ -1,20 +1,5 @@
 #!/usr/bin/env node
-// Post-deploy smoke check for the public site (F24; F23 QA-01, QA-02, QA-12, QA-18).
 // Read-only: it only sends GET and HEAD requests and never follows redirects.
-//
-// Checks:
-//  - robots.txt advertises <origin>/sitemap-index.xml;
-//  - the sitemap index and every child sitemap list only <origin> URLs;
-//  - every sitemap page returns 200 HTML whose canonical and og:url equal its sitemap
-//    URL and whose og:image and twitter:image are on <origin>; no localhost anywhere;
-//  - response headers: CSP (with exactly the Cloudflare Web Analytics allowance),
-//    nosniff, frame and referrer policy, and the per-path Cache-Control rules;
-//  - Colorado grid media type on GET and HEAD, plus decoded byte count and SHA-256;
-//  - HEAD works and a matching If-None-Match gets a 304;
-//  - an unknown path returns 404 with the branded page and the same security headers;
-//  - http://<apex>, https://www.<apex> and http://www.<apex> answer 301 to
-//    https://<apex> with the path and query preserved (skipped for localhost/IP
-//    origins, or with --skip-aliases).
 //
 // Usage:
 //   node scripts/check-production.mjs                       # https://andrewchincea.com
@@ -27,7 +12,6 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export const DEFAULT_ORIGIN = 'https://andrewchincea.com';
-// From src/pages/404.astro.
 export const NOT_FOUND_MARKERS = ['This page has gone under water.', 'Go to the home page'];
 const LOCAL_HOST_RE = /localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]/i;
 const SECURITY = {
@@ -50,7 +34,6 @@ function attrsOf(tag) {
   return out;
 }
 
-/** canonical, og:url, og:image and twitter:image values (all occurrences). */
 export function metadataUrls(html) {
   const found = { canonical: [], 'og:url': [], 'og:image': [], 'twitter:image': [] };
   for (const m of html.matchAll(/<(link|meta)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
@@ -147,7 +130,6 @@ export async function runChecks({
     return check(ok, `${what}: ${url || '(missing)'} is not on ${origin}`);
   };
 
-  // robots.txt and the sitemap tree.
   const robots = await get('/robots.txt');
   const robotsText = await robots.text();
   check(robots.status === 200, `/robots.txt: status ${robots.status}`);
@@ -176,7 +158,6 @@ export async function runChecks({
   if (pages.length === 0) pages.push(`${origin}/`);
   log(`sitemap: ${pages.length} pages`);
 
-  // Every page: status, metadata URLs, headers.
   let assetPath;
   for (const page of pages) {
     const path = new URL(page).pathname + new URL(page).search;
@@ -204,7 +185,6 @@ export async function runChecks({
     assetPath ??= html.match(/(?:src|href)="(\/_astro\/[^"]+)"/)?.[1];
   }
 
-  // Per-path caching, HEAD and conditional requests.
   const cacheOf = async (path, expected) => {
     const res = await get(path, { method: 'HEAD' });
     check(res.status === 200, `HEAD ${path}: status ${res.status}`);
@@ -256,7 +236,6 @@ export async function runChecks({
     check(again.status === 304, `GET / with If-None-Match: status ${again.status}, expected 304`);
   }
 
-  // Branded 404.
   const missingPath = `/check-production-missing-${Date.now().toString(36)}/`;
   const missing = await get(missingPath);
   const missingBody = await missing.text();
@@ -293,7 +272,6 @@ export async function runChecks({
     );
   }
 
-  // Host and scheme aliases.
   const host = new URL(origin).hostname;
   const runAliases =
     aliases ?? !(LOCAL_HOST_RE.test(host) || /^[\d.]+$/.test(host) || host.includes(':'));

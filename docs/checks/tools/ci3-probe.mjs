@@ -1,8 +1,3 @@
-// CI3 checker probe (independent of docs/builds/CI3/place-label-probe.mjs).
-// For each viewport × font variant × scheme × basin mask, enables place labels, then checks the
-// RENDERED SVG geometry itself: P1 coverage, in-bounds, placard overlap, marker under another
-// placard, leader crossing another placard (exact segment/rect clip), leader lengths, stale widths.
-// Also records the platform font actually used (CDP) and any non-localhost requests.
 // Usage: preview on :4321, DEJAVU=/path/DejaVuSans-Bold.ttf node docs/checks/tools/ci3-probe.mjs [out.json]
 import { chromium } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -120,7 +115,6 @@ for (const width of widths)
             if (a.x < 0 || a.y < 0 || a.x + a.w > W + 0.01 || a.y + a.h > H + 0.01)
               issues.push(`oob ${a.name}`);
             if (Math.abs(a.w - (Math.ceil(a.tw) + 8)) > 0.01) issues.push(`stale ${a.name}`);
-            // Leader must end on own placard.
             const onOwn =
               a.lx2 >= a.x - 0.01 && a.lx2 <= a.x + a.w + 0.01 && a.ly2 >= a.y - 0.01 && a.ly2 <= a.y + a.h + 0.01;
             if (!onOwn) issues.push(`leader-not-on-own ${a.name}`);

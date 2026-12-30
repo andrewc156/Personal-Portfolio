@@ -8,7 +8,6 @@ import type { PaletteTheme } from '../common/palettes.ts';
 
 export type ColorBy = 'lake' | 'depth';
 
-/** The parts of the engine's Flood the painter reads. */
 export interface FloodView {
   readonly wetCount: number;
   componentOf(i: number): number;
@@ -66,7 +65,6 @@ export class MapPainter {
     this.shade = new Float32Array(this.n);
   }
 
-  /** New terrain: heights, the engine's rank array, hillshade and lake slots. */
   setTerrain(
     heights: Float32Array,
     rank: Uint32Array,
@@ -115,7 +113,6 @@ export class MapPainter {
     for (let k = 0; k < K; k++) {
       const base = hexToRgb(theme.identity[k]);
       for (let s = 0; s < DEPTH_STEPS; s++) {
-        // Shallow water is slightly lighter, deep water slightly darker; identity stays clear.
         const t = s / (DEPTH_STEPS - 1);
         const c =
           t < 0.25

@@ -1,11 +1,9 @@
-// F28a probe 5: sanity-run the guard/test snippets from plans 03, 11, 12 against the current build.
 import { chromium } from '@playwright/test';
 import { BASE, log, saveResults } from './f28a-lib.mjs';
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 
-// plan 03 scan (expected to FAIL today: lists ungated rules)
 await page.goto(BASE + '/');
 log(
   'plan03-ungated-hover-today',
@@ -29,7 +27,6 @@ log(
   }),
 );
 
-// plan 11 garden guard (expected to PASS today)
 await page.goto(BASE + '/garden/');
 await page.waitForTimeout(300);
 log(
@@ -44,7 +41,6 @@ log(
   }),
 );
 
-// plan 12 explorer guard (expected to PASS today)
 await page.goto(BASE + '/rising-water/');
 await page.waitForFunction(() => document.querySelector('[data-explorer]')?.dataset.ready === 'true', null, { timeout: 60000 });
 log(
@@ -68,7 +64,6 @@ log(
     };
   }),
 );
-// plan 07 check text (expected FAIL today)
 await page.goto(BASE + '/404');
 log('plan07-svh-today', await page.evaluate(() => Array.from(document.styleSheets).some((s) => { try { return Array.from(s.cssRules).some((r) => r instanceof CSSStyleRule && r.selectorText === 'body' && r.cssText.includes('100svh')); } catch { return false; } })));
 log('plan07-body-rules', await page.evaluate(() => Array.from(document.styleSheets).flatMap((s) => { try { return Array.from(s.cssRules).filter((r) => r instanceof CSSStyleRule && r.selectorText === 'body').map((r) => r.cssText.slice(0, 120)); } catch { return []; } })));

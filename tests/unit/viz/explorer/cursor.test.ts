@@ -12,7 +12,6 @@ import { gridGeo } from '../../../../src/lib/viz/explorer/geo.ts';
 import { hoverText, NBSP } from '../../../../src/lib/viz/explorer/text.ts';
 import { heights, meta } from './helpers.ts';
 
-/** The real grid size from meta.json (F27, QA-08). */
 const W = meta.width;
 const H = meta.height;
 const at = (x: number, y: number) => y * W + x;

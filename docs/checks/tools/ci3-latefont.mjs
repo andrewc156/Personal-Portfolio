@@ -1,5 +1,3 @@
-// CI3 checker: with labels already on, swap the placard face to a late-loading webfont (DejaVu Bold
-// via @font-face data URL) WITHOUT toggling, and check the layout follows (no stale widths, P1 kept).
 // Note: the explorer keeps its controls disabled until the page's Plex 600 has loaded, so a
 // real Plex late swap can't be staged (route-held woff2 => checkbox stays disabled).
 import { chromium } from '@playwright/test';

@@ -1,8 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The checker runs e2e against `astro preview` on port 4321, one run at a time.
-// With HEADERS_BASE_URL (headers spec under wrangler) or PW_BASE_URL (a builder's
-// dev server on 44NN), the tests target that server and no preview is started.
 const external = process.env.HEADERS_BASE_URL || process.env.PW_BASE_URL;
 
 export default defineConfig({

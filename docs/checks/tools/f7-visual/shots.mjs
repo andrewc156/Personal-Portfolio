@@ -1,4 +1,3 @@
-// F7 checker screenshots: footer on / and /about/ at 375/768/1280 light/dark, Garden list.
 import { chromium } from '@playwright/test';
 const base = 'http://localhost:4321';
 const out = process.argv[2];

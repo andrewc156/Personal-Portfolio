@@ -46,13 +46,6 @@ import {
 } from './text.ts';
 import type { ColoradoMeta } from './types.ts';
 
-/**
- * Runtime for /rising-water/ (spec §6.4): the live flood over the Colorado grid, the map overlay,
- * the barcode / diagram strip, readouts, selection, pointer and keyboard input, and the pause rules
- * (off-screen, hidden tab, reduced motion). The pure parts live in model.ts, map.ts, strip.ts and
- * text.ts. The controller is created after the data are loaded and verified (explorer-client.ts).
- */
-
 export interface ExplorerSettings {
   speed: number;
   pacing: Pacing;
@@ -73,7 +66,6 @@ export const EXPLORER_DEFAULTS: ExplorerSettings = {
 
 /** Seconds for one full rise at 1×. */
 export const SWEEP_SECONDS = 40;
-/** Reduced motion: a static frame at this scrubber position, with a Play button. */
 export const REDUCED_MOTION_PROGRESS = 0.45;
 const DPR_CAP = 2;
 const READOUT_MS = 150;
@@ -177,13 +169,11 @@ export class ExplorerController {
   private onscreen = true;
   private visible = true;
   private running = false;
-  /** Cell under a hovering pointer (cleared when it leaves the map). */
   private hoverCell = -1;
-  /** Last tapped cell (touch / pen): stays shown after release until dismissed (QA-07). */
+  /** Last tapped cell (touch / pen): stays shown after release until dismissed. */
   private pinnedCell = -1;
-  /** Keyboard cell cursor (QA-08); −1 while the arrow keys move the water level. */
+  /** Keyboard cell cursor; −1 while the arrow keys move the water level. */
   private cursorCell = -1;
-  /** Where the cursor was when last turned off (it comes back there). */
   private lastCursor = -1;
   private announceTimer = 0;
   private lastReadoutAt = -Infinity;
@@ -193,20 +183,16 @@ export class ExplorerController {
   private cleanup: (() => void)[] = [];
   private readonly renderMs = new Float64Array(1024);
   private renderCount = 0;
-  /** Outline drawing state (bound once so frames don't allocate closures). */
   private segScaleX = 1;
   private segScaleY = 1;
   private readonly labelBoxes = new Float64Array(4 * (IDENTITY_K + 6));
   private labelCount = 0;
   private readonly selectionBounds: Bounds[] = [];
   private readonly dash = [5, 4];
-  /** Basin mask (F12b): display-only; null until the client has loaded and verified it. */
   private basin: BasinMask | null = null;
   private basinOn = false;
-  /** Set by the client from basin-mask.json (basin.regionsLabel). */
   basinLabel = 'the basin mask';
   private basinLayer: HTMLCanvasElement | null = null;
-  /** Size and colours the cached layer was built for; rebuilt when any changes. */
   private basinStale = true;
   private basinW = 0;
   private basinH = 0;
@@ -285,8 +271,6 @@ export class ExplorerController {
     this.schedule();
   }
 
-  // ---- public controls -----------------------------------------------------------------------
-
   setPlaying(on: boolean): void {
     if (on && this.progress >= 1) this.setProgressInternal(0);
     if (this.playing === on) return;
@@ -353,7 +337,6 @@ export class ExplorerController {
     return true;
   }
 
-  /** Move the selection to the next / previous drawn row. */
   cycleSelection(dir: 1 | -1): void {
     const n = this.rows.length;
     if (n === 0) return;
@@ -422,8 +405,6 @@ export class ExplorerController {
     this.cleanup.forEach((f) => f());
   }
 
-  // ---- read-only views (tests, client) -------------------------------------------------------
-
   get isRunning(): boolean {
     return this.running;
   }
@@ -462,12 +443,9 @@ export class ExplorerController {
     return s >= 0 ? IDENTITY[this.theme][s] : this.colors.control;
   }
 
-  /** The stage's map cell under fractional map coordinates (exposed for tests). */
   cellAt(fx: number, fy: number): number {
     return cellAtFraction(fx, fy, this.geo);
   }
-
-  // ---- cell inspection (pointer, touch, keyboard cursor) -------------------------------------
 
   /** The keyboard cursor's cell, or −1 when it is off. */
   get cursor(): number {
@@ -559,7 +537,6 @@ export class ExplorerController {
     return `Cursor at ${cellPosition(cell, this.geo.W, this.geo.H)}: ${base}`;
   }
 
-  /** Visible readout under the map: the shown cell, or the default hint. */
   private refreshInspect(): void {
     const cell = this.shownCell();
     this.flood.advanceTo(this.level);
@@ -593,8 +570,6 @@ export class ExplorerController {
     const reading = this.hoverCell < 0 ? this.els.hover.textContent! : this.inspectText(cell);
     if (!live.textContent?.endsWith(reading)) set(live, this.playing ? '' : reading);
   }
-
-  // ---- internals: state ----------------------------------------------------------------------
 
   private pause(): void {
     if (!this.playing) return;
@@ -647,7 +622,6 @@ export class ExplorerController {
     this.els.root.dataset.selected = this.selected ? String(this.selected.birthCell) : '';
   }
 
-  /** " Its pit is inside the basin mask (WBD region 15)." etc., or "" while the mask is off. */
   private basinNote(cell: number, where: 'card' | 'hover'): string {
     if (!this.basinOn) return '';
     const r = this.basinAt(cell);
@@ -659,14 +633,11 @@ export class ExplorerController {
       : ' Its pit is outside the basin mask.';
   }
 
-  /** The info card for the selected lake, or null. */
   card(): InfoCard | null {
     return this.selected
       ? infoCard(this.selected, this.index, this.geo, this.settings.units)
       : null;
   }
-
-  // ---- colours and sizing --------------------------------------------------------------------
 
   private readTheme(): void {
     const cs = getComputedStyle(document.documentElement);
@@ -731,8 +702,6 @@ export class ExplorerController {
     this.dirty = true;
   }
 
-  // ---- animation loop ------------------------------------------------------------------------
-
   private shouldRun(): boolean {
     return this.playing && this.onscreen && this.visible;
   }
@@ -796,8 +765,6 @@ export class ExplorerController {
     });
   }
 
-  // ---- rendering -----------------------------------------------------------------------------
-
   private render(): void {
     const t0 = performance.now();
     const flood = this.flood;
@@ -849,7 +816,6 @@ export class ExplorerController {
    * centre, the same rule as the water and hover), then copied 1:1 each frame.
    */
   private drawBasin(cw: number, ch: number): void {
-    // Compared field by field (no per-frame string building).
     if (
       this.basinStale ||
       cw !== this.basinW ||
@@ -942,7 +908,6 @@ export class ExplorerController {
     this.mapCtx.lineTo(xs[x1] * this.segScaleX, ys[y1] * this.segScaleY);
   };
 
-  /** Outline, pit and pass markers and labels for the selected lake (never colour alone). */
   private drawSelected(bar: Bar): void {
     const ctx = this.mapCtx;
     const d = this.dpr;
@@ -1105,7 +1070,6 @@ export class ExplorerController {
     ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
   }
 
-  /** Number labels at the pits of identity lakes that are alive now. */
   private drawLakeLabels(): void {
     const ctx = this.mapCtx;
     const d = this.dpr;
@@ -1118,10 +1082,6 @@ export class ExplorerController {
     }
   }
 
-  /**
-   * Draw `text` next to (x, y), inside the canvas and clear of earlier labels where possible
-   * (right, left, above, below). The box list is preallocated.
-   */
   private placeLabel(
     text: string,
     x: number,
@@ -1204,8 +1164,6 @@ export class ExplorerController {
     return false;
   }
 
-  // ---- readouts and summary ------------------------------------------------------------------
-
   /**
    * Readouts always match the map when not playing (pause, scrub, selection, settings). During
    * play they are throttled to one update per 150 ms, with a guaranteed trailing update.
@@ -1287,8 +1245,6 @@ export class ExplorerController {
     set(this.els.summary, text);
   }
 
-  // ---- events --------------------------------------------------------------------------------
-
   private observe(motionQuery: MediaQueryList): void {
     const { stage, map, strip } = this.els;
     const on = <K extends keyof HTMLElementEventMap>(
@@ -1341,7 +1297,6 @@ export class ExplorerController {
     mq.addEventListener('change', this.onThemeChange);
     this.cleanup.push(() => mq.removeEventListener('change', this.onThemeChange));
 
-    // Keyboard, scoped to the focused stage so it never hijacks form controls or page scrolling.
     on(stage, 'keydown', (e) => {
       if (e.target !== stage || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'Enter') {
@@ -1350,7 +1305,6 @@ export class ExplorerController {
         return;
       }
       if (this.cursorCell >= 0) {
-        // Cell cursor on: arrows, Home/End and Page Up/Down move it; Escape turns it off.
         if (isCursorKey(e.key)) {
           this.moveCursorKey(e.key, e.shiftKey);
           e.preventDefault();

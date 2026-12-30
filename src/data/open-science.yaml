@@ -1,4 +1,3 @@
-# Explorer source directories. The site repository is set in profile.yaml.
 - id: data-pipeline
   label: Data pipeline
   url: https://github.com/andrewc156/Personal-Portfolio/tree/main/pipeline

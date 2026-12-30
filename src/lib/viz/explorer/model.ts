@@ -1,11 +1,6 @@
 import { isEssential } from '../../tda/index.ts';
 import type { Bar } from '../../tda/index.ts';
 
-/**
- * The explorer's data model: lake ranks, identity colour slots, which bars the strip draws, and
- * water level ↔ scrubber position. Pure functions over the engine's Bar objects.
- */
-
 export type Pacing = 'percentile' | 'linear';
 export type Units = 'm' | 'ft';
 export type StripView = 'barcode' | 'diagram';
@@ -16,11 +11,9 @@ export const IDENTITY_K = 12;
 export interface LakeIndex {
   /** Finite bars, longest-lived first (ties: earlier in sweep order). ranked[r − 1] has rank r. */
   ranked: Bar[];
-  /** The essential bar (the lowest lake), if present. */
   essential: Bar | null;
   /** birth cell → rank (1-based for finite lakes, 0 for the lowest lake). */
   rankOf: Map<number, number>;
-  /** birth cell → bar. */
   barOf: Map<number, Bar>;
 }
 
@@ -76,7 +69,7 @@ export function selectRows(
   if (index.essential) rows.push(index.essential);
   for (const b of index.ranked) {
     if (rows.length >= cap) break;
-    if (b.death - b.birth < minPersistence) break; // ranked is sorted, so the rest are shorter
+    if (b.death - b.birth < minPersistence) break;
     rows.push(b);
   }
   return rows.sort((a, b) => cellRank[a.birthCell] - cellRank[b.birthCell]);

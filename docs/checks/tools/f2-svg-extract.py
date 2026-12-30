@@ -1,4 +1,3 @@
-# Extract research-thumbnail <svg> markup per page from a dist dir; prints hashes and external-ref checks.
 import sys, re, hashlib, pathlib
 d = pathlib.Path(sys.argv[1])
 for f in sorted(d.rglob('*.html')):

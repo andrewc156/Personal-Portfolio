@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// Issue #54: per-route Lighthouse budgets, judged with LHCI's own assertion engine.
 const require = createRequire(import.meta.url);
 const budgets = require('../../../scripts/lighthouse-budgets.cjs') as {
   RUNS: number;
@@ -72,7 +71,6 @@ function lhr(path: string, run: Run = {}) {
   };
 }
 
-/** Failing assertions for one route measured with the given runs. */
 function failures(path: string, runs: Run[]) {
   return getAllAssertionResults(
     budgets.buildAssert(),

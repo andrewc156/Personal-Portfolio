@@ -44,7 +44,6 @@ function terrain(seed: number, W = 96, H = 48) {
   return { W, H, heights, result, minH, maxH };
 }
 
-/** Records every canvas call the strip makes. */
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string }[] = [];
   const arcs: { x: number; y: number }[] = [];
@@ -179,7 +178,6 @@ describe('selectBars (the bars the barcode draws)', () => {
       expect(rows.length).toBe(result.bars.length);
       const key = (b: Bar) => `${b.birthCell}:${b.deathCell}`;
       expect(new Set(rows.map(key))).toEqual(new Set(result.bars.map(key)));
-      // Same objects, unmodified.
       for (const r of rows) expect(result.bars.includes(r)).toBe(true);
     }
   });
@@ -300,7 +298,7 @@ describe('criterion 2: drawn bars equal the engine bars for the same seed', () =
     const rows = selectBars(result, 0, 20);
     const L = stripLayout(640, 120, 1);
     const k = rows.length - 1;
-    const y = rowAtY(0, rows.length, L); // above plot → −1
+    const y = rowAtY(0, rows.length, L);
     expect(y).toBe(-1);
     const pitch = Math.min((L.bottom - L.top) / rows.length, 9);
     const yk = L.top + k * pitch + pitch / 2;
@@ -345,7 +343,6 @@ describe('lake identity colours (elder rule)', () => {
     for (const bar of result.bars
       .filter((b) => !isEssential(b) && persistence(b) > 5)
       .slice(0, 10)) {
-      // Just before the merge, the dying lake has its own colour slot …
       const before = bar.death - 1e-3;
       if (before < bar.birth) continue;
       flood.advanceTo(before);
@@ -355,7 +352,6 @@ describe('lake identity colours (elder rule)', () => {
       const elderSlot = idColor(into);
       const youngCells: number[] = [];
       for (let i = 0; i < W * H; i++) if (painter.comp[i] === bar.birthCell) youngCells.push(i);
-      // … just after, all its cells belong to the elder lake and take the elder's colour.
       flood.advanceTo(bar.death);
       painter.paint(out, flood, { ...opts, level: bar.death });
       for (const i of youngCells) {

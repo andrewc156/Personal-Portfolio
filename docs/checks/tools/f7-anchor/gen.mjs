@@ -1,7 +1,6 @@
-// Generates control + sabotaged copies of the F7 anchor test (e2e/shell.spec.ts:150-225).
 import fs from 'node:fs';
 const src = fs.readFileSync('../../../../e2e/shell.spec.ts', 'utf8').split('\n');
-const body = src.slice(149, 225).join('\n'); // lines 150..225
+const body = src.slice(149, 225).join('\n');
 const head = `import { test, expect } from '@playwright/test';\nconst SECTION_ANCHORS = ['mission', 'work', 'research', 'open-science'];\n`;
 const logLine = `      console.log('LANDING', id, JSON.stringify(l));\n      if (l.atBottom) {`;
 const withLog = body.replace('      if (l.atBottom) {', logLine);

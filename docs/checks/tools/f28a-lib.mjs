@@ -1,4 +1,3 @@
-// F28a shared helpers: frame strips composed into one PNG, JSON log.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,7 +16,6 @@ export function saveResults(name) {
   fs.writeFileSync(f, JSON.stringify({ ...prev, ...results }, null, 2));
 }
 
-/** Pause every running animation/transition, then shoot it at each time (ms). */
 export async function strip(page, browser, name, times, clip) {
   const shots = [];
   await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
@@ -32,7 +30,6 @@ export async function strip(page, browser, name, times, clip) {
   await compose(browser, name, shots);
 }
 
-/** Compose frames side by side with time labels; writes evidence/<name>.png. */
 export async function compose(browser, name, shots, label = (s) => `${s.t} ms`) {
   const ctx = await browser.newContext({ viewport: { width: 400, height: 300 } });
   const p = await ctx.newPage();

@@ -1,7 +1,3 @@
-// F10 checker tool: independent leak check for hero mode switching.
-// Instruments rAF, timers, listeners and observers in the page (not the builder's hooks),
-// switches modes through the real <select> many times, and compares live counts with baseline.
-// usage: node docs/checks/tools/f10-leaks.mjs http://localhost:4321
 import { chromium } from '@playwright/test';
 
 const base = process.argv[2] ?? 'http://localhost:4321';
@@ -117,7 +113,6 @@ for (let round = 0; round < 3; round++) {
     snaps[k].push(JSON.stringify(s));
   }
 }
-// Rapid switching (no settle), including mid-import, then settle
 for (let i = 0; i < 20; i++) await select.selectOption(seq[i % seq.length]);
 await select.selectOption('rising');
 await page.waitForFunction(() => document.querySelector('[data-hero]').dataset.mode === 'rising' && !!document.querySelector('[data-hero]').__hero);
@@ -131,7 +126,6 @@ for (const [m, list] of Object.entries(snaps)) {
 console.log('after rapid switching, rising', JSON.stringify(after));
 const same = JSON.stringify(after) === JSON.stringify(baseline);
 console.log('rising after == baseline:', same);
-// rAF rate while paused in an extra mode: should be 0 new rAF calls
 await select.selectOption('rivers');
 await page.waitForFunction(() => !!document.querySelector('[data-hero]').__heroMode);
 await page.evaluate(() => document.querySelector('.hero__bar [data-hero-play]').click());

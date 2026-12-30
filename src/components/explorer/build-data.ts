@@ -1,7 +1,3 @@
-/**
- * Build-time access to public/data/colorado/ for the /rising-water/ page (server only). The page's
- * "Longest-lived lakes" table and "About the data" section are generated from these files.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkPlaceLabels, type PlaceLabelsFile } from '../../lib/viz/explorer/labels.ts';

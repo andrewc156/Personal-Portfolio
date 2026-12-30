@@ -1,4 +1,3 @@
-// F9: hero drawn bars (live page) vs my own union-find H0 on the hero's own heights.
 import { chromium } from '@playwright/test';
 const BASE = process.env.BASE || 'http://localhost:4321';
 function myH0(h, W, H) { // independent: (h,i) order, 4-conn, elder rule; root = birth cell

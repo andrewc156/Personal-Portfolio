@@ -1,4 +1,3 @@
-// F28b attempt-2 check: repo lighthouserc.cjs on / and /garden/ only, light or dark.
 // LHCI_THEME=dark adds --blink-settings=preferredColorScheme=0.
 // Usage: LHCI_THEME=light|dark npx lhci autorun --config=docs/checks/tools/f28-check-a2-lhci.cjs
 const base = require('../../../lighthouserc.cjs');

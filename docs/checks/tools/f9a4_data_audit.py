@@ -1,7 +1,3 @@
-# F9 attempt 4: independent data audit (checker-owned, throwaway).
-# - meta bbox/dims, min/max from grid.f32
-# - basin-mask.bin decode and stats; sample cells vs USGS WBD HU-2 web service (point query)
-# - labels.json vs GNIS DomesticNames state files (downloaded to a scratch dir): id, name, lat, lon, x, y
 # Run: pipeline/.venv/bin/python docs/checks/tools/f9a4_data_audit.py <scratch_dir>
 import io
 import json
@@ -38,7 +34,6 @@ def cell_center(i):
 
 res["minLatLon"] = cell_center(mi)
 
-# basin mask
 bm = json.load(open(f"{D}/basin-mask.json"))
 raw = np.fromfile(f"{D}/basin-mask.bin", dtype=np.uint8)
 pb = bm["format"]["planeBytes"]
@@ -93,7 +88,6 @@ for i in sample:
     rows.append([i, round(lat, 4), round(lon, 4), int(bits0[i]), int(bits1[i]), hucs, ok])
 res["wbdSample"] = {"n": len(sample), "agree": agree, "disagree": [r for r in rows if not r[-1]]}
 
-# GNIS labels
 lab = json.load(open(f"{D}/labels.json"))
 places = lab["labels"]
 gn = {}

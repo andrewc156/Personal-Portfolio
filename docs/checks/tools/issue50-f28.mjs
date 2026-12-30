@@ -1,4 +1,3 @@
-// Issue #50: cross-tab adopt starts no transitions (motion allowed), with a positive control.
 import { chromium } from '@playwright/test';
 const BASE = 'http://localhost:4321';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

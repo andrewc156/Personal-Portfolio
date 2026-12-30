@@ -1,6 +1,3 @@
-// F28b attempt-2 check: screenshots of / with Settings open and /garden/ (which has no
-// Settings panel; shot plain and with a type chip active) at 375 (touch) and 1280 (mouse),
-// light + dark. Reduced motion so the hero and panel are static.
 // Usage: bash docs/checks/tools/f28-check-run.sh . docs/checks/tools/f28-check-a2-shots.mjs
 import fs from 'node:fs';
 import path from 'node:path';

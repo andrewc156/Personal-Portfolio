@@ -1,7 +1,3 @@
-// CI1 checker tool: sweep mobile widths, Tab x6 then Shift+Tab x5 through the header nav,
-// record every focus stop where the focused link (optionally +ring) is not fully inside the
-// scrolling <ul>. Independent of the builder's test code.
-//
 // usage: node ci1-nav-sweep.mjs <baseURL> <fontMode: plex|dejavu|verdana> <ring:0|4> [w1,w2,...|from:to:step]
 // dejavu mode loads the real DejaVu Sans 2.37 TTFs via @font-face (route-intercepted) and
 // forces --font-sans exactly like e2e/cls.spec.ts does.

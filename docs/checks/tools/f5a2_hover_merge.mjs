@@ -1,4 +1,3 @@
-// F5 a2 checker: map-hover readout across a merge (elder rule) after scrubbing, vs my brute force.
 import { chromium } from 'playwright';
 import { myOrder, componentsAt, bruteH0 } from './f5_brute.mjs';
 const b = await chromium.launch();

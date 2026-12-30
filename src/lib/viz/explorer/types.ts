@@ -56,7 +56,6 @@ export interface ColoradoMeta {
   };
   files: Record<string, { bytes: number; sha256?: string }>;
   barcode: { file: string; count: number; minPersistence: number; gridSha256: string };
-  /** Stretch S3 (F12a): the WBD basin mask; absent in older builds. */
   basinMask?: {
     file: string;
     metaFile: string;
@@ -68,7 +67,6 @@ export interface ColoradoMeta {
   generatedAt: string;
 }
 
-/** basin-mask.json (docs/data.md "Basin mask (stretch S3)"). Only the fields the explorer reads. */
 export interface BasinMaskFile {
   format: { name: string; file: string; planeBytes: number; bytes: number; bitOrder: string };
   description: string;
@@ -106,7 +104,6 @@ export interface BasinMaskFile {
   };
 }
 
-/** barcode.json: columnar bars (see docs/data.md "barcode.json format"). */
 export interface BarcodeFile {
   format: string;
   units: string;

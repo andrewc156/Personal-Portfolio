@@ -1,5 +1,3 @@
-// F5 checker: rAF frame-time sampling at 1280×800 during play (≥ 600 frames), plus the hero's own
-// frame work (wrapping its rAF callback), unthrottled ×2 and with 4× CPU throttling (CDP).
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 const q = (a, f) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(f * (s.length - 1)))]; };

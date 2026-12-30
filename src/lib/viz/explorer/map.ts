@@ -107,7 +107,6 @@ export function traceOutline(
   seg: (x0: number, y0: number, x1: number, y1: number) => void,
 ): number {
   let total = 0;
-  // Horizontal edges on grid line y (between rows y − 1 and y).
   for (let y = 0; y <= H; y++) {
     let start = -1;
     for (let x = 0; x <= W; x++) {
@@ -125,7 +124,6 @@ export function traceOutline(
       }
     }
   }
-  // Vertical edges on grid line x (between columns x − 1 and x).
   for (let x = 0; x <= W; x++) {
     let start = -1;
     for (let y = 0; y <= H; y++) {

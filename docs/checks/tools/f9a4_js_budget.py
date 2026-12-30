@@ -1,6 +1,3 @@
-# F9 attempt 4: page JavaScript (gzip) per route — static import graph from each page's module
-# scripts, plus everything reachable through dynamic import() (worst case). Inline scripts counted.
-# Also data sizes. Checker-owned. Run: python3 docs/checks/tools/f9a4_js_budget.py
 import glob
 import gzip
 import json
@@ -38,7 +35,6 @@ def graph(entry, follow_dynamic):
         if follow_dynamic:
             for m in dyn_re.finditer(src):
                 stack.append(resolve(f, m.group(1).decode()))
-            # vite preload dependency lists ("_astro/x.js" strings)
             for m in vite_dep_re.finditer(src):
                 p = os.path.join(DIST, "_astro", m.group(1).decode())
                 if os.path.exists(p):

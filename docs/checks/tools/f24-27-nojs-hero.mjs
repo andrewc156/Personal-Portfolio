@@ -1,4 +1,3 @@
-// F26 checker: no-JS hero figure at narrow widths (does the readout note fit its box?)
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 for (const w of [320, 375]) {

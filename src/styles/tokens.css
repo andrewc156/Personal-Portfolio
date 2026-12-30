@@ -1,14 +1,10 @@
 /*
- * Design tokens — the single source for color, type and spacing (spec §4.2).
- * Light theme is the default; dark applies when the OS prefers dark (unless the
- * visitor chose light) or when the visitor chose dark via the toggle.
  * Contrast (WCAG AA): text ≥ 4.5:1 and UI boundaries ≥ 3:1 on --color-bg and --color-surface.
  */
 
 :root {
   color-scheme: light;
 
-  /* Cool paper, navy ink and a single teal accent. */
   --color-bg: #fcfdfd;
   --color-surface: #ffffff;
   --color-surface-sunken: #edf3f4;
@@ -24,7 +20,6 @@
   --color-scrim: rgb(10 28 38 / 0.32);
   --shadow-panel: 0 0.5rem 2rem rgb(10 28 38 / 0.12);
 
-  /* Static terrain illustration (404 page and generated terrain fallback). */
   --color-land-1: #c2ddda;
   --color-land-2: #85b6b8;
   --color-land-3: #327782;
@@ -36,7 +31,6 @@
   --color-moon: #fff7e8;
   --color-spray: #97e6da;
 
-  /* Type */
   --font-sans:
     'IBM Plex Sans', 'IBM Plex Sans Fallback', 'IBM Plex Sans Fallback DejaVu', system-ui,
     -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -44,7 +38,7 @@
   --font-mono:
     'IBM Plex Mono', 'IBM Plex Mono Fallback', 'IBM Plex Mono Fallback DejaVu', ui-monospace,
     SFMono-Regular, Menlo, Consolas, monospace;
-  --fs-body: 1.0625rem; /* 17px */
+  --fs-body: 1.0625rem;
   --fs-small: 0.875rem;
   --fs-xsmall: 0.8125rem;
   --fs-h1: clamp(2.125rem, 1.625rem + 2vw, 3rem);
@@ -58,7 +52,6 @@
   --measure: 68ch;
   --tracking-caps: 0.06em;
 
-  /* Spacing (4px base) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -69,7 +62,6 @@
   --space-8: 4.5rem;
   --space-9: 6rem;
 
-  /* Layout */
   --page-max: 61rem;
   --gutter: clamp(1rem, 4vw, 2.5rem);
   --header-h: clamp(4rem, 8vw, 5.25rem);
@@ -78,12 +70,9 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.875rem;
 
-  /* Motion */
   --dur-fast: 120ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  /* F28: strong ease-out for UI responses (press feedback, fades). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  /* F28: iOS-like drawer/sheet curve. */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-press: 160ms;
   --dur-drawer-in: 260ms;

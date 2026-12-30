@@ -20,7 +20,6 @@ export function initGarden(root: HTMLElement): void {
   const emptyText = root.querySelector<HTMLElement>('[data-garden-empty-text]');
   const emptyDefault = emptyText?.textContent ?? '';
   const unlisted = Array.from(root.querySelectorAll<HTMLElement>('[data-unlisted-type]'));
-  // All supported filters have a chip, including empty areas and unlisted types.
   const chipValues = (key: Key) =>
     new Set(
       chips.filter((chip) => chip.dataset.filter === key).map((chip) => chip.dataset.value ?? ''),
@@ -71,7 +70,6 @@ export function initGarden(root: HTMLElement): void {
   }
 
   let state = readGardenState(location.search, valid);
-  // Keep the address bar consistent with what is shown: drop ignored filter values.
   const normal = normalizedGardenSearch(location.search, valid);
   if (normal !== null) {
     history.replaceState(history.state, '', `${location.pathname}${normal}${location.hash}`);
@@ -104,7 +102,6 @@ export function initGarden(root: HTMLElement): void {
       history.pushState(null, '', hrefFor(state));
       apply(state);
     }
-    // Keep focus on the chip; if the change hid it, use that group's active chip.
     const stay = chip && chip.getClientRects().length > 0 ? chip : null;
     (stay ?? activeChip(key))?.focus();
   });

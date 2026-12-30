@@ -1,4 +1,3 @@
-// D1 checker: behaviour under the sub-path. Usage: node behave.mjs [origin] [base]
 import { chromium } from '@playwright/test';
 const O = process.argv[2] || 'http://localhost:4321';
 const B = process.argv[3] ?? '/Personal-Portfolio/';
@@ -17,7 +16,6 @@ async function ctxPage(opts = {}) {
 }
 const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: ${String(e).split('\n')[0]}`); } };
 
-// HERO + settings + theme + anchors
 await step('home', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(U(''), { waitUntil: 'networkidle' });
@@ -31,7 +29,6 @@ await step('home', async () => {
   ok(f1 > f0 && p1 !== p0, `hero animates (frames ${f0}->${f1}, progress ${p0?.toFixed?.(3)}->${p1?.toFixed?.(3)}, state ${st})`);
   const varc = await page.evaluate(() => { const c = document.querySelector('[data-hero-map]'); const x = document.createElement('canvas'); x.width = 64; x.height = 32; const g = x.getContext('2d'); g.drawImage(c, 0, 0, 64, 32); const d = g.getImageData(0, 0, 64, 32).data; let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; s += l; s2 += l * l; n++; } return s2 / n - (s / n) ** 2; });
   ok(varc > 10, `hero canvas not blank (luminance variance ${varc.toFixed(1)})`);
-  // settings panel
   const gear = page.getByRole('button', { name: 'Art settings', exact: true });
   await gear.click();
   await page.locator('#settings-panel').waitFor({ state: 'visible' });
@@ -44,7 +41,6 @@ await step('home', async () => {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   ok(await page.locator('#settings-panel').isHidden(), 'settings panel closes on Escape');
-  // theme toggle persists
   await page.locator('[data-theme-toggle]').click();
   const t1 = await page.locator('html').getAttribute('data-theme');
   const ls = await page.evaluate(() => localStorage.getItem('theme'));
@@ -53,7 +49,6 @@ await step('home', async () => {
   ok(t1 === 'dark' && ls === 'dark' && t2 === 'dark', `theme toggle persists across pages (${t1}/${ls}/${t2})`);
   await page.locator('[data-theme-toggle]').click();
   ok((await page.locator('html').getAttribute('data-theme')) === 'light', 'theme toggles back to light');
-  // nav anchors from another page and on home
   for (const id of ['mission', 'research', 'work', 'open-science']) {
     const link = page.locator(`nav[aria-label="Main"] a[href="${B}#${id}"]`);
     const n = await link.count();
@@ -64,7 +59,6 @@ await step('home', async () => {
     const top = await page.locator(`#${id}`).evaluate((e) => e.getBoundingClientRect().top);
     ok(page.url() === U(`#${id}`) && top >= -2 && top < 200, `nav ${id} -> ${page.url()} target top ${top.toFixed(0)}`);
   }
-  // nav page links
   const navHrefs = await page.locator('nav[aria-label="Main"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   ok(navHrefs.every((h) => h.startsWith(B)), `nav hrefs all based: ${navHrefs.join(' ')}`);
   await page.locator('nav[aria-label="Main"] a', { hasText: 'CV' }).click();
@@ -76,7 +70,6 @@ await step('home', async () => {
   await ctx.close();
 });
 
-// GARDEN
 await step('garden', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(U('garden/'), { waitUntil: 'networkidle' });
@@ -106,13 +99,11 @@ await step('garden', async () => {
   await page.locator('a[data-filter="tag"][data-value=""]').click();
   await page.waitForTimeout(200);
   ok(page.url() === U('garden/') && (await vis()) === total, `All chips -> ${page.url()}`);
-  // row links
   const rowHrefs = await page.locator('[data-work-row] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   ok(rowHrefs.filter((h) => h.startsWith('/')).every((h) => h.startsWith(B)), `garden row links based (${rowHrefs.join(' ')})`);
   await ctx.close();
 });
 
-// EXPLORER
 await step('explorer', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(U('rising-water/'));
@@ -141,7 +132,6 @@ await step('explorer', async () => {
   await ctx.close();
 });
 
-// 404 under base
 await step('404', async () => {
   const { ctx, page } = await ctxPage();
   const r = await page.goto(U('no/such/page/'), { waitUntil: 'networkidle' });

@@ -1,4 +1,3 @@
-// Issue #50 checker probe: cross-tab theme adoption, canvases, OS-following, blocked storage.
 // Usage: node docs/checks/tools/issue50-probe.mjs [chromium|firefox|webkit] (preview on 4321)
 import { chromium, firefox, webkit } from '@playwright/test';
 
@@ -45,7 +44,6 @@ const canvasLum = (p, sel) =>
 
 const browser = await bt.launch();
 try {
-  // 1. Cross-tab on a content page, light OS.
   {
     const ctx = await browser.newContext({ colorScheme: 'light', reducedMotion: 'reduce' });
     const a = await ctx.newPage();
@@ -62,14 +60,12 @@ try {
     await sleep(400);
     const s2 = await state(a);
     ok('clear() -> follow OS (light)', s2.attr === null && s2.pressed === 'false', JSON.stringify(s2));
-    // invalid value -> follow OS
     await b.evaluate(() => localStorage.setItem('theme', 'dark'));
     await sleep(300);
     await b.evaluate(() => localStorage.setItem('theme', 'banana'));
     await sleep(300);
     const s3 = await state(a);
     ok('invalid stored value -> follow OS', s3.attr === null && s3.pressed === 'false', JSON.stringify(s3));
-    // unrelated key does nothing
     await b.evaluate(() => localStorage.setItem('theme', 'dark'));
     await sleep(300);
     await a.evaluate(() => document.documentElement.setAttribute('data-x', '1'));
@@ -79,7 +75,6 @@ try {
     await ctx.close();
   }
 
-  // 2. OS-following: dark OS, stored removed elsewhere; toggling OS after adopt still works.
   {
     const ctx = await browser.newContext({ colorScheme: 'dark', reducedMotion: 'reduce' });
     const a = await ctx.newPage();
@@ -88,7 +83,7 @@ try {
     await b.goto(`${BASE}/cv/`);
     let s = await state(a);
     ok('OS dark default: no attr, pressed true', s.attr === null && s.pressed === 'true', JSON.stringify(s));
-    await b.locator('[data-theme-toggle]').click(); // -> light stored
+    await b.locator('[data-theme-toggle]').click();
     await sleep(400);
     s = await state(a);
     ok('OS dark, other tab chose light', s.attr === 'light' && s.pressed === 'false', JSON.stringify(s));
@@ -103,7 +98,6 @@ try {
     await ctx.close();
   }
 
-  // 3. Canvas follows cross-tab change: hero on / and explorer on /rising-water/.
   for (const [path, sels] of [
     ['/', ['[data-hero-strip]', '[data-hero-map]']],
     ['/rising-water/', ['[data-ex-strip]', '[data-ex-map]']],
@@ -128,7 +122,6 @@ try {
     const after = await Promise.all(sels.map((s) => canvasLum(a, s)));
     await a.locator(sels[0]).screenshot({ path: `${OUT}${name}-${tag}-strip-after.png` });
     await a.screenshot({ path: `${OUT}${name}-${tag}-after-crosstab-dark.png` });
-    // Reference: fresh load in dark.
     const r = await ctx.newPage();
     await r.goto(`${BASE}${path}`);
     await r.locator(sels[0]).scrollIntoViewIfNeeded();
@@ -143,7 +136,6 @@ try {
     await ctx.close();
   }
 
-  // 4. Blocked storage (getItem/setItem throw): toggle works; re-checks keep in-tab choice.
   {
     const ctx = await browser.newContext({ colorScheme: 'light' });
     await ctx.addInitScript(() => {
@@ -173,7 +165,7 @@ try {
     await ctx.close();
   }
 
-  // 5. visibilitychange path: same-document write (no storage event), then visibility event.
+  // visibilitychange path: same-document write (no storage event), then visibility event.
   {
     const ctx = await browser.newContext({ colorScheme: 'light' });
     const a = await ctx.newPage();
@@ -188,7 +180,6 @@ try {
     await ctx.close();
   }
 
-  // 6. Real bfcache: navigate away, change pref in other tab, go back.
   {
     const ctx = await browser.newContext({ colorScheme: 'light' });
     const a = await ctx.newPage();

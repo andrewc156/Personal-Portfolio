@@ -1,4 +1,3 @@
-// F6 checker screenshots: /rising-water/ at 375×812, 768×1024, 1280×800 × light/dark.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 const D = new URL('../F6/attempt-1/', import.meta.url).pathname; fs.mkdirSync(D, { recursive: true });
@@ -17,7 +16,6 @@ for (const theme of ['light', 'dark'])
     const tag = `${w}-${theme}`;
     await p.screenshot({ path: `${D}initial-${tag}.png` });
     await p.screenshot({ path: `${D}initial-full-${tag}.png`, fullPage: true });
-    // bar click: lake 3 row on the strip
     const pos = await ex(() => { const e = document.querySelector('[data-explorer]').__explorer; const k = e.rows.findIndex((b) => b.birthCell === 17991); const r = e.els.strip.getBoundingClientRect();
       const L = e.L, rg = e.scale.maxH - e.scale.minH, bb = e.rows[k]; const x = (L.left + (((bb.birth + bb.death) / 2 - e.scale.minH) / rg) * (L.right - L.left)) / e.dpr;
       e.els.strip.scrollIntoView({ block: 'center', behavior: 'instant' }); const r2 = e.els.strip.getBoundingClientRect(); return { x: r2.left + x, y: r2.top + e.rowCenterCss(k) }; });
@@ -27,7 +25,6 @@ for (const theme of ['light', 'dark'])
     await p.screenshot({ path: `${D}barclick-${tag}.png` });
     await ex(() => document.querySelector('.explorer__side').scrollIntoView({ block: 'start', behavior: 'instant' })); await p.waitForTimeout(150);
     await p.screenshot({ path: `${D}barclick-side-${tag}.png` });
-    // diagram + ft units
     await p.click('[data-ex-view="diagram"]'); await p.click('[data-ex-units="ft"]'); await p.waitForTimeout(300);
     await ex(() => document.querySelector('.ex-strip').scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForTimeout(150);
     await p.screenshot({ path: `${D}diagram-ft-${tag}.png` });
@@ -41,7 +38,6 @@ for (const theme of ['light', 'dark'])
     await p.screenshot({ path: `${D}east-labels-zoom-${tag}.png`, clip: { x: box.x + box.width * 0.6, y: Math.max(0, box.y), width: box.width * 0.4, height: Math.min(hh - Math.max(0, box.y), box.height) } });
     await ex(() => { const e = document.querySelector('[data-explorer]').__explorer; e.setLevel(3000); }); await p.waitForTimeout(250);
     await p.screenshot({ path: `${D}high-water-${tag}.png` });
-    // table and about
     await ex(() => document.querySelector('#lakes').scrollIntoView({ behavior: 'instant' })); await p.waitForTimeout(200);
     await p.screenshot({ path: `${D}table-${tag}.png` });
     await ex(() => document.querySelector('#about-data').scrollIntoView({ behavior: 'instant' })); await p.waitForTimeout(200);

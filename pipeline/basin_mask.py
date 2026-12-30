@@ -108,9 +108,6 @@ def log(msg: str) -> None:
     print(f"[basin] {msg}", flush=True)
 
 
-# --- download ------------------------------------------------------------------
-
-
 def wbd_url(hu: str) -> str:
     return WBD_URL.format(hu=hu)
 
@@ -181,9 +178,6 @@ def download_wbd(hu: str, cache_dir: Path, log=log) -> tuple[Path, dict]:
     side.write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
     log(f"downloaded {path.name} ({len(data):,} B)")
     return path, rec
-
-
-# --- shapefile / dBASE readers (minimal, strict) -----------------------------------
 
 
 def read_dbf(data: bytes) -> list[dict]:
@@ -312,9 +306,6 @@ def read_wbd_zip(path: Path, hu: str) -> dict:
     }
 
 
-# --- rasterization -------------------------------------------------------------------
-
-
 def geojson(rings: list[np.ndarray]) -> dict:
     """All rings of one record as one GeoJSON Polygon (GDAL fills it with the even-odd rule)."""
     return {"type": "Polygon", "coordinates": [r.tolist() for r in rings]}
@@ -386,9 +377,6 @@ def unpack_planes(
     return tuple(b[:n].reshape(height, width).astype(bool) for b in bits)
 
 
-# --- geodesy for the area checks --------------------------------------------------------
-
-
 def _q(phi):
     e2 = GRS80_F * (2 - GRS80_F)
     e = math.sqrt(e2)
@@ -437,9 +425,6 @@ def grid_cell_areas_km2(win: cd.NativeWindow, b: int) -> np.ndarray:
     return np.outer(band_area_km2(lat_n, lat_s, 1.0), ws)
 
 
-# --- independent check: cell-centre point-in-polygon by scanline -----------------------------
-
-
 def centres(win: cd.NativeWindow, b: int) -> tuple[np.ndarray, np.ndarray]:
     """(lat per row, lon per column) of grid cell centres, partial edge blocks included."""
     H = -(-win.height // b)
@@ -468,9 +453,6 @@ def scanline_inside(
 
 def point_in_rings(rings: list[np.ndarray], lat: float, lon: float) -> bool:
     return bool(scanline_inside(rings, np.array([lat]), np.array([lon]))[0, 0])
-
-
-# --- build ------------------------------------------------------------------------------------
 
 
 def compute(raw_dir: Path = RAW_DIR, log=log, probe=None) -> dict:
@@ -568,7 +550,6 @@ def compute(raw_dir: Path = RAW_DIR, log=log, probe=None) -> dict:
         "code that is not an HU-12 of regions 14/15; count those terminal codes",
     }
 
-    # Area checks: rasterized full-region area vs the WBD attribute, and in-bbox areas.
     region_stats = {}
     for hu in REGIONS:
         attr_km2 = float(wbd[hu]["attr"]["areasqkm"])

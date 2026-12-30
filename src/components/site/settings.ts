@@ -1,8 +1,3 @@
-/**
- * Settings panel shell behaviour (spec §4.1) plus helpers for the generic rows.
- * Feature code (e.g. HeroSettings) may import the exported helpers.
- */
-
 export const SETTINGS_STORAGE_KEY = 'settings-open';
 /** Fired on the panel element whenever it opens or closes. detail: { open: boolean } */
 export const SETTINGS_TOGGLE_EVENT = 'settings:toggle';
@@ -19,16 +14,10 @@ function sheetMedia(): MediaQueryList | null {
   return typeof window.matchMedia === 'function' ? window.matchMedia(SHEET_QUERY) : null;
 }
 
-/** The bottom sheet covers most of a narrow screen, so there it is modal. */
 function isSheet(): boolean {
   return sheetMedia()?.matches === true;
 }
 
-/**
- * Modal bottom sheet (narrow screens, QA-03): the covered page is inert (no focus, no
- * pointer, hidden from assistive tech) and the panel is exposed as a modal dialog. On wider
- * screens the drawer stays a non-modal aside next to the art, as before.
- */
 function syncModal(panel: HTMLElement): void {
   const modal = !panel.hidden && isSheet();
   document.documentElement.toggleAttribute('data-settings-modal', modal);
@@ -36,12 +25,10 @@ function syncModal(panel: HTMLElement): void {
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
   } else {
-    // Wide drawer: the non-modal complementary landmark it has always been.
     panel.setAttribute('role', 'complementary');
     panel.removeAttribute('aria-modal');
   }
   if (modal) {
-    // Inert every branch of the tree that doesn't contain the panel.
     for (let node: HTMLElement | null = panel; node && node !== document.body;) {
       const parent: HTMLElement | null = node.parentElement;
       if (!parent) break;
@@ -61,7 +48,6 @@ function syncModal(panel: HTMLElement): void {
   }
 }
 
-/** Keyboard-reachable controls inside the panel, in DOM order. */
 function tabbables(panel: HTMLElement): HTMLElement[] {
   const sel = 'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]';
   return Array.from(panel.querySelectorAll<HTMLElement>(sel)).filter(
@@ -102,7 +88,6 @@ export function isSettingsOpen(): boolean {
   return document.getElementById('settings-panel')?.hidden === false;
 }
 
-/** Keep the header pinned while the browser still renders the closed drawer. */
 function syncHeaderPin(panel: HTMLElement, open: boolean, gear?: HTMLButtonElement): void {
   const root = document.documentElement;
   const exit = open
@@ -135,7 +120,6 @@ function syncHeaderPin(panel: HTMLElement, open: boolean, gear?: HTMLButtonEleme
   void exit.finished.then(unpin, unpin);
 }
 
-/** Move focus into the open panel and return it to its opener on close. */
 export function setSettingsOpen(open: boolean, moveFocus = true): void {
   const els = elements();
   if (!els) return;
@@ -186,7 +170,6 @@ function syncAllSliders(root: ParentNode): void {
     .forEach(syncSliderOutput);
 }
 
-/** Expose the header's height as --shell-header-h so the drawer can start below it. */
 function trackHeaderHeight(): void {
   const header = document.querySelector<HTMLElement>('.site-header');
   if (!header) return;
@@ -201,7 +184,6 @@ export function initSettingsPanel(): void {
   const els = elements();
   if (!els) return;
   const { panel, toggles } = els;
-  // A closed panel is inert from the start, matching what setSettingsOpen(false) leaves.
   panel.inert = panel.hidden !== false;
 
   for (const toggle of toggles) {
@@ -253,7 +235,6 @@ export function initSettingsPanel(): void {
     setSettingsOpen(false);
   });
 
-  // Rotating or resizing across the breakpoint switches between sheet and drawer.
   sheetMedia()?.addEventListener('change', () => {
     syncModal(panel);
     if (isSettingsOpen() && isSheet() && !panel.contains(document.activeElement)) {

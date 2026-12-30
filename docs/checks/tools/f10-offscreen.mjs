@@ -1,8 +1,3 @@
-// F10 checker tool: what draws while an extra mode is off-screen or in a hidden tab?
-// Records every canvas draw (via the controller's frames counter AND an independent wrap of
-// drawImage on the hero map canvas) with timestamps relative to the moment the IntersectionObserver
-// reports off-screen, plus whether a sim step ran. Repeats N times per mode, with the scroll
-// issued as soon as the mode reports running (the e2e timing) and again after a 1 s settle.
 // usage: node docs/checks/tools/f10-offscreen.mjs http://localhost:4321 [reps]
 import { chromium } from '@playwright/test';
 
@@ -32,7 +27,6 @@ for (const mode of ['dye', 'pond', 'rivers', 'collatz']) {
         const a = root.__heroMode;
         const st0 = a.stepsTaken;
         window.scrollTo(0, document.body.scrollHeight);
-        // wait for running=false the way e2e polls
         const t0 = performance.now();
         while (root.dataset.running !== 'false' && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 10));
         const tOff = performance.now();

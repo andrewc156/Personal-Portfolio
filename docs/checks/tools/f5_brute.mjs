@@ -1,5 +1,3 @@
-// F5 checker tool: independent brute-force H0 (spec §6.1), written from scratch for the F5 check.
-// No import from src/lib/tda or any builder helper.
 // Method: add cells one at a time in (h, i) order; after every step, relabel ALL wet cells by
 // BFS (4-connectivity), then read the old labels inside the new component of the added cell.
 // Label of a component = its ≺-minimum cell (= its birth cell). Elder rule: survivor = ≺-min label.
@@ -57,7 +55,6 @@ export function bruteH0(h, W, H) {
         }
       }
     }
-    // Old labels inside the new component of c (scan everything: brute force).
     const L = next[c];
     const olds = new Set();
     for (let i = 0; i < n; i++) if (next[i] === L && label[i] !== -1) olds.add(label[i]);

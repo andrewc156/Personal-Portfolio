@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-if str(REPO) not in sys.path:  # local to this module; no conftest
+if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from pipeline import colorado_dem as cd
@@ -48,9 +48,6 @@ def doc(raw) -> dict:
     return json.loads(raw)
 
 
-# --- file -------------------------------------------------------------------------------------
-
-
 def test_size_and_count(raw, doc):
     assert len(raw) <= 10 * 1024
     assert doc["count"] == len(doc["labels"])
@@ -75,9 +72,8 @@ def test_fields_and_values(doc):
         } <= set(lab)
         assert lab["category"] in ("peak", "water", "city", "basin", "canyon")
         assert lab["priority"] in (1, 2, 3)
-        assert lab.get("display", "x") != lab["name"]  # display only when it differs
+        assert lab.get("display", "x") != lab["name"]
         assert ("anchor" in lab) == (lab["class"] in ("Stream", "Valley", "Arroyo"))
-    # every category is used, and priority 1 has the key references
     assert {lab["category"] for lab in doc["labels"]} == set(lb.CATEGORIES)
     p1 = {lab["name"] for lab in doc["labels"] if lab["priority"] == 1}
     assert {"Colorado River", "Lake Powell", "Lake Mead", "Uncompahgre Peak",
@@ -118,9 +114,6 @@ def test_attribution(doc):
     assert a["creditSource"].startswith("https://www.usgs.gov/")
 
 
-# --- bbox and grid cell -------------------------------------------------------------------------
-
-
 def test_inside_bbox(doc, meta):
     w, s, e, n = SPEC_BBOX
     assert meta["bbox"] == list(SPEC_BBOX)
@@ -145,7 +138,6 @@ def test_cell_matches_latlon(doc, meta):
         col, row = math.floor(fc), math.floor(fr)
         assert 0 <= col < nw and 0 <= row < nh
         assert (lab["x"], lab["y"]) == (col // block, row // block), lab["name"]
-        # the cell's footprint contains the point, and its centre is within half a cell
         x0, x1 = (
             west + lab["x"] * block * px,
             west + min(nw, (lab["x"] + 1) * block) * px,
@@ -171,8 +163,6 @@ def test_cell_matches_barcode_landmark_rule(doc, meta):
         i = bc.latlon_cell(win, meta["width"], meta["height"], lab["lat"], lab["lon"])
         assert i == lab["y"] * meta["width"] + lab["x"], lab["name"]
 
-
-# --- source match (needs the cached GNIS zips) ------------------------------------------------
 
 needs_cache = pytest.mark.skipif(
     not all((GNIS_CACHE / f"DomesticNames_{st}_Text.zip").exists()
@@ -212,7 +202,6 @@ def test_ids_names_coordinates_match_gnis(doc):
         r = rows[by_id[lab["id"]].st][str(lab["id"])]
         assert lab["name"] == r[1]
         assert lab["class"] == r[2]
-        # exact: the JSON number reproduces the file's decimal string
         assert lab["lat"] == float(r[15]) and lab["lon"] == float(r[16]), lab["name"]
 
 

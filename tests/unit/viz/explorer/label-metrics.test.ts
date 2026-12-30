@@ -14,7 +14,7 @@ import {
 import { displayAspect, gridGeo } from '../../../../src/lib/viz/explorer/geo.ts';
 import type { ColoradoMeta } from '../../../../src/lib/viz/explorer/types.ts';
 
-// CI3: label widths depend on the face the browser draws with. Ubuntu's DejaVu Sans Bold
+// label widths depend on the face the browser draws with. Ubuntu's DejaVu Sans Bold
 // is ~14% wider than macOS SF and ~22% wider than Plex Sans 600, and used to drop
 // Las Vegas (a marker on the far west edge) at 320 and 375 px.
 const places = labels as PlaceLabelsFile;
@@ -43,7 +43,6 @@ function candidatesFor(width: number, height: number, table: WidthTable, scale: 
   });
 }
 
-/** The same separation rules the e2e test checks on the rendered SVG. */
 function expectSeparated(
   candidates: LabelCandidate[],
   boxes: LabelBox[],
@@ -152,7 +151,6 @@ describe('explorer place labels under different font metrics', () => {
   });
 
   it('retains the priority-1 count available without rescue slots', () => {
-    // Seed 1100 from the CI3 checker: standard slots fit 13, while the old rescue pass fit 12.
     let seed = 1100;
     const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
     const width = 80 + Math.floor(random() * 500);

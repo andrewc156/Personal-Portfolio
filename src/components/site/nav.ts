@@ -1,6 +1,5 @@
 import { stripBase, withBase } from '../../lib/url';
 
-/** Published home fragments shared by navigation and section components. */
 export const SECTION_IDS = {
   mission: 'mission',
   work: 'work',
@@ -15,7 +14,6 @@ export interface NavItem {
   href: string;
 }
 
-/** On home, jump to the topics. Other routes share the research index. */
 export function navItems(pathname: string): readonly NavItem[] {
   const research =
     stripBase(pathname) === '/' ? `#${SECTION_IDS.research}` : withBase('/research/');

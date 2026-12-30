@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-if str(REPO) not in sys.path:  # local to this module; no conftest
+if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from pipeline import barcode as bc
@@ -78,7 +78,7 @@ def test_metadata_matches_grid(meta, barcode):
 
 def test_essential_bar_at_global_minimum(meta, barcode, grid):
     ess = [k for k, d in enumerate(barcode["d"]) if d is None]
-    assert ess == [barcode["count"] - 1]  # exactly one, listed last
+    assert ess == [barcode["count"] - 1]
     k = ess[0]
     assert barcode["bi"][k] == meta["min"]["cell"] == int(np.argmin(grid))
     assert barcode["bi"][k] == barcode["essential"]["birthCell"]
@@ -156,7 +156,6 @@ def test_top_lakes_table(barcode):
 
 
 def test_landmarks_primary_sources():
-    # F9-R1: every landmark comes from USGS GNIS or USGS MRDS, not a secondary page.
     for name, lat, lon, url in bc.LANDMARKS:
         assert url.startswith((bc._GNIS, bc._MRDS)), name
         assert url.rsplit("/", 1)[-1].split("=")[-1].isdigit(), name

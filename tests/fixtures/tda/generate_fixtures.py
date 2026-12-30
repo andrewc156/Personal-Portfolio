@@ -41,7 +41,7 @@ def make_grid(rng: np.random.Generator, case: int) -> tuple[np.ndarray, str]:
         g = (np.round(rng.normal(0, 3, size=(h, w)) * 4) / 4).astype(np.float32)
     elif kind == "plateau":
         g = rng.integers(-5, 6, size=(h, w)).astype(np.float32)
-        g[rng.random((h, w)) < 0.4] = 0.0  # large flat regions
+        g[rng.random((h, w)) < 0.4] = 0.0
     else:
         g = np.cumsum(np.cumsum(rng.integers(-1, 2, size=(h, w)), axis=0), axis=1)
         g = g.astype(np.float32)

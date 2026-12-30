@@ -1,4 +1,3 @@
-// F9: read-only browser check of the live GitHub Pages test site.
 import { chromium } from '@playwright/test';
 const ORIGIN = 'https://andrewc156.github.io', BASE = ORIGIN + '/Personal-Portfolio';
 const paths = ['/', '/garden/', '/research/', '/research/water-quality/', '/research/tda-rivernets/', '/research/number-theory/', '/research/spectral-fractals/', '/cv/', '/about/', '/rising-water/', '/no-such-page/'];

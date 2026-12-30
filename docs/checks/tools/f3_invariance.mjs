@@ -1,4 +1,4 @@
-// F3 checker: (birthCell, deathCell) pairs invariant under strictly increasing maps (exact in float32).
+// (birthCell, deathCell) pairs invariant under strictly increasing maps (exact in float32).
 import { computeH0, allFiniteBars } from '../../../src/lib/tda/index.ts';
 let s = 7; const r = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
 const maps = [(v) => 3 * v + 11, (v) => v * v * v, (v) => (v < 2 ? v : 100 + v * 7), (v) => -1000 + Math.exp(v)];

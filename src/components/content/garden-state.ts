@@ -1,5 +1,3 @@
-/** Pure URL-state helpers for the Garden filters (garden-client.ts). DOM-free for unit tests. */
-
 export type GardenKey = 'type' | 'tag';
 export interface GardenState {
   type: string;

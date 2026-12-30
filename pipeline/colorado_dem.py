@@ -21,7 +21,6 @@ from pathlib import Path
 
 import numpy as np
 
-# --- study area (spec §6.4, use exactly) -----------------------------------
 BBOX = (-115.201667, 31.817500, -107.060833, 42.157500)  # W, S, E, N
 CENTER = (36.987500, -111.131250)  # lat, lon
 PX_PER_DEG = 1200  # 3 arc-seconds
@@ -124,9 +123,6 @@ def tiles_for_window(win: NativeWindow) -> list[tuple[int, int]]:
     return [(la, -lo) for la in reversed(lats) for lo in lons_e]
 
 
-# --- download --------------------------------------------------------------
-
-
 def _get(session, url: str, *, retries: int = 4, timeout: float = 60.0):
     import requests
 
@@ -134,7 +130,7 @@ def _get(session, url: str, *, retries: int = 4, timeout: float = 60.0):
     for attempt in range(retries):
         try:
             resp = session.get(url, timeout=timeout)
-        except requests.RequestException as exc:  # network error: retry
+        except requests.RequestException as exc:
             last_exc = exc
         else:
             if resp.status_code in (200, 404, 403):
@@ -212,9 +208,6 @@ def download_tiles(
     return present, missing
 
 
-# --- mosaic ----------------------------------------------------------------
-
-
 def check_tile(ds, la: int, lo: int) -> None:
     """Assert a tile has the expected size, CRS, spacing and corner."""
     name = tile_name(la, lo)
@@ -279,9 +272,6 @@ def build_mosaic(raw_dir: Path, win: NativeWindow, ocean_tiles=()) -> np.ndarray
     return out
 
 
-# --- downsampling ----------------------------------------------------------
-
-
 def block_min(a: np.ndarray, b: int) -> np.ndarray:
     """Minimum over b x b blocks, partial edge blocks use only real pixels."""
     h, w = a.shape
@@ -324,9 +314,6 @@ def block_center_lonlat(
     return lat, lon
 
 
-# --- hillshade -------------------------------------------------------------
-
-
 def meters_per_degree_lat(lat_deg):
     phi = np.radians(lat_deg)
     m = WGS84_A * (1 - WGS84_E2) / (1 - WGS84_E2 * np.sin(phi) ** 2) ** 1.5
@@ -362,9 +349,6 @@ def hillshade(
     norm = np.sqrt(dz_east**2 + dz_north**2 + 1.0)
     shade = (-dz_east * light[0] - dz_north * light[1] + light[2]) / norm
     return np.clip(shade, 0.0, 1.0)
-
-
-# --- derived geometry -------------------------------------------------------
 
 
 def meridian_arc_km(lat0: float, lat1: float, n: int = 2000) -> float:

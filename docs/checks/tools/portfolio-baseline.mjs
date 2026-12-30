@@ -39,7 +39,6 @@ async function asset(key) {
   return readFile(path.join('dist', decodeURIComponent(url.pathname)));
 }
 
-// Follow unrequested dynamic imports and their dependencies; exclude already-requested shared JS.
 async function deferredChunks(initial, inlineModules, route) {
   const seen = new Set(initial);
   const deferred = [];

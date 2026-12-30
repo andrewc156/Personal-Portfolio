@@ -1,12 +1,4 @@
-/**
- * Keyboard cell cursor for the explorer map (F27, QA-08): pure key → move mapping and clamping.
- * Cells are numbered i = y·W + x with row 0 in the north (geo.ts). The controller owns the state;
- * these helpers never allocate per call beyond the small result object.
- */
-
-/** Cells moved by Shift + arrow. */
 export const CURSOR_BIG_STEP = 10;
-/** Rows moved by Page Up / Page Down. */
 export const CURSOR_PAGE_STEP = 50;
 
 export type CursorKey =
@@ -27,7 +19,6 @@ export function isCursorKey(key: string): key is CursorKey {
   return KEYS.has(key);
 }
 
-/** Clamp (x, y) into the grid and return its cell index. */
 export function clampCell(x: number, y: number, W: number, H: number): number {
   const cx = Math.min(W - 1, Math.max(0, Math.trunc(x)));
   const cy = Math.min(H - 1, Math.max(0, Math.trunc(y)));

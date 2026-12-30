@@ -7,7 +7,6 @@ const wash = 'var(--color-accent-soft)';
 const rule = 'var(--color-control)';
 
 function riverNetwork(): string {
-  // An invented branching river, not a map of a study area or a plot of station locations.
   return `<g class="thumb-river-network" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path d="M-8 47C29 54 34 80 66 78S113 52 141 61 186 94 248 57" stroke="${wash}" stroke-width="24"/>
     <path d="M-8 32C30 39 39 66 65 65S109 43 131 46M-7 64C24 69 33 95 66 92S115 67 138 76 189 111 247 74M151 47C175 54 192 75 248 43" stroke="${rule}" opacity=".48"/>
@@ -18,7 +17,6 @@ function riverNetwork(): string {
 }
 
 function nestedSquares(): string {
-  // Repeating square within square: a motif for powers, without plotting values or frequencies.
   const square = (x: number, y: number, size: number) => `M${x} ${y}h${size}v${size}h-${size}z`;
   const frames = [0, 1, 2, 3, 4].map((n) => square(86 + 8 * n, 22 + 8 * n, 72 - 16 * n)).join('');
   return `<g class="thumb-nested-squares">
@@ -31,7 +29,6 @@ function nestedSquares(): string {
 }
 
 function recursiveTriangles(): string {
-  // A self-similar silhouette, not an eigenfunction visualization.
   function triangles(x: number, y: number, width: number, depth: number): string {
     const height = width * 0.8;
     const half = width / 2;
@@ -60,7 +57,6 @@ function abstract(slug: string): string {
   </g>`;
 }
 
-/** SVG inner markup generated at build time; same slug gives the same illustration. */
 export function thumbnailMarkup(slug: string): string {
   const motif =
     slug === 'water-quality'

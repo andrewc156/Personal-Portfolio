@@ -1,4 +1,3 @@
-// CI3 checker: raw rAF cadence on a blank page in Playwright headless Chromium (environment check).
 import { chromium } from '@playwright/test';
 const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();

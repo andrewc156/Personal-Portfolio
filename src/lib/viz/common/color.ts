@@ -1,9 +1,3 @@
-/**
- * Colour maths shared by the canvases: hex parsing, packed RGBA for ImageData, WCAG contrast,
- * CIELAB / CIEDE2000, and colour-vision-deficiency simulation (Machado, Oliveira & Fernandes
- * 2009, severity 1.0, applied in linear RGB). Pure functions, no DOM.
- */
-
 export type RGB = readonly [number, number, number];
 
 /** '#rrggbb' or '#rgb' → [r, g, b] in 0–255. */
@@ -80,7 +74,6 @@ export const CVD_MATRICES: Record<CvdKind, readonly number[]> = {
   ],
 };
 
-/** Simulate how `rgb` looks with the given colour-vision deficiency. */
 export function simulateCvd(rgb: RGB, kind: CvdKind): RGB {
   const m = CVD_MATRICES[kind];
   const r = toLinear(rgb[0]);

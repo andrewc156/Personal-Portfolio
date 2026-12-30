@@ -1,8 +1,4 @@
 ---
-/**
- * Work archive (spec §4.1, §5). Filter chips by type and research area,
- * `?type=` / `?tag=` deep links, and every row visible when JavaScript is off.
- */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import WorkRow from '../../components/content/WorkRow.astro';
 import { TYPE_PLURALS, WORK_TYPES } from '../../components/content/constants';
@@ -19,11 +15,10 @@ const shortLabels: Record<string, string> = {
 };
 const presentTypes = WORK_TYPES.filter((t) => items.some((i) => i.data.type === t));
 // Known types with nothing listed: no visible chip, but a ?type= deep link to one shows
-// its chip as the active filter with a clear action (QA-17, DECISIONS #88).
+// its chip as the active filter with a clear action.
 const unlistedTypes = WORK_TYPES.filter((t) => !presentTypes.includes(t));
 const noun = items.length === 1 ? 'item' : 'items';
 
-// Describe the sort order truthfully: undated items (e.g. submitted manuscripts) sort first.
 const undated = items.filter((i) => !i.data.date);
 const lede =
   undated.length === 0
@@ -32,8 +27,6 @@ const lede =
       ? 'Submitted work first, then newest to oldest.'
       : 'Undated work first, then newest to oldest.';
 
-// Name only the types that are actually listed, so the description never promises
-// work that is still a draft (drafts are excluded from production builds).
 const typeWords = presentTypes.map((t) => TYPE_PLURALS[t].toLowerCase());
 const typeList =
   typeWords.length <= 2
@@ -290,7 +283,6 @@ const description = typeList
     }
   }
 
-  /* F28: press feedback. Scale only when motion is welcome. */
   @media (prefers-reduced-motion: no-preference) {
     .chip:active {
       transform: scale(0.97);

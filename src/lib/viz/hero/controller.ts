@@ -51,12 +51,6 @@ import {
   summaryText,
 } from './text.ts';
 
-/**
- * Runtime for the home-page hero (spec §6.3): terrain, flood animation, map and barcode
- * rendering, pointer and keyboard interaction, and the pause rules (off-screen, hidden tab,
- * reduced motion). The pure parts live in terrain.ts, model.ts, render-map.ts and barcode.ts.
- */
-
 export interface HeroSettings {
   seed: number;
   scale: number;
@@ -90,9 +84,7 @@ export const HERO_DEFAULTS: Omit<HeroSettings, 'seed'> = {
 
 /** Seconds for one full rise at speed 1×. */
 export const SWEEP_SECONDS = 14;
-/** Hold at the top before looping (spec §6.3: about 2.5 s). */
 export const HOLD_MS = 2500;
-/** Reduced motion: static frame at about 45 % of the rise. */
 export const REDUCED_MOTION_PROGRESS = 0.45;
 const DPR_CAP = 2;
 /** During playback the live summary refreshes at progress quarters, at most this often. */
@@ -175,7 +167,6 @@ export class HeroController {
   private readoutTimer = 0;
   private lastUiAt = 0;
   private summaryTimer = 0;
-  /** Last announced playback milestone (progressMilestone) and when the summary last changed. */
   private milestone = 0;
   private lastSummaryAt = -Infinity;
   private selection?: { bar: Bar | IslandBar; pending: boolean };
@@ -198,7 +189,6 @@ export class HeroController {
   private readonly events = new AbortController();
   readonly signal = this.events.signal;
   private cleanup: (() => void)[] = [];
-  /** Pass-marker position scratch (reused every highlight frame). */
   private passPt: Point = { x: 0, y: 0 };
 
   constructor(els: HeroElements, settings: HeroSettings, opts: { reducedMotion: boolean }) {
@@ -240,7 +230,6 @@ export class HeroController {
     this.schedule();
   }
 
-  /** The strip canvas's accessible name follows the current view (§6.6 items 3–5). */
   private labelStrip(): void {
     const { strip, islandsCopy } = this.els;
     strip.setAttribute('aria-label', stripLabel(this.settings.view));
@@ -249,8 +238,6 @@ export class HeroController {
     if (islandsCopy.hidden) strip.removeAttribute('aria-describedby');
     else strip.setAttribute('aria-describedby', islandsCopy.id);
   }
-
-  // ---- public controls -------------------------------------------------------------------
 
   setPlaying(on: boolean): void {
     if (on && this.progress >= 1) this.restartRise();
@@ -264,12 +251,11 @@ export class HeroController {
     this.schedule();
   }
 
-  /** The user's Play/Pause (button or Space). */
   togglePlay(): void {
     this.setPlaying(!this.playing);
   }
 
-  /** Jump to progress p (pauses playback; a user scrub holds the level, QA-05). */
+  /** Jump to progress p (pauses playback; a user scrub holds the level). */
   scrubTo(p: number): void {
     this.progress = Math.min(1, Math.max(0, p));
     this.holdLeft = 0;
@@ -306,7 +292,6 @@ export class HeroController {
     this.schedule();
   }
 
-  /** Apply changed settings; rebuilds only what the change needs. */
   update(next: Partial<HeroSettings>): void {
     const prev = this.settings;
     this.settings = { ...prev, ...next, seed: normalizeSeed(next.seed ?? prev.seed) };
@@ -384,7 +369,7 @@ export class HeroController {
 
   /**
    * Explicit selection (keyboard, click or tap, not hover): the live summary leads with the
-   * selected bar, debounced so holding an arrow key announces only where it stops (QA-09).
+   * selected bar, debounced so holding an arrow key announces only where it stops.
    */
   private announceSelected(): void {
     this.selection = { bar: this.stripRows[this.highlight], pending: true };
@@ -417,12 +402,10 @@ export class HeroController {
     return this.highlight;
   }
 
-  /** Lake bars selected for the barcode and diagram. */
   get drawnRows(): readonly Bar[] {
     return this.rows;
   }
 
-  /** The island engine rows used by the island view. */
   get drawnIslandRows(): readonly IslandBar[] {
     return this.islandRows;
   }
@@ -449,13 +432,10 @@ export class HeroController {
     return levelAt(this.progress, this.settings.pacing, t.minH, t.maxH, t.pct);
   }
 
-  /** First-frame progress for this terrain (see pickStartProgress in model.ts). */
   private startProgress(): number {
     const t = this.t;
     return pickStartProgress(this.rows, t.heights, t.result.order, this.settings.pacing);
   }
-
-  // ---- terrain and colours ---------------------------------------------------------------
 
   private build(): void {
     const { w, h } = this.mapCss;
@@ -593,8 +573,6 @@ export class HeroController {
     this.schedule();
   };
 
-  // ---- sizing ----------------------------------------------------------------------------
-
   private measure(): boolean {
     this.dpr = Math.min(DPR_CAP, Math.max(1, window.devicePixelRatio || 1));
     const m = this.els.map.getBoundingClientRect();
@@ -624,7 +602,6 @@ export class HeroController {
     if (this.signal.aborted) return;
     this.measure();
     this.schedule();
-    // Rebuild the grid (same seed) only once the size settles.
     clearTimeout(this.resizeTimer);
     this.resizeTimer = window.setTimeout(() => {
       this.resizeTimer = 0;
@@ -637,8 +614,6 @@ export class HeroController {
       }
     }, 200);
   };
-
-  // ---- animation loop --------------------------------------------------------------------
 
   private schedule(): void {
     if (this.signal.aborted || !this.onscreen || !this.visible) return;
@@ -683,7 +658,6 @@ export class HeroController {
       this.progress = 1;
       this.holdLeft = HOLD_MS;
     }
-    // Coarse milestones for the live summary (quarters, and the top), not every frame (QA-09).
     const m = progressMilestone(this.progress);
     if (m !== this.milestone) {
       this.milestone = m;
@@ -710,8 +684,6 @@ export class HeroController {
     this.lastUiAt = now;
     this.onUi({ playing: this.playing, progress: this.progress, seed: this.settings.seed });
   }
-
-  // ---- rendering -------------------------------------------------------------------------
 
   private render(): void {
     const t = this.t;
@@ -782,7 +754,6 @@ export class HeroController {
     this.updateReadout(!this.playing);
   }
 
-  /** A ring and optional diamond link a selected bar to its cells. */
   private drawMarkers(
     ringCell: number,
     ringLabel: string,
@@ -840,7 +811,6 @@ export class HeroController {
       ctx.strokeStyle = this.colors.text;
       ctx.stroke();
     }
-    // Pit: ringed dot, drawn last.
     ctx.beginPath();
     ctx.arc(px, py, pitR, 0, Math.PI * 2);
     ctx.fillStyle = this.colors.bg;
@@ -853,7 +823,6 @@ export class HeroController {
       drawMarkerAnchor(ctx, diamondX, diamondY, qx, qy, passR, d, this.colors.text, this.colors.bg);
     }
 
-    // Labels: inside the canvas, clear of both markers and of each other.
     const lh = 16 * d;
     const gap = 4 * d;
     const pad = 4 * d;
@@ -928,7 +897,6 @@ export class HeroController {
     return levelReadout(level, t.flood.alive());
   }
 
-  /** Number of lakes at the current level (read by e2e to check the readout). */
   get lakeCount(): number {
     this.t.flood.advanceTo(this.level());
     return this.t.flood.alive();
@@ -958,7 +926,6 @@ export class HeroController {
     if (this.els.summary.textContent !== text) this.els.summary.textContent = text;
   }
 
-  /** Live-region text for the explicitly selected bar, or null. */
   private selectedText(level: number): string | null {
     const hl = this.selection?.bar;
     if (!hl || hl.birth > level) return null;
@@ -1024,8 +991,6 @@ export class HeroController {
     });
   }
 
-  // ---- events ----------------------------------------------------------------------------
-
   private observe(): void {
     const { root, map, strip } = this.els;
     const on = <K extends keyof HTMLElementEventMap>(
@@ -1078,7 +1043,6 @@ export class HeroController {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', this.onThemeChange, { signal: this.signal });
 
-    // Keyboard, scoped to the focused hero so it never hijacks form controls or page scrolling.
     on(root, 'keydown', (e) => {
       if (e.target !== root || e.altKey || e.ctrlKey || e.metaKey) return;
       const big = e.shiftKey ? 0.1 : 0.02;
@@ -1232,7 +1196,6 @@ export class HeroController {
     };
   }
 
-  /** CSS size of the strip (exposed for tests). */
   get stripSize(): { w: number; h: number } {
     return this.stripCss;
   }

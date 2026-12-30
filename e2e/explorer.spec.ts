@@ -3,8 +3,6 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { levelToX, stripLayout } from '../src/lib/viz/explorer/strip';
 
-/** F6 Colorado explorer (spec §6.4, §10/F6). */
-
 const URL = '/rising-water/';
 const meta = JSON.parse(readFileSync('public/data/colorado/meta.json', 'utf8')) as {
   label: string;
@@ -33,7 +31,6 @@ const finiteByPersistence = barcode.b
   .filter((k) => barcode.d[k] !== null)
   .sort((a, b) => barcode.d[b]! - barcode.b[b] - (barcode.d[a]! - barcode.b[a]));
 
-/** Finite lake of the given rank in the published reference barcode. */
 function rankedFromFile(r: number) {
   const k = finiteByPersistence[r - 1];
   return {
@@ -80,7 +77,6 @@ async function pause(page: Page): Promise<void> {
   );
 }
 
-/** Let CSS transitions finish (DECISIONS #41) before axe or screenshots. */
 async function settled(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -164,7 +160,6 @@ test.describe('explorer: load and verification', () => {
     );
     const ms = Number(await page.locator('[data-explorer]').getAttribute('data-compute-ms'));
     expect(ms).toBeLessThan(500);
-    // The drawn rows are the engine's bars, and the live exported bars equal the file.
     const live = await page.evaluate(() => {
       const e = document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!;
       const bars = e.result.bars.filter((b) => b.death === Infinity || b.death - b.birth >= 1);
@@ -203,12 +198,10 @@ test.describe('explorer: load and verification', () => {
     await page.waitForTimeout(500);
     expect(offsite).toEqual([]);
     expect(bytes).toBeLessThanOrEqual(3 * 1024 * 1024);
-    // The basin mask (F12b) is off by default and is not on the critical path.
     expect(masks).toEqual([]);
   });
 });
 
-/** Index in barcode.json of the r-th longest-lived finite lake. */
 function rankedIndex(r: number): number {
   const c = rankedFromFile(r);
   return barcode.bi.indexOf(c.bi);
@@ -306,7 +299,6 @@ test.describe('explorer: corrupted data are rejected', () => {
       for (const sel of ['[data-ro-level]', '[data-ro-pct]', '[data-ro-lakes]', '[data-ro-area]']) {
         await expect(page.locator(sel)).toHaveText('–');
       }
-      // Nothing implies the map can be used: no hint, no focus stop, no crosshair.
       await expect(page.locator('[data-ex-hover]')).toBeHidden();
       await expect(page.locator('[data-ex-hover]')).toHaveText('');
       await expect(page.getByText('Point at or tap the map')).toHaveCount(0);
@@ -356,7 +348,6 @@ test.describe('explorer: interaction', () => {
     expect(s.level).toBeLessThan(lake.d);
     expect(s.level).toBeGreaterThan(lake.d - 1e-9);
     expect(s.state).toBe('paused');
-    // The lake is still alive (its own component) just below the spill level.
     const alive = await page.evaluate(
       (cell) =>
         document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!.flood.componentOf(cell),
@@ -446,7 +437,7 @@ test.describe('explorer: interaction', () => {
   test('keyboard on the focused map: Space, arrows, Home/End, Up/Down, Escape; scoped', async ({
     page,
   }) => {
-    await page.locator('body').press('Space'); // not focused: page scroll, no play
+    await page.locator('body').press('Space');
     expect((await state(page)).state).toBe('paused');
     await page.evaluate(() => window.scrollTo(0, 0));
     const stage = page.locator('[data-ex-stage]');
@@ -583,9 +574,6 @@ test.describe('explorer: motion and pausing', () => {
     expect((await state(page)).frames).toBe(f1);
   });
 
-  // F28c plan 12 (DECISIONS #90): readouts and slider outputs are continuous functional data, so
-  // they change as plain text at once. A CSS/WAAPI animation or a custom element (e.g.
-  // <number-flow>) on any of them fails here.
   test('readouts and slider outputs update as plain text with no animation (F28)', async ({
     page,
   }) => {
@@ -620,9 +608,9 @@ test.describe('explorer: motion and pausing', () => {
       ).length;
       return { changed: after.filter((t, i) => t !== before[i]).length, anims, custom };
     });
-    expect(r.changed).toBeGreaterThan(0); // the text updated synchronously
-    expect(r.anims).toBe(0); // no CSS or WAAPI animation on any readout
-    expect(r.custom).toBe(0); // no custom element (e.g. <number-flow>) inside them
+    expect(r.changed).toBeGreaterThan(0);
+    expect(r.anims).toBe(0);
+    expect(r.custom).toBe(0);
   });
 });
 
@@ -765,8 +753,6 @@ test.describe('explorer: layout and accessibility', () => {
   });
 });
 
-// ---- F12b: basin mask (stretch S3) ----------------------------------------------------------
-
 const basinInfo = JSON.parse(readFileSync('public/data/colorado/basin-mask.json', 'utf8')) as {
   attribution: { credit: string };
   coverage: string[];
@@ -784,7 +770,6 @@ function gnis(place: string): { lat: number; lon: number } {
   return { lat, lon };
 }
 
-/** Fractional map position of a lat/lon on the native footprint. */
 function mapFraction(p: { lat: number; lon: number }): { fx: number; fy: number } {
   const [w, s, e, n] = basinInfo.grid.extent;
   return { fx: (p.lon - w) / (e - w), fy: (n - p.lat) / (n - s) };
@@ -860,10 +845,9 @@ test.describe('explorer: basin mask', () => {
       { mead, gsl },
     );
     expect(probe.regions).toEqual([15, 0]);
-    expect(probe.alpha[0]).toBe(0); // inside: nothing drawn over the relief
-    expect(probe.alpha[1]).toBeGreaterThan(0); // outside: dimmed / hatched
+    expect(probe.alpha[0]).toBe(0);
+    expect(probe.alpha[1]).toBeGreaterThan(0);
 
-    // Table column and hover note.
     await expect(page.getByRole('columnheader', { name: 'Pit in WBD mask' })).toBeVisible();
     const lowest = page.locator(`[data-basin-cell="${meta.min.cell}"]`);
     await expect(lowest).toHaveText(`yes (region${NBSP}15)`);
@@ -877,7 +861,6 @@ test.describe('explorer: basin mask', () => {
     );
     await expect(page.locator('[data-ex-summary]')).toContainText('Basin mask on');
 
-    // Off again: nothing drawn at the outside point, column hidden, no refetch on the next on.
     await box.focus();
     await page.keyboard.press('Space');
     await expect.poll(() => basinState(page)).toBe('off');
@@ -902,7 +885,6 @@ test.describe('explorer: basin mask', () => {
     await box.check();
     await expect.poll(() => basinState(page)).toBe('on');
     expect(masks.length).toBe(n);
-    // The barcode is unchanged by the mask.
     const live = await page.evaluate(() => {
       const e = document.querySelector<HTMLElement>('[data-explorer]')!.__explorer!;
       return e.result.bars.filter((b) => b.death === Infinity || b.death - b.birth >= 1).length;
@@ -927,7 +909,6 @@ test.describe('explorer: basin mask', () => {
     await expect.poll(() => basinState(page)).toBe('off');
     expect(new globalThis.URL(page.url()).hash).toBe('');
 
-    // Hash changes drive the toggle too.
     await page.evaluate(() => (location.hash = '#mask=basin'));
     await expect.poll(() => basinState(page)).toBe('on');
     // An anchor hash (backward compatible) neither turns the mask off nor breaks navigation.
@@ -1001,7 +982,6 @@ test.describe('explorer: basin mask', () => {
       expect(new globalThis.URL(page.url()).hash).toBe('');
       await lakeTableSummary(page).click();
       await expect(page.locator('[data-basin-col]')).toBeHidden();
-      // The rest of the explorer is untouched.
       expect((await state(page)).match).toBe('true');
       await pause(page);
       await page.locator('[data-ex-play]').click();
@@ -1199,8 +1179,6 @@ test.describe('explorer: place labels', () => {
           await page.getByRole('checkbox', { name: 'Place labels' }).check();
           const layer = page.locator('[data-ex-place-layer]');
           await expect(layer.locator('[data-place-id][data-placed]').first()).toBeVisible();
-          // CI3: placards are drawn in the self-hosted Plex Sans on every OS, and laid out
-          // from the drawn text once the webfont is in use.
           await page.evaluate(() => document.fonts.ready);
           await expect
             .poll(() =>
@@ -1309,7 +1287,6 @@ test.describe('explorer: place labels', () => {
   }
 });
 
-/** F27: fixes for production QA (docs/qa/f23-production/report.md QA-06, QA-07, QA-08, QA-10). */
 test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
   const elevation = (h: number) =>
     `${h.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace('-', '−')} m`;
@@ -1353,7 +1330,6 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await summary.focus();
     await page.keyboard.press('Enter');
     const show = page.getByRole('button', { name: 'Show lake 5 on the map', exact: true });
-    // The source link precedes the scrollable table, then the lowest lake and ranks 1 through 5.
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'reference barcode', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
@@ -1366,12 +1342,10 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     expect((await state(page)).selected).toBe(String(lake.bi));
     const stage = page.locator('[data-ex-stage]');
     await expect(stage).toBeFocused();
-    // The map's description reads the selected lake's card first.
     await expect(stage).toHaveAttribute('aria-describedby', 'ex-card-title ex-card-text ex-keys');
     await expect(page.locator('#ex-card-title')).toHaveText(
       `Lake${NBSP}5 · birth cell${NBSP}${lake.bi}`,
     );
-    // Visible focus ring, and the map is in view after the scroll.
     const outline = await stage.evaluate((el) => getComputedStyle(el).outlineStyle);
     expect(outline).not.toBe('none');
     await expect
@@ -1382,7 +1356,6 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect
       .poll(() => stage.evaluate((el) => el.getBoundingClientRect().bottom > 0))
       .toBe(true);
-    // Its shortcuts work from there, and Tab moves on to the controls, not back to the table.
     await page.keyboard.press('ArrowDown');
     expect((await state(page)).selected).not.toBe(String(lake.bi));
     await page.keyboard.press('Tab');
@@ -1415,25 +1388,21 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     expect(plain(await hover.textContent())).toMatch(
       /^Elevation .* at \d+\.\d{4}° N, \d+\.\d{4}° W/,
     );
-    // The same reading goes to the polite cell live region.
     await expect(page.locator('[data-ex-cell-live]')).toContainText(
       elevation(await heightAt(page, cell)),
     );
 
-    // Another tap replaces it.
     await page.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height * 0.75);
     await page.waitForTimeout(600);
     const cell2 = Number(await root.getAttribute('data-hover-cell'));
     expect(cell2).not.toBe(cell);
     await expect(hover).toContainText(elevation(await heightAt(page, cell2)));
 
-    // Tapping outside the map dismisses it.
     await page.getByRole('heading', { level: 1, name: 'Rising water' }).tap();
     await expect(page).toHaveURL(URL);
     await expect(hover).toHaveText(await defaultHint(page));
     await expect(root).toHaveAttribute('data-hover-cell', '');
 
-    // Escape on the focused map also dismisses a tapped reading.
     await map.scrollIntoViewIfNeeded();
     const box2 = (await map.boundingBox())!;
     await page.touchscreen.tap(box2.x + box2.width * 0.5, box2.y + box2.height * 0.5);
@@ -1541,11 +1510,10 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await page.keyboard.press('Home');
     const row = Math.floor((await cursor()) / W);
     expect(await cursor()).toBe(row * W);
-    await page.keyboard.press('ArrowLeft'); // clamped at the west edge
+    await page.keyboard.press('ArrowLeft');
     expect(await cursor()).toBe(row * W);
     await page.keyboard.press('End');
     expect(await cursor()).toBe(row * W + W - 1);
-    // The arrows moved the cursor, not the water level.
     expect((await state(page)).progress).toBe(p0);
 
     const c = await cursor();
@@ -1554,7 +1522,6 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     expect(text).toContain(`Cursor at column ${W} of ${W}, row ${row + 1} of ${H}: Elevation`);
     expect(text).toContain(elevation(h));
     await expect(root).toHaveAttribute('data-hover-cell', String(c));
-    // Debounced, polite announcement of the final position.
     await expect(live).toContainText(`column ${W} of ${W}, row ${row + 1} of ${H}`);
     await expect(live).toContainText(elevation(h));
     expect(await live.getAttribute('aria-live')).toBe('polite');
@@ -1579,10 +1546,8 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
       await expect.poll(pixel).not.toEqual(on);
     };
     await expectEscapeClearsCursor(c);
-    // Back to level mode: ArrowRight raises the water again.
     await page.keyboard.press('ArrowRight');
     expect((await state(page)).progress).toBeGreaterThan(p0);
-    // Enter toggles the cursor back on at the last inspected cell.
     await page.keyboard.press('Enter');
     expect(await cursor()).toBe(c);
     await page.keyboard.press('Enter');
@@ -1628,7 +1593,6 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(page.locator('#ex-minp')).toBeHidden();
     await expect(page.locator('[data-ex-hover]')).toBeHidden();
     await expect(page.locator('.ex-readouts')).toBeHidden();
-    // No dead focus stop or advertised shortcuts on the map.
     const stage = page.locator('[data-ex-stage]');
     await expect(stage).not.toHaveAttribute('tabindex', /.*/);
     await expect(stage).not.toHaveAttribute('aria-keyshortcuts', /.*/);
@@ -1638,7 +1602,6 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(page.locator('[data-ex-map]')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.getByRole('img', { name: /Water at or below/ })).toHaveCount(0);
 
-    // The fragment leads to a native disclosure. Every row is in the HTML before it opens.
     await tableLink.click();
     await expect(page).toHaveURL(/#lakes$/);
     const summary = lakeTableSummary(page);
@@ -1714,7 +1677,7 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
     await expect(page.locator('[data-ex-map]')).not.toHaveAttribute('aria-hidden', 'true');
   });
 
-  // F28c plan 09 (DECISIONS #91): iOS Safari zooms into fields under 16 px on focus. Touch
+  // iOS Safari zooms into fields under 16 px on focus. Touch
   // devices (pointer: coarse) get 16 px; a mouse keeps the 14 px look.
   test('touch: explorer selects are at least 16px (no iOS focus zoom) (F28)', async ({
     browser,
@@ -1731,7 +1694,6 @@ test.describe('explorer: F27 focus, touch, keyboard and no-JS', () => {
       const px = await page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize));
       expect(px, sel).toBeGreaterThanOrEqual(16);
     }
-    // "Linear (metres)" still fits its row at 375 px: the Pacing label and select share one line.
     await ready(page);
     await page.selectOption('#ex-pacing', 'linear');
     const fit = await page.$eval('#ex-pacing', (e) => {
