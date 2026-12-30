@@ -155,6 +155,35 @@ test('hover cannot replace a pending selection or leave it announced after exit'
   await expect(summary).not.toContainText('Selected');
 });
 
+for (const { target, key, progress, expected } of [
+  { target: 'dry land', key: 'Home', progress: 0, expected: /^Height .*dry land$/ },
+  { target: 'a lake', key: 'End', progress: 100, expected: /^Height .*Lake \d+$/ },
+]) {
+  test(`Escape closes desktop settings on the first press while hovering over ${target}`, async ({
+    page,
+  }) => {
+    const hero = await openTerrain(page);
+    const settings = page.getByRole('button', { name: 'Art settings', exact: true });
+    const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
+    const closedGridWidth = await gridWidth();
+    await settings.click();
+    await expect.poll(gridWidth).toBeLessThan(closedGridWidth);
+
+    await hero.press(key);
+    await page.locator('[data-hero-map]').hover();
+    const readout = page.locator('[data-hero-readout]');
+    const summary = page.locator('[data-hero-summary]');
+    await expect(readout).toHaveText(expected);
+    await expect(summary).toContainText(`, ${progress}% through playback.`);
+    await expect(summary).not.toContainText('Selected');
+    await expect(hero).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveAttribute('aria-expanded', 'false');
+    await expect(settings).toBeFocused();
+    await expect(readout).toHaveText(/^Level /);
+  });
+}
+
 test('Escape clears a selection before closing desktop settings', async ({ page }) => {
   const hero = await openTerrain(page);
   const settings = page.locator('[data-settings-toggle]');
