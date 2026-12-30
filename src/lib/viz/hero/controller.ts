@@ -340,10 +340,7 @@ export class HeroController {
     const next = k >= 0 && k < this.stripRows.length ? k : -1;
     if (next === this.highlight) return;
     this.highlight = next;
-    if (next < 0 && this.selection) {
-      this.selection = undefined;
-      this.queueSummary(150);
-    }
+    if (next < 0) this.clearSelection();
     this.highlightMaskFor = -1;
     if (!repaint) return;
     this.dirty = true;
@@ -365,6 +362,13 @@ export class HeroController {
         return;
       }
     }
+  }
+
+  private clearSelection(): boolean {
+    if (!this.selection) return false;
+    this.selection = undefined;
+    this.queueSummary(150);
+    return true;
   }
 
   private announceSelected(): void {
@@ -1066,9 +1070,9 @@ export class HeroController {
           this.cycleHighlight(1);
           break;
         case 'Escape':
-          if (this.highlight < 0 && !this.followMapHover) return;
+          if (this.clearSelection()) e.preventDefault();
           this.highlightRow(-1);
-          break;
+          return;
         case 'n':
         case 'N':
           this.newTerrain();
