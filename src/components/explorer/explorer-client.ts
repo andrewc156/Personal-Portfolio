@@ -82,6 +82,51 @@ function setStatus(root: HTMLElement, text: string, kind: 'loading' | 'ok' | 'er
   el.dataset.kind = kind;
 }
 
+function visiblePosition(element: Element | null) {
+  if (!element) return;
+  const { top, bottom } = element.getBoundingClientRect();
+  const visibleHeight = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
+  if (visibleHeight > 0) return { element, top, visibleHeight };
+}
+
+function readingPosition(stage: HTMLElement) {
+  const lakes = document.getElementById('lakes');
+  if (!lakes || window.scrollY <= 0) return;
+
+  const open = lakes.querySelector('details[open]');
+  const map = visiblePosition(stage);
+  if (map && (visiblePosition(open)?.visibleHeight ?? 0) <= map.visibleHeight) return;
+
+  const reference = visiblePosition(open?.querySelector('a:focus') ?? null);
+  if (reference) return reference;
+
+  const tableFocused = open?.querySelector('[role="region"]:focus');
+  const summary = visiblePosition(lakes.querySelector('summary'));
+  if (summary && !tableFocused) return summary;
+
+  if (open) {
+    const intro = visiblePosition(open.querySelector('p'));
+    if (
+      intro &&
+      !tableFocused &&
+      (intro.top >= 0 || visiblePosition(intro.element.querySelector('a')))
+    )
+      return intro;
+    for (const row of open.querySelectorAll('[data-lake-row]')) {
+      const position = visiblePosition(row);
+      if (position) return position;
+    }
+    if (intro) return intro;
+  }
+
+  const following = lakes.nextElementSibling;
+  if (following) {
+    const { top } = following.getBoundingClientRect();
+    if (top < window.innerHeight) return { element: following, top };
+  }
+  return visiblePosition(lakes);
+}
+
 async function load(root: HTMLElement): Promise<void> {
   const tStart = performance.now();
   setStatus(root, 'Loading the elevation grid…', 'loading');
@@ -144,6 +189,7 @@ async function load(root: HTMLElement): Promise<void> {
     selectionMark: q(root, '[data-ex-selection-mark]'),
     summary: q(root, '[data-ex-summary]'),
   };
+  const reading = readingPosition(els.stage);
   root.dataset.match = 'true';
   const ex = new ExplorerController(els, { meta, heights, result }, readSettings(root));
   root.dataset.setupMs = (performance.now() - t1).toFixed(1);
@@ -175,6 +221,10 @@ async function load(root: HTMLElement): Promise<void> {
   }
   els.map.removeAttribute('aria-hidden');
   root.dataset.ready = 'true';
+  if (reading) {
+    const shift = reading.element.getBoundingClientRect().top - reading.top;
+    if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
+  }
 }
 
 function reject(root: HTMLElement, reason: string, problems: string[]): void {
