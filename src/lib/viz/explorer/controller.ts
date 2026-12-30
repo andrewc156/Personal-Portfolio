@@ -170,9 +170,7 @@ export class ExplorerController {
   private visible = true;
   private running = false;
   private hoverCell = -1;
-  /** Last tapped cell (touch / pen): stays shown after release until dismissed. */
   private pinnedCell = -1;
-  /** Keyboard cell cursor; −1 while the arrow keys move the water level. */
   private cursorCell = -1;
   private lastCursor = -1;
   private announceTimer = 0;

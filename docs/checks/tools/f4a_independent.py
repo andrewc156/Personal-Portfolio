@@ -17,8 +17,6 @@ raw_dir, grid_path, meta_path = sys.argv[1:4]
 W_, S_, E_, N_ = (-115.201667, 31.817500, -107.060833, 42.157500)
 P = 1200
 
-# Read every tile; locate each pixel centre on the global 1/1200 lattice
-#    using the tile's own geotransform (rasterio xy = pixel centre).
 tiles = sorted(glob.glob(os.path.join(raw_dir, "Copernicus_DSM_COG_30_*_DEM.tif")))
 print("tiles found:", len(tiles))
 placed = {}
@@ -65,8 +63,6 @@ for t, (k0, m0, w, h) in placed.items():
     mos[r0:r0 + h, c0:c0 + w] = a
 print("union mosaic", Wm, "x", Hm, "NaN:", int(np.isnan(mos).sum()))
 
-# Select pixel centres inside the bbox: lon in [W, E), lat in (S, N] with a
-#    tolerance of 0.001 px (the bbox edges sit on centre lines).
 lon = (kmin + np.arange(Wm)) / P
 lat = (mmax - np.arange(Hm)) / P
 tol = 0.001 / P

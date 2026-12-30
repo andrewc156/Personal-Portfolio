@@ -21,7 +21,6 @@ for (const colorScheme of ['light', 'dark']) for (const width of [375, 768, 1280
   await c.close();
 }
 
-// axe immediately after open (no wait) to confirm animation-race hypothesis
 {
   const c = await ctx(); const p = await c.newPage(); await p.goto(B + '/');
   await p.locator('[data-settings-toggle]').click();

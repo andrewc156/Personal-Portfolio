@@ -105,8 +105,6 @@ for (const theme of ['light', 'dark'])
     await c.close();
   }
 
-// Markers near map edges at 375 for several seeds: record label boxes from fillText/measureText
-//    on the real map context (independent of placeLabel), and check inside + no overlap.
 let markerBad = 0, markerCases = 0;
 for (const seed of [42, 7, 2026, 123456, 99, 31337]) {
   const { c, p } = await page('light', 375, 812, { isMobile: true, hasTouch: true });

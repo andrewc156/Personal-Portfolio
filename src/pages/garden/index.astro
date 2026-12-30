@@ -14,8 +14,6 @@ const shortLabels: Record<string, string> = {
   'spectral-fractals': 'Fractals',
 };
 const presentTypes = WORK_TYPES.filter((t) => items.some((i) => i.data.type === t));
-// Known types with nothing listed: no visible chip, but a ?type= deep link to one shows
-// its chip as the active filter with a clear action.
 const unlistedTypes = WORK_TYPES.filter((t) => !presentTypes.includes(t));
 const noun = items.length === 1 ? 'item' : 'items';
 

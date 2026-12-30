@@ -367,10 +367,6 @@ export class HeroController {
     }
   }
 
-  /**
-   * Explicit selection (keyboard, click or tap, not hover): the live summary leads with the
-   * selected bar, debounced so holding an arrow key announces only where it stops.
-   */
   private announceSelected(): void {
     this.selection = { bar: this.stripRows[this.highlight], pending: true };
     this.queueSummary(150);

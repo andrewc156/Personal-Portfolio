@@ -56,12 +56,6 @@ function yieldToMain(): Promise<void> {
   return new Promise<void>((r) => setTimeout(r, 0));
 }
 
-/**
- * The map becomes a focus stop (with its description and shortcuts) only once the explorer runs:
- * without JavaScript, while loading, or after a data error it would be a dead stop.
- * The description reads the selected lake's card before the key help, so moving focus here from
- * a "Show" button announces the lake.
- */
 function makeFocusable(stage: HTMLElement): void {
   stage.tabIndex = 0;
   stage.setAttribute('aria-describedby', 'ex-card-title ex-card-text ex-keys');

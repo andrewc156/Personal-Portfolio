@@ -165,7 +165,6 @@ try {
     await ctx.close();
   }
 
-  // visibilitychange path: same-document write (no storage event), then visibility event.
   {
     const ctx = await browser.newContext({ colorScheme: 'light' });
     const a = await ctx.newPage();

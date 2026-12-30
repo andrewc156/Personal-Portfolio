@@ -965,8 +965,6 @@ test.describe('focus after history navigation', () => {
           await expect(article).toBeFocused();
           await scrollSettled(page);
 
-          // Same-document Back (/#research → /);
-          // bfcache restores of the article round trip end in this same state.
           await page.goBack();
           await expect(page).toHaveURL(/\/$/);
           await page.waitForFunction(() => window.scrollY <= 1);
