@@ -155,6 +155,16 @@ test('hover cannot replace a pending selection or leave it announced after exit'
   await expect(summary).not.toContainText('Selected');
 });
 
+async function openDesktopSettings(page: Page) {
+  const hero = await openTerrain(page);
+  const settings = page.getByRole('button', { name: 'Art settings', exact: true });
+  const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
+  const closedGridWidth = await gridWidth();
+  await settings.click();
+  await expect.poll(gridWidth).toBeLessThan(closedGridWidth);
+  return { hero, settings };
+}
+
 for (const { target, key, progress, expected } of [
   { target: 'dry land', key: 'Home', progress: 0, expected: /^Height .*dry land$/ },
   { target: 'a lake', key: 'End', progress: 100, expected: /^Height .*Lake \d+$/ },
@@ -162,13 +172,7 @@ for (const { target, key, progress, expected } of [
   test(`Escape closes desktop settings on the first press while hovering over ${target}`, async ({
     page,
   }) => {
-    const hero = await openTerrain(page);
-    const settings = page.getByRole('button', { name: 'Art settings', exact: true });
-    const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
-    const closedGridWidth = await gridWidth();
-    await settings.click();
-    await expect.poll(gridWidth).toBeLessThan(closedGridWidth);
-
+    const { hero, settings } = await openDesktopSettings(page);
     await hero.press(key);
     await page.locator('[data-hero-map]').hover();
     const readout = page.locator('[data-hero-readout]');
@@ -184,13 +188,75 @@ for (const { target, key, progress, expected } of [
   });
 }
 
+for (const { filter, key } of [
+  { filter: 'Min persistence', key: 'End' },
+  { filter: 'Max bars', key: 'Home' },
+]) {
+  test(`Escape clears a selection after ${filter} removes the hovered bar`, async ({ page }) => {
+    const { hero, settings } = await openDesktopSettings(page);
+    const map = hero.locator('[data-hero-map]');
+    const readout = hero.locator('[data-hero-readout]');
+    const summary = hero.locator('[data-hero-summary]');
+    const position = await hero.evaluate((el) => {
+      const h = (el as HTMLElement).__hero!;
+      const { W, H } = h.grid;
+      const { width, height } = el.querySelector('canvas[data-hero-map]')!.getBoundingClientRect();
+      const level = h.level();
+      const lake = h.drawnRows.find(
+        ({ birth, death }) => birth <= level && level < death && death - birth < 200,
+      );
+      if (!lake) throw new Error('Expected a second lake below the persistence cutoff');
+      return {
+        x: (((lake.birthCell % W) + 0.5) * width) / W,
+        y: ((Math.floor(lake.birthCell / W) + 0.5) * height) / H,
+      };
+    });
+
+    await hero.press('ArrowDown');
+    await expect(summary).toHaveText(/^Selected Lake 1:/);
+    await map.hover({ position });
+    await expect(readout).toHaveText(/^Height .*Lake (?!1$)\d+$/);
+    const highlightedRow = () => hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow);
+    expect(await highlightedRow()).toBeGreaterThan(0);
+    await page.getByRole('slider', { name: filter, exact: true }).press(key);
+    await hero.focus();
+    await expect(summary).toHaveText(/^Paused\..*Selected Lake 1:/);
+    expect(await highlightedRow()).toBe(-1);
+    await expect(hero).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(hero).toBeFocused();
+    await expect(settings).toHaveAttribute('aria-expanded', 'true');
+    await expect(readout).toHaveText(/^Level /);
+    await expect(summary).not.toContainText('Selected');
+    await expect(summary).toHaveText(/^Paused\./);
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveAttribute('aria-expanded', 'false');
+    await expect(settings).toBeFocused();
+  });
+}
+
+test('Escape clears a selection made by clicking a lake before closing settings', async ({
+  page,
+}) => {
+  const { hero, settings } = await openDesktopSettings(page);
+  const summary = hero.locator('[data-hero-summary]');
+  await hero.press('End');
+  await hero.locator('[data-hero-map]').click();
+  await expect(summary).toHaveText(/^Selected Lake 1:/);
+  await expect(hero).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(summary).toHaveText(/^Paused\./);
+  await expect(summary).not.toContainText('Selected');
+  await expect(settings).toHaveAttribute('aria-expanded', 'true');
+  await expect(hero).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
+  await expect(settings).toBeFocused();
+});
+
 test('Escape clears a selection before closing desktop settings', async ({ page }) => {
-  const hero = await openTerrain(page);
-  const settings = page.locator('[data-settings-toggle]');
-  const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
-  const closedGridWidth = await gridWidth();
-  await settings.click();
-  await expect.poll(gridWidth).toBeLessThan(closedGridWidth);
+  const { hero, settings } = await openDesktopSettings(page);
   await hero.press('End');
   await hero.press('ArrowDown');
   await expect(page.locator('[data-hero-readout]')).toHaveText(/^Lake 1 · born/);
