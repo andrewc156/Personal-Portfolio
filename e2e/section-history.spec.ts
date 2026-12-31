@@ -594,6 +594,216 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       return position.y <= 1 ? 0 : bounds.findIndex((box) => fullyInView(box, position));
     }
 
+    if (browserName === 'chromium') {
+      test('cold Forward to #research keeps the latest same-document reading position', async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 667, height: 320 });
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+        async function settleAt(url: string) {
+          await page.waitForURL(url);
+          await expect(page.locator('html')).toHaveAttribute('data-persisted', 'false');
+          await expectLocalLinks(page);
+          await page.evaluate(() => document.fonts.ready);
+          await waitForRestoration(page);
+          const state = await page.evaluate(() => ({
+            y: scrollY,
+            timeOrigin: performance.timeOrigin,
+            loaded: [...document.fonts].some(
+              (face) =>
+                face.family.replace(/["']/g, '') === 'IBM Plex Sans' &&
+                face.weight === '400' &&
+                face.style === 'normal' &&
+                face.status === 'loaded',
+            ),
+          }));
+          expect(state.loaded).toBe(true);
+          return state;
+        }
+
+        async function go(delta: number, url: string) {
+          await page.evaluate((delta) => history.go(delta), delta);
+          return settleAt(url);
+        }
+
+        async function readAt(y: number) {
+          await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+          await waitForRestoration(page);
+          expect(await page.evaluate(() => scrollY)).toBe(y);
+        }
+
+        await openHomeForReturn(page, '/about/');
+        expect((await settleAt('/about/')).y).toBe(0);
+        await page.goto('/');
+        expect((await settleAt('/')).y).toBe(0);
+        await page.evaluate(() => (location.hash = 'research'));
+        await expect(page.locator('#research')).toBeInViewport();
+        expect((await settleAt('/#research')).y).toBeGreaterThan(0);
+        await readAt(960);
+        await page.evaluate(() => location.assign('/about/'));
+        expect((await settleAt('/about/')).y).toBe(0);
+
+        const home = await go(-2, '/');
+        expect(home.y).toBe(0);
+        const research = await go(1, '/#research');
+        expect(research.timeOrigin).toBe(home.timeOrigin);
+        expect(research.y).toBeGreaterThan(0);
+        await readAt(500);
+        expect(await go(-1, '/')).toEqual(home);
+        expect((await go(-1, '/about/')).y).toBe(0);
+
+        const returned = await go(2, '/#research');
+        expect(returned.timeOrigin).not.toBe(home.timeOrigin);
+        expect((await focusPosition(page)).navigation).toBe('back_forward');
+        expect(returned.y).toBe(500);
+      });
+    }
+
+    for (const [layout, intent] of [
+      ['shorter', 'stay at About'],
+      ['taller', 'stay at About'],
+      ['unchanged', 'stay at About'],
+      ['taller', 'move to the top'],
+      ['shorter', 'return past another homepage entry'],
+    ] as const) {
+      test(`delayed fonts on cold Back from About, ${layout} layout, ${intent}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 667, height: 320 });
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const moveToTop = intent === 'move to the top';
+        const pendingFont = /^(loading|error|unloaded)$/;
+        const family = layout === 'unchanged' ? 'IBM Plex Mono' : 'IBM Plex Sans';
+        const fontFile = family.toLowerCase().replaceAll(' ', '-') + '-latin-400-normal';
+        // Allow for 40px of fallback font growth plus the 24px gap below About.
+        const spacer = { shorter: 'margin-bottom:-120px', taller: 'height:60px', unchanged: '' }[
+          layout
+        ];
+        const measure = (family: string) => ({
+          y: scrollY,
+          maxY: document.documentElement.scrollHeight - innerHeight,
+          font: [...document.fonts].find(
+            (face) =>
+              face.family.replace(/["']/g, '') === family &&
+              face.weight === '400' &&
+              face.style === 'normal',
+          )?.status,
+        });
+        await openHomeForReturn(page);
+        const before = await page.evaluate(measure, family);
+        expect(before.font).toBe('loaded');
+        const about = page
+          .getByRole('contentinfo')
+          .getByRole('link', { name: 'About', exact: true });
+        const clickedAt = await clickLocalLink(page, about, '/about/', 'end');
+        await page.waitForLoadState();
+        await expectLocalLinks(page);
+
+        if (intent === 'return past another homepage entry') {
+          await clickLocalLink(page, page.locator('header a.wordmark'), '/');
+          await page.waitForLoadState();
+          await expectLocalLinks(page);
+          await page.evaluate(() => document.fonts.ready);
+          await waitForRestoration(page);
+          expect(await page.evaluate(() => scrollY)).toBe(0);
+          await page.goBack();
+          await expect(page).toHaveURL('/about/');
+          await expectLocalLinks(page);
+        }
+
+        await page.route('**/*.css', async (route) => {
+          const response = await route.fetch();
+          let body = (await response.text()).replace(/@font-face\s*\{[^}]*\}/g, (face) => {
+            if (!spacer && !face.includes(family)) return face;
+            return face.replace(/\.woff2?(?=["')])/g, '$&?cold');
+          });
+          if (spacer)
+            body += `html:not([data-settled]) main::before{content:"";display:block;${spacer}}`;
+          await route.fulfill({ response, body });
+        });
+        const release = Promise.withResolvers<void>();
+        const origin = new URL(page.url()).origin;
+        const held: string[] = [];
+        await page.route(/\.woff2?\?cold$/, async (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin) return route.abort();
+          held.push(url.pathname);
+          await release.promise;
+          await route.continue();
+        });
+        try {
+          await page.goBack({ waitUntil: 'domcontentloaded', timeout: 5000 });
+          await expect(page).toHaveURL('/');
+          await expectLocalLinks(page);
+          await expect.poll(() => held).toContainEqual(expect.stringContaining(fontFile));
+          if (moveToTop) await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+          await waitForRestoration(page);
+          const pending = await page.evaluate(measure, family);
+          await test.info().attach('Pending homepage fonts', {
+            body: JSON.stringify({ held, before, clickedAt, pending }),
+            contentType: 'application/json',
+          });
+          expect(pending.font).toMatch(pendingFont);
+          if (layout === 'shorter') expect(pending.maxY).toBeLessThan(clickedAt.scrollY - 1);
+          if (layout === 'taller') expect(pending.maxY).toBeGreaterThan(before.maxY);
+          if (layout === 'unchanged') expect(pending.maxY).toBe(before.maxY);
+          if (moveToTop) {
+            expect(pending.y).toBeGreaterThan(0);
+            await page.keyboard.press(topKey);
+            await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+            expect((await page.evaluate(measure, family)).font).toMatch(pendingFont);
+          }
+          await page.evaluate(() => (document.documentElement.dataset.settled = ''));
+          await waitForRestoration(page);
+          // WebKit can retry native restoration on a fast response and mask the short layout.
+          if (layout === 'shorter') await page.waitForTimeout(1000);
+        } finally {
+          release.resolve();
+        }
+
+        await page.waitForLoadState();
+        await expect(page.locator('html')).toHaveAttribute('data-persisted', 'false');
+        await page.evaluate(() => document.fonts.ready);
+        await waitForRestoration(page);
+        await expectLocalLinks(page);
+        const settled = await page.evaluate(measure, family);
+        const restored = await focusPosition(page);
+        expect(restored.navigation).toBe('back_forward');
+        expect(settled.font).toBe('loaded');
+        expect(settled.maxY).toBe(before.maxY);
+        expect(settled.maxY).toBeGreaterThanOrEqual(clickedAt.scrollY);
+        if (moveToTop) {
+          expect(restored.y).toBe(0);
+          return;
+        }
+
+        const footerLink = await about.evaluate((link) => {
+          const { top, bottom } = link.getBoundingClientRect();
+          return { top, bottom };
+        });
+        const trace = await traceTabOrder(page);
+        await page.keyboard.press(tab);
+        await waitForRestoration(page, 15);
+        const after = await focusPosition(page);
+        const { bounds, summary, active } = await trace.jsonValue();
+        await trace.dispose();
+        await test.info().attach('Settled homepage and next Tab', {
+          body: JSON.stringify({ settled, footerLink, restored, after, summary, active }),
+          contentType: 'application/json',
+        });
+        expect.soft(Math.abs(restored.y - clickedAt.scrollY)).toBeLessThanOrEqual(1);
+        expect.soft(footerLink.top).toBeGreaterThanOrEqual(0);
+        expect.soft(Math.abs(footerLink.bottom - restored.height)).toBeLessThanOrEqual(1);
+        expect(summary).toBeGreaterThanOrEqual(0);
+        expect(firstVisibleStop(bounds, { ...restored, y: clickedAt.scrollY })).toBe(summary);
+        expect.soft(firstVisibleStop(bounds, restored)).toBe(summary);
+        expect(active).toBe(summary);
+        expectFullyVisible(after);
+        expect(after.y).toBe(restored.y);
+      });
+    }
+
     async function prepareWheel(page: Page) {
       const controls =
         'a, area, button, summary, input, select, textarea, label, [role="button"], [contenteditable]';
@@ -967,8 +1177,9 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), restored.y);
         await waitForRestoration(page);
         const trace = await traceTabOrder(page);
-        await page.keyboard.press('PageUp');
-        for (let i = 0; i < earlyTabs; i++) await page.keyboard.press(tab);
+        // Scroll can advance past the first link while Playwright traces separate key presses.
+        await page.keyboard.press(`PageUp+${tab}`);
+        for (let i = 1; i < earlyTabs; i++) await page.keyboard.press(tab);
         const step = lateKey === tab ? 1 : -1;
         await waitForAdjacentStopBelowViewport(trace, step);
         await page.keyboard.press(lateKey);
