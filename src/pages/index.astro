@@ -28,6 +28,85 @@ const terrainPath = withBase('/rising-water/terrain/');
     }
     if ((!target || target === '#hero-title') && (params.has('seed') || params.has('mode'))) {
       location.replace(terrainPath + search + hash);
+    } else if (window.navigation?.currentEntry?.key) {
+      trackReadingPosition();
+    }
+
+    function trackReadingPosition() {
+      const storageKey = () => {
+        const key = navigation.currentEntry?.key;
+        return key && 'home:reading:' + key;
+      };
+      const geometry = () => {
+        const { scrollHeight, clientWidth } = document.documentElement;
+        return [scrollHeight, clientWidth, innerWidth, innerHeight].join();
+      };
+      const takePosition = () => {
+        const key = storageKey();
+        if (!key) return;
+        try {
+          const value = sessionStorage.getItem(key);
+          sessionStorage.removeItem(key);
+          return value && JSON.parse(value);
+        } catch {
+          return;
+        }
+      };
+
+      window.addEventListener('pagehide', () => {
+        const key = storageKey();
+        if (!key) return;
+        try {
+          sessionStorage.setItem(key, JSON.stringify({ y: scrollY, geometry: geometry() }));
+        } catch {
+          // Storage may be blocked or full. Native restoration still runs.
+        }
+      });
+      window.addEventListener('popstate', takePosition);
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) takePosition();
+      });
+
+      const entryKey = navigation.currentEntry.key;
+      const saved = takePosition();
+      if (!Number.isFinite(saved?.y) || saved.y < 0) return;
+      if (performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
+
+      const pending = new AbortController();
+      const { signal } = pending;
+      const cancel = () => pending.abort();
+      for (const type of [
+        'keydown',
+        'pointerdown',
+        'touchstart',
+        'wheel',
+        'click',
+        'focusin',
+        'hashchange',
+        'popstate',
+        'pagehide',
+      ]) {
+        window.addEventListener(type, cancel, { capture: true, passive: true, signal });
+      }
+      window.addEventListener(
+        'load',
+        async () => {
+          await document.fonts.ready;
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+          if (signal.aborted) return;
+          cancel();
+          if (
+            navigation.currentEntry?.key !== entryKey ||
+            saved.geometry !== geometry() ||
+            saved.y > document.documentElement.scrollHeight - innerHeight
+          )
+            return;
+          if (Math.abs(scrollY - saved.y) > 1)
+            window.scrollTo({ top: saved.y, behavior: 'instant' });
+        },
+        { once: true, signal },
+      );
     }
   </script>
 
