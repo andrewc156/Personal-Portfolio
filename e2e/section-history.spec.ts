@@ -676,7 +676,8 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         const pendingFont = /^(loading|error|unloaded)$/;
         const family = layout === 'unchanged' ? 'IBM Plex Mono' : 'IBM Plex Sans';
         const fontFile = family.toLowerCase().replaceAll(' ', '-') + '-latin-400-normal';
-        const spacer = { shorter: 'margin-bottom:-60px', taller: 'height:60px', unchanged: '' }[
+        // Allow for 40px of fallback font growth plus the 24px gap below About.
+        const spacer = { shorter: 'margin-bottom:-120px', taller: 'height:60px', unchanged: '' }[
           layout
         ];
         const measure = (family: string) => ({
@@ -1176,8 +1177,9 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), restored.y);
         await waitForRestoration(page);
         const trace = await traceTabOrder(page);
-        await page.keyboard.press('PageUp');
-        for (let i = 0; i < earlyTabs; i++) await page.keyboard.press(tab);
+        // Scroll can advance past the first link while Playwright traces separate key presses.
+        await page.keyboard.press(`PageUp+${tab}`);
+        for (let i = 1; i < earlyTabs; i++) await page.keyboard.press(tab);
         const step = lateKey === tab ? 1 : -1;
         await waitForAdjacentStopBelowViewport(trace, step);
         await page.keyboard.press(lateKey);
