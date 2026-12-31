@@ -1065,6 +1065,91 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       });
     });
 
+    async function holdLastPageUpFrameUntilTab(page: Page, fromY: number) {
+      return page.evaluateHandle(async (fromY) => {
+        const frame = window.requestAnimationFrame;
+        let held = false;
+        window.requestAnimationFrame = (callback) =>
+          frame(function tick(time) {
+            if (held) frame(tick);
+            else callback(time);
+          });
+        let previous = scrollY;
+        let quiet = 0;
+        while (quiet < 2) {
+          await new Promise(frame);
+          quiet = fromY - scrollY > innerHeight / 2 && previous === scrollY ? quiet + 1 : 0;
+          previous = scrollY;
+        }
+        held = true;
+        const input = { trusted: false, prevented: false };
+        window.addEventListener('keydown', function resume(event) {
+          if (event.key !== 'Tab') return;
+          held = false;
+          window.requestAnimationFrame = frame;
+          window.removeEventListener('keydown', resume);
+          input.trusted = event.isTrusted;
+          input.prevented = event.defaultPrevented;
+        });
+        return input;
+      }, fromY);
+    }
+
+    for (const timing of ['as PageUp ends', 'after PageUp settles']) {
+      for (const scenario of ['starting on Open science', 'releasing Option']) {
+        const release = scenario === 'releasing Option';
+        if (release && tab === 'Tab') continue;
+        test(`cold Back from About, second Tab ${timing} when ${scenario}`, async ({ page }) => {
+          if (!release) await page.setViewportSize({ width: 667, height: 320 });
+          const restored = await coldBackFromAbout(page, !release && browserName === 'webkit');
+          const trace = await traceTabOrder(page);
+          await page.keyboard.press('PageUp');
+          await page.keyboard.press(tab);
+          const late = timing === 'as PageUp ends';
+          const input = late
+            ? await holdLastPageUpFrameUntilTab(page, restored.y)
+            : await waitForRestoration(page, 15);
+          await page.keyboard.press(release ? 'Tab' : tab);
+          if (input) {
+            expect(await input.jsonValue()).toEqual({ trusted: true, prevented: false });
+            await input.dispose();
+          }
+          await waitForRestoration(page, 15);
+          const after = await focusPosition(page);
+          const order = await trace.jsonValue();
+          await test.info().attach('Second Tab', {
+            body: JSON.stringify({ restored, order, after }),
+            contentType: 'application/json',
+          });
+          expectFullyVisible(after);
+          await expect(page.locator(':focus-visible')).toBeInViewport();
+          const { summary, bounds, starts, positions, focusedAtStart, presses, active } = order;
+          const first = firstVisibleStop(bounds, { ...restored, y: starts[0] });
+          expect(first).toBeGreaterThanOrEqual(0);
+          if (release) expect(summary).toBeGreaterThan(first + 1);
+          else expect(first).toBe(summary);
+          const destination = { ...restored, y: starts[1] };
+          expect(restored.y - destination.y).toBeGreaterThan(restored.height / 2);
+          expect(destination.y).toBe(Math.min(...positions));
+          const prior = late ? first : firstVisibleStop(bounds, destination);
+          expect(focusedAtStart).toEqual([-1, prior]);
+          const expected = release ? summary : prior + 1;
+          expect(presses).toEqual([late ? [first] : [first, prior], [expected]]);
+          expect(active).toBe(expected);
+          if (late || release) {
+            expect(bounds[expected].top).toBeGreaterThanOrEqual(destination.y + restored.height);
+            expect(after.y).toBeGreaterThan(destination.y);
+          } else expect(after.y).toBe(destination.y);
+          await page.keyboard.press(tab);
+          await settledKeyboardFocus(page, after);
+          const next = await trace.jsonValue();
+          expect(next.presses).toEqual([...presses, [expected + 1]]);
+          expect(next.active).toBe(expected + 1);
+          await trace.dispose();
+        });
+      }
+    }
+
     if (tab !== 'Tab') {
       test('cold Back from About, releasing Option immediately keeps focus in view after PageUp at 375×667', async ({
         page,
