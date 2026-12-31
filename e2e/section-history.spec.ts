@@ -524,6 +524,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         const activeIndex = () =>
           controls.findIndex((control) => control === document.activeElement);
         const starts: number[] = [];
+        const positionCounts: number[] = [];
         const focusedAtStart: number[] = [];
         const presses: number[][] = [];
         const transfers: { y: number; previousTop: number; top: number; bottom: number }[] = [];
@@ -533,6 +534,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           (event) => {
             if (event.key !== 'Tab') return;
             starts.push(scrollY);
+            positionCounts.push(positions.length);
             focusedAtStart.push(
               controls.findIndex((control) => control === document.activeElement),
             );
@@ -570,6 +572,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           ),
           bounds,
           positions,
+          positionCounts,
           starts,
           focusedAtStart,
           get active() {
@@ -1103,8 +1106,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           if (!release) await page.setViewportSize({ width: 667, height: 320 });
           const restored = await coldBackFromAbout(page, !release && browserName === 'webkit');
           const trace = await traceTabOrder(page);
-          await page.keyboard.press('PageUp');
-          await page.keyboard.press(tab);
+          await page.keyboard.press(`PageUp+${tab}`);
           const late = timing === 'as PageUp ends';
           const input = late
             ? await holdLastPageUpFrameUntilTab(page, restored.y)
@@ -1128,18 +1130,38 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           expect(first).toBeGreaterThanOrEqual(0);
           if (release) expect(summary).toBeGreaterThan(first + 1);
           else expect(first).toBe(summary);
-          const destination = { ...restored, y: starts[1] };
-          expect(restored.y - destination.y).toBeGreaterThan(restored.height / 2);
-          expect(destination.y).toBe(Math.min(...positions));
-          const prior = late ? first : firstVisibleStop(bounds, destination);
+          const { height } = restored;
+          const destination = { y: starts[1], height };
+          expect(restored.y - destination.y).toBeGreaterThan(height / 2);
+          const beforeSecond = [...positions.slice(0, order.positionCounts[1]), destination.y];
+          const minimum = Math.min(...beforeSecond);
+          const original = bounds[first];
+          const retained = !late && minimum > 0 && original.top < minimum + height;
+          if (retained) {
+            expect(Math.round(destination.y)).toBe(
+              Math.round(Math.max(minimum, original.bottom - height)),
+            );
+            expect(fullyInView(original, destination)).toBe(true);
+            const alignment = beforeSecond.slice(beforeSecond.indexOf(minimum));
+            expect(Math.max(...alignment)).toBeLessThanOrEqual(destination.y);
+          } else expect(destination.y).toBe(minimum);
+          const transfer = !late && !retained;
+          const prior = transfer ? firstVisibleStop(bounds, destination) : first;
+          expect(prior).toBeGreaterThanOrEqual(0);
           expect(focusedAtStart).toEqual([-1, prior]);
+          expect(order.transfers).toHaveLength(transfer ? 1 : 0);
           const expected = release ? summary : prior + 1;
-          expect(presses).toEqual([late ? [first] : [first, prior], [expected]]);
+          expect(presses).toEqual([transfer ? [first, prior] : [first], [expected]]);
           expect(active).toBe(expected);
-          if (late || release) {
-            expect(bounds[expected].top).toBeGreaterThanOrEqual(destination.y + restored.height);
+          const target = bounds[expected];
+          const reveal = [...positions.slice(order.positionCounts[1]), after.y];
+          expect(Math.min(...reveal)).toBeGreaterThanOrEqual(destination.y);
+          if (late || release || (retained && !fullyInView(target, destination))) {
+            expect(target.top).toBeGreaterThanOrEqual(destination.y + height);
             expect(after.y).toBeGreaterThan(destination.y);
-          } else expect(after.y).toBe(destination.y);
+            const centered = (target.top + target.bottom - height) / 2;
+            expect(Math.max(...reveal)).toBeLessThanOrEqual(Math.ceil(centered));
+          } else expect(Math.max(...reveal)).toBe(destination.y);
           await page.keyboard.press(tab);
           await settledKeyboardFocus(page, after);
           const next = await trace.jsonValue();
