@@ -237,27 +237,27 @@ function trackHomeReading(): void {
   const { signal } = listeners;
   const stop = () => listeners.abort();
   const returnURL = location.href;
-  let pending: (PendingScroll & { fromY: number }) | undefined;
+  let pending: (PendingScroll & { fromY: number; stableFrames: number }) | undefined;
 
   const cancelScroll = () => {
     if (pending?.tab) stop();
     pending = undefined;
   };
   const observeScroll = (input: PendingScroll) => {
-    const scroll = { ...input, fromY: window.scrollY };
+    const scroll = { ...input, fromY: window.scrollY, stableFrames: 0 };
     const { direction, fromY } = scroll;
     const wheel = direction === 'wheel';
     pending = scroll;
     let lastY = fromY;
-    let stableFrames = 0;
     const check = () => {
       if (signal.aborted || pending !== scroll) return;
       if (pending.tab && document.activeElement !== pending.tab.target) return stop();
       const y = window.scrollY;
       if (!wheel && (direction === 'down' ? y < lastY : y > lastY)) return cancelScroll();
-      stableFrames = y === lastY ? stableFrames + 1 : 0;
+      scroll.stableFrames = y === lastY ? scroll.stableFrames + 1 : 0;
       lastY = y;
-      const settled = stableFrames >= (y === fromY ? HOME_SCROLL_START_FRAMES : STABLE_FRAMES);
+      const settled =
+        scroll.stableFrames >= (y === fromY ? HOME_SCROLL_START_FRAMES : STABLE_FRAMES);
       if (settled || (!wheel && y === 0 && direction !== 'down')) {
         const { tab } = pending;
         cancelScroll();
@@ -269,12 +269,13 @@ function trackHomeReading(): void {
     requestAnimationFrame(check);
   };
   const onFocus = (event: FocusEvent) => {
-    const tab = pending?.tab;
-    if (!tab) {
+    if (!pending?.tab) {
       if (!focusAtRoot()) stop();
       return;
     }
+    const { tab } = pending;
     if (tab.target || !(event.target instanceof HTMLElement)) return stop();
+    if (pending.direction !== 'wheel') pending.stableFrames = 0;
     if (event.target instanceof HTMLAnchorElement) tab.lastLinkAltKey = tab.altKey;
     tab.target = event.target;
   };
