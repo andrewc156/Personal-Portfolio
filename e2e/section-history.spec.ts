@@ -2451,6 +2451,71 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await checkWrappedFooter(page, 'fragment');
         });
 
+        test('late wheel up after an earlier scroll keeps both stops at the wheel destination', async ({
+          page,
+        }) => {
+          await settledBackFromOverview(page);
+          await page.evaluate(() => scrollTo({ top: 650, behavior: 'instant' }));
+          await waitForRestoration(page);
+          expect(await page.evaluate(() => scrollY)).toBe(650);
+          const before = await wheelAtRest(page, -150);
+          await checkLateWheelStops(page, before);
+        });
+
+        for (const [destination, wheel] of [
+          [500, false],
+          ['bottom', false],
+          ['bottom', true],
+        ] as const) {
+          test(`earlier scroll to ${destination} ${wheel ? 'with a blocked' : 'without a'} late wheel keeps native Skip access`, async ({
+            page,
+          }) => {
+            await settledBackFromOverview(page);
+            await page.evaluate((destination) => {
+              const top =
+                destination === 'bottom' ? document.documentElement.scrollHeight : destination;
+              scrollTo({ top, behavior: 'instant' });
+            }, destination);
+            await waitForRestoration(page);
+            const y = await page.evaluate(() => scrollY);
+            if (destination === 'bottom') {
+              const end = await page.evaluate(
+                () => document.documentElement.scrollHeight - innerHeight,
+              );
+              expect(Math.abs(y - end)).toBeLessThan(1);
+            } else expect(y).toBe(destination);
+            if (wheel) expect((await wheelAtRest(page, 500, 'blocked')).y).toBe(y);
+            await expect(page.locator('body')).toBeFocused();
+            await page.keyboard.press(tab);
+            await expect(page.locator('.skip-link')).toBeFocused();
+            await waitForRestoration(page);
+            await page.keyboard.press(tab);
+            await expect(page.locator('.wordmark')).toBeFocused();
+            await waitForRestoration(page);
+            expect(await page.evaluate(() => scrollY)).toBe(0);
+          });
+        }
+
+        for (const [kind, delta] of [
+          ['nonmoving', -300],
+          ['canceled', 500],
+        ] as const) {
+          test(`a ${kind} late wheel cannot claim a later script scroll`, async ({ page }) => {
+            await settledBackFromOverview(page);
+            const checkWheel = await prepareWheel(page);
+            if (kind === 'canceled') await cancelWheel(page, 1);
+            await page.mouse.wheel(0, delta);
+            await waitForRestoration(page, 15);
+            await checkWheel({ down: delta > 0, prevented: kind === 'canceled' });
+            expect(await page.evaluate(() => scrollY)).toBe(0);
+            await page.evaluate(() => scrollTo({ top: 500, behavior: 'instant' }));
+            await waitForRestoration(page);
+            expect(await page.evaluate(() => scrollY)).toBe(500);
+            await page.keyboard.press(tab);
+            await expect(page.locator('.skip-link')).toBeFocused();
+          });
+        }
+
         async function cancelWheel(page: Page, ordinal: 1 | 2) {
           await page.evaluate((ordinal) => {
             let count = 0;
@@ -2463,6 +2528,15 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           }, ordinal);
           await waitForRestoration(page);
         }
+
+        test('a canceled wheel preserves an earlier late wheel scroll', async ({ page }) => {
+          await settledBackFromOverview(page);
+          await cancelWheel(page, 2);
+          const before = await wheelAtRest(page, 500);
+          const after = await wheelAtRest(page, 100, 'canceled');
+          expect(after).toMatchObject({ tag: 'body', y: before.y });
+          await checkLateWheelStops(page, before);
+        });
 
         for (const [path, restore, delta] of [
           ['Back from Overview', settledBackFromOverview, 500],
