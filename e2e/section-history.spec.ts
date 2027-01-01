@@ -2241,13 +2241,16 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         }
 
         async function earlyWheelAtRest(page: Page, delta: number) {
-          const before = await wheelAtRest(page, delta);
-          const elapsed = await page.evaluate(
-            () => performance.measure('Back to wheel', 'back', 'wheel').duration,
-          );
-          expect(elapsed).toBeGreaterThan(0);
-          expect(elapsed).toBeLessThan(1000);
-          return before;
+          try {
+            return await wheelAtRest(page, delta);
+          } finally {
+            const elapsed = await page.evaluate(
+              () => performance.measure('Back to wheel', 'back', 'wheel').duration,
+            );
+            await test.info().attach('Back to wheel (ms)', { body: String(elapsed) });
+            expect(elapsed).toBeGreaterThan(0);
+            expect(elapsed).toBeLessThan(1000);
+          }
         }
 
         for (const delta of [30, 500]) {
@@ -2270,11 +2273,56 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           });
         }
 
-        for (const kind of ['canceled', 'nonmoving']) {
-          test(`a ${kind} early wheel preserves delayed restoration after Back`, async ({
+        async function pressEscape(page: Page, thenTab = false) {
+          const trace = await page.evaluateHandle((thenTab) => {
+            const keys: { key: string; frame: number }[] = [];
+            let frame = 0;
+            const countFrame = () => {
+              frame++;
+              if (keys.length < 2) requestAnimationFrame(countFrame);
+            };
+            function onKey(event: KeyboardEvent) {
+              if (!event.isTrusted || event.key === 'Alt') return;
+              keys.push({ key: event.key, frame });
+              if (thenTab && keys.length === 1) requestAnimationFrame(countFrame);
+              else window.removeEventListener('keydown', onKey);
+            }
+            window.addEventListener('keydown', onKey);
+            return keys;
+          }, thenTab);
+          await page.keyboard.press('Escape');
+          if (thenTab) await page.keyboard.press(tab);
+          const keys = await trace.jsonValue();
+          await trace.dispose();
+          await test.info().attach('Keydown frames after Back', {
+            body: JSON.stringify(keys),
+            contentType: 'application/json',
+          });
+          expect(keys.map(({ key }) => key)).toEqual(thenTab ? ['Escape', 'Tab'] : ['Escape']);
+          if (thenTab) expect(keys[1].frame - keys[0].frame).toBeLessThan(3);
+        }
+
+        test('Escape before an early wheel keeps body focused until Tab after Back', async ({
+          page,
+        }) => {
+          await prepareEarlyWheelAfterBack(page);
+          await pressEscape(page);
+          const before = await earlyWheelAtRest(page, 500);
+          expect(before.tag).toBe('body');
+          await checkLateWheelStops(page, before);
+        });
+
+        for (const [kind, escape] of [
+          ['canceled', false],
+          ['nonmoving', false],
+          ['canceled', true],
+          ['nonmoving', true],
+        ] as const) {
+          test(`a ${kind} early wheel${escape ? ' after Escape' : ''} preserves delayed restoration after Back`, async ({
             page,
           }) => {
             await prepareEarlyWheelAfterBack(page);
+            if (escape) await pressEscape(page);
             const canceled = kind === 'canceled';
             if (canceled) await cancelWheel(page, 1);
             const checkWheel = await prepareWheel(page);
@@ -2306,24 +2354,27 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           });
         }
 
-        test('early wheel of 500px after settled Back keeps Skip selected by Tab', async ({
-          page,
-        }) => {
-          await prepareEarlyWheelAfterBack(page);
-          const trace = await traceTabOrder(page);
-          const skip = page.locator('.skip-link');
-          await page.keyboard.press(tab);
-          await expect(skip).toBeFocused();
+        for (const input of ['Tab', 'Escape then Tab']) {
+          test(`early wheel of 500px after settled Back keeps Skip selected by ${input}`, async ({
+            page,
+          }) => {
+            await prepareEarlyWheelAfterBack(page);
+            const trace = await traceTabOrder(page);
+            const skip = page.locator('.skip-link');
+            if (input === 'Tab') await page.keyboard.press(tab);
+            else await pressEscape(page, true);
+            await expect(skip).toBeFocused();
 
-          const before = await earlyWheelAtRest(page, 500);
-          expect(before.bottom).toBeLessThan(0);
-          await expect(skip).toBeFocused();
-          await page.keyboard.press(tab);
-          await waitForRestoration(page);
-          await expect(page.locator('.site-header .wordmark')).toBeFocused();
-          expect((await trace.jsonValue()).presses).toEqual([[0], [1]]);
-          await trace.dispose();
-        });
+            const before = await earlyWheelAtRest(page, 500);
+            expect(before.bottom).toBeLessThan(0);
+            await expect(skip).toBeFocused();
+            await page.keyboard.press(tab);
+            await waitForRestoration(page);
+            await expect(page.locator('.site-header .wordmark')).toBeFocused();
+            expect((await trace.jsonValue()).presses).toEqual([[0], [1]]);
+            await trace.dispose();
+          });
+        }
 
         test('late wheel with the header still visible keeps Skip and the wordmark', async ({
           page,
