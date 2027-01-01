@@ -1511,18 +1511,71 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), restored.y);
         await waitForRestoration(page);
         const trace = await traceTabOrder(page);
+        const input = await trace.evaluateHandle((order) => {
+          const events: {
+            key: string;
+            time: number;
+            y: number;
+            active: number;
+            transfers: number;
+          }[] = [];
+          for (const type of ['keydown', 'keyup'] as const) {
+            window.addEventListener(
+              type,
+              (event) => {
+                order.positions.push(scrollY);
+                events.push({
+                  key: [type, event.key, !event.isTrusted && 'untrusted', event.repeat && 'repeat']
+                    .filter(Boolean)
+                    .join(' '),
+                  time: event.timeStamp,
+                  y: scrollY,
+                  active: order.active,
+                  transfers: order.transfers.length,
+                });
+              },
+              true,
+            );
+          }
+          const transferTimes: number[] = [];
+          window.addEventListener(
+            'focusin',
+            (event) => {
+              if (order.transfers.length > transferTimes.length)
+                transferTimes.push(event.timeStamp);
+            },
+            true,
+          );
+          return { events, transferTimes };
+        });
         // Scroll can advance past the first link while Playwright traces separate key presses.
         await page.keyboard.press(`PageUp+${tab}`);
         for (let i = 1; i < earlyTabs; i++) await page.keyboard.press(tab);
         const step = lateKey === tab ? 1 : -1;
         await waitForAdjacentStopBelowViewport(trace, step);
         await page.keyboard.press(lateKey);
-        const after = await settledKeyboardFocus(page, restored);
-        const order = await trace.jsonValue();
-        await test.info().attach('Tab after target left view', {
-          body: JSON.stringify({ destination, order }),
-          contentType: 'application/json',
-        });
+        await waitForRestoration(page, 15);
+        const saveEvidence = async () => {
+          const { events, transferTimes, order } = await input.evaluate(
+            (input, order) => ({ ...input, order }),
+            trace,
+          );
+          const after = await focusPosition(page);
+          for (const [name, body] of [
+            ['PageUp input', { destination, events, transferTimes }],
+            ['Tab after target left view', { destination, order }],
+            ['Keyboard scroll', { restored, after }],
+          ] as const) {
+            await test.info().attach(name, {
+              body: JSON.stringify(body),
+              contentType: 'application/json',
+            });
+          }
+          await input.dispose();
+          return { events, order, after, transferTimes };
+        };
+        const { order, after } = await saveEvidence();
+        expectFullyVisible(after);
         const { bounds, starts, presses, positions, transfers } = order;
         const first = firstVisibleStop(bounds, { y: starts[0], height });
         expect(first).toBeGreaterThanOrEqual(0);
