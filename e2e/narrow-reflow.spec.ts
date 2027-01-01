@@ -268,16 +268,46 @@ for (const width of [280, 300, 320, 375]) {
     test('missing page keeps its message, illustration and home link', async ({ page }) => {
       const response = await page.goto('/no-such-page/');
       expect(response?.status()).toBe(404);
-      await checkReflow(page, '#nf-title', 34, [
-        '.not-found > div',
-        '.not-found p',
-        '.not-found a[href="/"]',
-        '.not-found figure',
+      await expect(page.locator('#nf-title')).toHaveText('This page has gone under water.');
+      await expect(page.locator('.not-found p')).toHaveText([
+        'Error 404',
+        'The address may be mistyped, or the page may have moved.',
       ]);
+      await checkReflow(
+        page,
+        '#nf-title',
+        34,
+        [
+          '.not-found > div',
+          '.not-found p',
+          '.not-found a[href="/"]',
+          '.not-found figure',
+          '.not-found figure svg',
+        ],
+        [100, 200, 250, 300, 400],
+      );
       const home = page.getByRole('link', { name: 'Go to the home page', exact: true });
       await expect(home).toHaveJSProperty('href', new URL('/', page.url()).href);
+      await page.keyboard.press('Tab');
       await home.focus();
       await expect(home).toBeFocused();
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = '400%';
+        await document.fonts.ready;
+      });
+      await expect(home).toHaveCSS('font-size', '68px');
+      await expect(home).toBeFocused();
+      await expect(home).toHaveCSS('outline-style', 'solid');
+      const { clearance, extent } = await home.evaluate((link) => {
+        const box = link.getBoundingClientRect();
+        const style = getComputedStyle(link);
+        return {
+          clearance: Math.min(box.left, innerWidth - box.right),
+          extent: parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+        };
+      });
+      expect(extent).toBeGreaterThan(0);
+      expect(clearance).toBeGreaterThanOrEqual(extent);
     });
   });
 }
