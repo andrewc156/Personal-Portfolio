@@ -18,6 +18,7 @@ All five problems reproduced on [the version tested](https://github.com/andrewc1
 
 The counts and issue index reflect the December 28 snapshot. Later reports appear here.
 
+- **[#242](https://github.com/andrewc156/Personal-Portfolio/issues/242) · The terrain link overflows without JavaScript, January 1, 2027 UTC.** At 400% text in a 280 px window, the last word of “View the Rising water terrain illustration” ended at x = 333.57–333.59 in Chromium, Firefox and WebKit. Letting long text wrap in the homepage sections reduced the page width from 349 to 334 px. The page still extended 54 px beyond the viewport.
 - **[#239](https://github.com/andrewc156/Personal-Portfolio/issues/239) · Scrolling can take focus away from Skip to content after Escape, January 1, 2027 UTC.** Return from Research, press Escape and then Tab, and scroll 500 px. When the two keys were at most two animation frames apart, Skip lost focus in all 15 trials on a local build matching [main](https://github.com/andrewc156/Personal-Portfolio/commit/40032b7526df701a165460d6b5eb71d4e612523a). In Chromium, Firefox and WebKit, the next Tab reached All work instead of the site name.
 - **[#235](https://github.com/andrewc156/Personal-Portfolio/issues/235) · The 404 message extends beyond the screen at 400% text, January 1, 2027 UTC.** In a 280 × 568 window, the document was 330 px wide in Chromium, Firefox and WebKit. The heading extended about 50 px past the right edge. In Chromium, the link back to the homepage also extended 11 px past it.
 - **[#234](https://github.com/andrewc156/Personal-Portfolio/issues/234) · The homepage Research section overflows at 400% text, January 1, 2027 UTC.** In the same 280 × 568 window, all three browsers measured a 349 px document. The Research heading reached the right edge of that wider page. Several links and the Overview arrow also extended past the viewport in Chromium.
@@ -53,6 +54,8 @@ The counts and issue index reflect the December 28 snapshot. Later reports appea
 **A single key can change how the page restores focus.** For #190 and #239, compare Tab alone with Escape followed by Tab. Record focus before and after scrolling. In #239, the page scrolled down 500 px and stayed there, but Skip to content lost focus.
 
 **Measure the page before the first Tab.** In #196, About grew from 280 to 307 px when the skip link received focus in Chromium and WebKit. Firefox already measured 307 px before Tab. The homepage and 404 page stayed wider than the viewport even after the skip link fit. Check document width and focus ring bounds separately, with scripts enabled and disabled.
+
+**Check the fallback link separately.** With Skip fixed at 400% text, the homepage was still 349 px wide and the 404 page was 330 px wide in a 280 px window. In #242, the terrain link outside the homepage sections still overflowed after the change for #234. Check the last word and the focus ring with JavaScript off.
 
 **The right tab order can still leave the reader lost.** For #192, #193, #213–215 and #217, check the name and bounds of the focused control before and after scrolling, then press the next key. Report fully hidden and partly clipped controls separately. When fonts are slow, record the position before the first key and before the fonts arrive to identify what caused the jump.
 
