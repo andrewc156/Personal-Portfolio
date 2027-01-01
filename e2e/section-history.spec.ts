@@ -2180,6 +2180,72 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           }
         }
 
+        async function checkWrappedFooter(page: Page, history: 'fragment' | 'cold') {
+          const footer = page.getByRole('contentinfo');
+          const about = footer.getByRole('link', { name: 'About', exact: true });
+          const source = footer.getByRole('link', { name: 'Source', exact: true });
+          await expect(about).toBeInViewport();
+          await expect(about).not.toBeInViewport({ ratio: 1 });
+          await expect(source).toBeInViewport({ ratio: 1 });
+          expect(
+            await page.evaluate(() => document.activeElement?.matches('a, button, summary')),
+          ).toBe(false);
+          const trace = await traceTabOrder(page);
+          const before = await focusPosition(page);
+          await page.keyboard.press(tab);
+          await waitForRestoration(page);
+          await expect(source).toBeFocused();
+          expect(
+            await source.evaluate((link) => {
+              const style = getComputedStyle(link);
+              const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+              const { top, bottom } = link.getBoundingClientRect();
+              return (
+                link.matches(':focus-visible') &&
+                ring > 0 &&
+                top >= ring &&
+                bottom + ring <= innerHeight
+              );
+            }),
+          ).toBe(true);
+          const { count, presses, positions } = await trace.jsonValue();
+          await trace.dispose();
+          expect(presses).toEqual([[count - 1]]);
+          expect(positions.every((y) => y === before.y)).toBe(true);
+          await checkNativeExit(page, history, 'source');
+        }
+
+        test('wrapped footer after fragment Back leaves About unfocused until reverse Tab', async ({
+          page,
+        }) => {
+          await enlargeText(page, 300);
+          await page.setViewportSize({ width: 320, height: 240 });
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await openHomeForReturn(page);
+          await page.evaluate(() =>
+            scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+          );
+          await waitForRestoration(page);
+          const end = await page.evaluate(() => scrollY);
+          await page.goto('/#research');
+          await expect(page.locator('#research')).toBeInViewport();
+          await waitForRestoration(page);
+          const links = await page.evaluateHandle(() => {
+            const focused: string[] = [];
+            document.addEventListener('focusin', ({ target }) => {
+              if (target instanceof HTMLAnchorElement) focused.push(target.textContent!.trim());
+            });
+            return focused;
+          });
+          await returnHome(page, '/');
+          await page.waitForTimeout(1100);
+          await waitForRestoration(page);
+          expect(await page.evaluate(() => scrollY)).toBe(end);
+          expect(await links.jsonValue()).toEqual([]);
+          await links.dispose();
+          await checkWrappedFooter(page, 'fragment');
+        });
+
         for (const [path, restore] of [
           ['Back from Overview', settledBackFromOverview, 500],
           ['cold Back from About and PageUp then Tab', settledPageUp, 300],
