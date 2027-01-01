@@ -1,4 +1,7 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { RIVERNETS_PDF, RIVERNETS_POSTER } from './content';
 
 const topic = '/research/water-quality/';
@@ -22,70 +25,319 @@ for (const width of [375, 1280]) {
     await expect(links).toHaveCount(2);
     await expect(links.first()).toHaveAttribute('href', RIVERNETS_PDF);
 
-    await row.getByRole('link', { name: label, exact: true }).click();
+    const poster = row.getByRole('link', { name: label, exact: true });
+    await expect(poster).toHaveAttribute('href', RIVERNETS_POSTER);
+    await poster.click();
     await expect(page).toHaveURL(RIVERNETS_POSTER);
     const back = page.getByRole('link', { name: 'Water quality research' });
+    await expect(back).toHaveAttribute('href', topic);
     await back.click();
     await expect(page).toHaveURL(topic);
   });
 }
 
-test('arrow keys reveal every whole score beside its row label at 320px with enlarged, spaced text', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+async function posterTables(page: Page, width: number, spacing: string, size = '200%') {
+  await page.setViewportSize({ width, height: width === 280 ? 700 : 568 });
   await page.goto(RIVERNETS_POSTER);
-  await page.evaluate(async () => {
-    document.documentElement.style.fontSize = '200%';
-    for (const element of document.querySelectorAll<HTMLElement>('main *')) {
-      element.style.letterSpacing = '.12em';
-    }
-    await document.fonts.ready;
-  });
-
+  await page.evaluate(
+    ({ size, spacing }) => {
+      document.documentElement.style.fontSize = size;
+      for (const element of document.querySelectorAll<HTMLElement>('main *')) {
+        element.style.letterSpacing = spacing;
+      }
+    },
+    { size, spacing },
+  );
   const regions = page.getByRole('region').filter({ has: page.getByRole('table') });
   await expect(regions).toHaveCount(4);
-  for (const region of await regions.all()) {
-    await region.scrollIntoViewIfNeeded();
-    await region.focus();
-    let unread: string[] | undefined;
-    for (;;) {
-      const { clipped, atEnd } = await region.evaluate((box) => {
-        const bounds = box.getBoundingClientRect();
-        const range = document.createRange();
-        const clipped: string[] = [];
-        for (const row of box.querySelectorAll('tbody tr')) {
-          const label = row.querySelector('th')!;
-          const left = Math.max(bounds.left, label.getBoundingClientRect().right);
-          for (const cell of row.querySelectorAll('td')) {
-            if (cell.innerText === 'Not reported') continue;
-            range.selectNodeContents(cell);
-            const text = range.getBoundingClientRect();
-            if (!text.width || text.left < left || text.right > bounds.right) {
-              clipped.push(`${label.innerText}, column ${cell.cellIndex}: ${range.toString()}`);
-            }
-          }
-        }
-        return { clipped, atEnd: box.scrollLeft + box.clientWidth >= box.scrollWidth - 1 };
-      });
-      unread = unread?.filter((score) => clipped.includes(score)) ?? clipped;
-      if (atEnd) break;
+  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
+  return regions;
+}
 
-      const stop = await region.evaluateHandle((box) => ({
-        settled: new Promise<void>((resolve) => {
-          box.addEventListener('scrollend', () => resolve(), { once: true });
-        }),
-      }));
-      await page.keyboard.press('ArrowRight');
-      await stop.evaluate(({ settled }) => settled);
-      await stop.dispose();
+async function waitForRest(region: Locator, previousOffset?: number) {
+  let previous: number[] = [];
+  let stable = 0;
+  await expect
+    .poll(
+      async () => {
+        const current = await region.evaluate((box) => {
+          const cells = Array.from(
+            box.querySelectorAll('th, td'),
+            (cell) => cell.getBoundingClientRect().left,
+          );
+          return [box.scrollLeft, ...cells];
+        });
+        const unchanged =
+          current.length > 1 &&
+          current.length === previous.length &&
+          current.every((value, i) => value === previous[i]);
+        stable = unchanged && current[0] !== previousOffset ? stable + 1 : 0;
+        previous = current;
+        return stable;
+      },
+      { timeout: 2000, intervals: [50] },
+    )
+    .toBeGreaterThanOrEqual(3);
+}
+
+async function settledScores(region: Locator, previousOffset?: number) {
+  await waitForRest(region, previousOffset);
+  return region.evaluate(scorePosition);
+}
+
+function scorePosition(box: Element) {
+  const bounds = box.getBoundingClientRect();
+  const range = document.createRange();
+  const rows = box.querySelector('table')!.rows;
+  const visible: number[] = [];
+  for (const row of rows) {
+    const label = row.cells[0];
+    const header = label.getBoundingClientRect();
+    if (Math.abs(header.left - bounds.left) > 1) throw new Error(`Lost label: ${label.innerText}`);
+    for (const cell of row.cells) {
+      range.selectNodeContents(cell);
+      const text = range.getBoundingClientRect();
+      const rect = cell.getBoundingClientRect();
+      const left = cell === label ? bounds.left : header.right;
+      const inView = text.right > left + 1 && text.left < bounds.right - 1;
+      if (
+        !text.width ||
+        !cell.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
+        text.left < rect.left - 1 ||
+        text.right > rect.right + 1 ||
+        (inView && (text.left < left - 1 || text.right > bounds.right + 1))
+      ) {
+        throw new Error(
+          `Clipped at ${box.scrollLeft}: ${label.innerText}, column ${cell.cellIndex}, ${range}`,
+        );
+      }
+      if (cell === label) {
+        if (!inView) throw new Error(`Hidden label: ${label.innerText}`);
+      } else if (row === rows[0]) {
+        if (inView) visible.push(cell.cellIndex);
+      } else if (visible.includes(cell.cellIndex) !== inView) {
+        throw new Error(`Score and heading do not align: ${label.innerText}, ${range}`);
+      }
     }
-    expect(unread).toEqual([]);
   }
-});
+  if (!visible.length) throw new Error(`No visible scores at ${box.scrollLeft}`);
+  return {
+    visible,
+    firstRow: visible.map((column) => ({
+      column,
+      heading: rows[0].cells[column].innerText,
+      label: rows[1].cells[0].innerText,
+      value: rows[1].cells[column].innerText,
+    })),
+    columns: rows[0].cells.length - 1,
+    offset: box.scrollLeft,
+    end: box.scrollWidth - box.clientWidth,
+  };
+}
+
+async function wheel(region: Locator, delta: number) {
+  expect(await region.evaluate((box) => box.matches(':hover'))).toBe(true);
+  const stop = await region.evaluateHandle((box) => {
+    const state = { settled: false };
+    box.addEventListener(
+      'scrollend',
+      () => {
+        state.settled = true;
+      },
+      { once: true },
+    );
+    return state;
+  });
+  await region.page().mouse.wheel(delta, 0);
+  await expect
+    .poll(() => stop.evaluate((state) => state.settled), { timeout: 2000, intervals: [50] })
+    .toBe(true);
+  await stop.dispose();
+}
+
+async function expectWholeScores(region: Locator, direction: 'right' | 'left', wheelStep?: number) {
+  const start = await settledScores(region);
+  expect(start.end).toBeGreaterThan(1);
+  const target = direction === 'right' ? start.end : 0;
+  expect(Math.abs(target - start.offset)).toBeGreaterThanOrEqual(start.end - 1);
+
+  const seen = new Set(start.visible);
+  const offsets = [start.offset];
+  let { offset } = start;
+  for (let step = 1; step <= 20 && Math.abs(target - offset) > 1; step++) {
+    if (wheelStep) {
+      await wheel(region, direction === 'right' ? wheelStep : -wheelStep);
+    } else {
+      await expect(region).toBeFocused();
+      await region.page().keyboard.press(direction === 'right' ? 'ArrowRight' : 'ArrowLeft');
+    }
+    const next = await settledScores(region, wheelStep ? undefined : offset);
+    const progress = direction === 'right' ? next.offset - offset : offset - next.offset;
+    expect(progress, `scrolling ${direction} at step ${step}`).toBeGreaterThan(0);
+    offset = next.offset;
+    offsets.push(offset);
+    for (const column of next.visible) seen.add(column);
+  }
+  expect(Math.abs(target - offset)).toBeLessThanOrEqual(1);
+  const columns = Array.from({ length: start.columns }, (_, i) => i + 1);
+  const missing = columns.filter((column) => !seen.has(column));
+  expect(
+    missing,
+    `Missing score columns scrolling ${direction} at offsets ${offsets.join(', ')}`,
+  ).toEqual([]);
+}
+
+for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
+  const { defaultBrowserType: browserName, userAgent } = devices[device];
+  const scores = test.extend({
+    browserName,
+    launchOptions: async ({ launchOptions }, use) => {
+      if (browserName !== 'firefox' || process.platform !== 'darwin') return use(launchOptions);
+      const home = await mkdtemp(join(tmpdir(), 'poster-scores-'));
+      try {
+        await mkdir(join(home, 'Library', 'Application Support'), { recursive: true });
+        await mkdir(join(home, 'Downloads'));
+        await mkdir(join(home, 'Documents'));
+        await use({ ...launchOptions, env: { ...launchOptions.env, CFFIXED_USER_HOME: home } });
+      } finally {
+        await rm(home, { recursive: true, force: true });
+      }
+    },
+  });
+  scores.describe(browserName, () => {
+    scores.use({ userAgent });
+
+    const walks = [undefined, 60, 100].flatMap((wheelStep) =>
+      ['normal', '.12em'].map((spacing) => ({ width: 320, size: '200%', spacing, wheelStep })),
+    );
+    walks.push({ width: 375, size: '250%', spacing: '.12em', wheelStep: undefined });
+    if (browserName === 'webkit') {
+      walks.push(
+        { width: 320, size: '150%', spacing: 'normal', wheelStep: 100 },
+        { width: 300, size: '125%', spacing: 'normal', wheelStep: 100 },
+      );
+    }
+    for (const { width, size, spacing, wheelStep } of walks) {
+      const gesture = wheelStep ? `${wheelStep}px horizontal wheel steps` : 'arrow keys';
+      scores(
+        `${gesture} reveal every whole score beside its row label at ${width}px with ${size} text and ${spacing} spacing`,
+        async ({ page }) => {
+          const regions = await posterTables(page, width, spacing, size);
+          for (const region of await regions.all()) {
+            await region.scrollIntoViewIfNeeded();
+            if (wheelStep) {
+              await region.hover();
+            } else {
+              await region.focus();
+              await expect(region).toBeFocused();
+            }
+            await expectWholeScores(region, 'right', wheelStep);
+            await expectWholeScores(region, 'left', wheelStep);
+          }
+        },
+      );
+    }
+
+    if (browserName === 'chromium') {
+      for (const spacing of ['normal', '.12em']) {
+        scores(
+          `60px horizontal wheel steps reveal every whole score in tables with shorter scores at 280px with 250% text and ${spacing} spacing`,
+          async ({ page }) => {
+            const regions = await posterTables(page, 280, spacing, '250%');
+            const tables = regions.filter({
+              has: page.getByRole('columnheader', { name: /^(Model|Measure and model|Subbasin)$/ }),
+            });
+            await expect(tables).toHaveCount(3);
+            for (const region of await tables.all()) {
+              await region.hover();
+              await expectWholeScores(region, 'right', 60);
+              await expectWholeScores(region, 'left', 60);
+            }
+          },
+        );
+      }
+    }
+
+    const conductance = {
+      column: 3,
+      heading: 'Specific conductance',
+      label: 'Graph-Laplacian',
+      value: '0.38',
+    };
+    const oxygen = {
+      column: 2,
+      heading: 'Dissolved oxygen',
+      label: 'Graph-Laplacian',
+      value: '0.70',
+    };
+    const fullModel = { ...conductance, label: 'None (full model)', value: '0.315' };
+    for (const [width, start, inline, target, size = '200%', spacing = 'normal'] of [
+      [320, 1, 'nearest', conductance],
+      [375, 1, 'nearest', conductance],
+      [375, 2, 'nearest', conductance],
+      [375, 4, 'nearest', conductance],
+      [375, 1, 'center', conductance],
+      [375, 1, 'start', oxygen],
+      [375, 4, 'end', oxygen],
+      [320, 1, 'center', conductance, '250%', '.12em'],
+      [320, 1, 'center', fullModel, '250%', '.12em'],
+    ] as const) {
+      scores(
+        `${inline} scrollIntoView reveals ${target.heading} for ${target.label} from column ${start} at ${width}px with ${size} text and ${spacing} spacing`,
+        async ({ page }) => {
+          const regions = await posterTables(page, width, spacing, size);
+          const region = regions.filter({
+            has: page.getByRole('rowheader', { name: target.label, exact: true }),
+          });
+          await region.scrollIntoViewIfNeeded();
+          await region.focus();
+          let position = await settledScores(region);
+          expect(position.offset).toBe(0);
+          for (let column = 1; column < start; column++) {
+            await expect(region).toBeFocused();
+            await page.keyboard.press('ArrowRight');
+            position = await settledScores(region, position.offset);
+            expect(position.visible).toContain(column + 1);
+          }
+          expect(position.visible).toContain(start);
+          if (start === 4) expect(Math.abs(position.end - position.offset)).toBeLessThanOrEqual(1);
+
+          const score = region
+            .getByRole('row')
+            .nth(1)
+            .getByRole('cell')
+            .nth(target.column - 1);
+          await score.evaluate(
+            (cell, inline) => cell.scrollIntoView({ block: 'nearest', inline }),
+            inline,
+          );
+          const result = await settledScores(region);
+          expect(result.firstRow).toContainEqual(target);
+        },
+      );
+    }
+  });
+}
 
 test.describe('reading the full poster without JavaScript', () => {
   test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+
+  test('the Annual cycle minus sign stays visible at 280px on load and return with .12em spacing', async ({
+    page,
+  }) => {
+    const regions = await posterTables(page, 280, '.12em');
+    const annual = regions.nth(2).getByRole('row').filter({ hasText: 'Annual cycle' });
+    await expect(annual.getByRole('cell').first()).toHaveText('−0.721');
+    for (const region of await regions.all()) {
+      await region.scrollIntoViewIfNeeded();
+      expect((await settledScores(region)).visible).toContain(1);
+      await region.focus();
+      await expectVisibleFocus(region);
+      await expectWholeScores(region, 'right');
+      await expectWholeScores(region, 'left');
+      expect((await settledScores(region)).visible).toContain(1);
+    }
+  });
 
   test('Work, Research and CV each offer two consecutive keyboard destinations', async ({
     page,
@@ -101,6 +353,7 @@ test.describe('reading the full poster without JavaScript', () => {
       await page.keyboard.press('Shift+Tab');
       await expectVisibleFocus(pdf);
       await page.keyboard.press('Tab');
+      await expectVisibleFocus(text);
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(RIVERNETS_POSTER);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -121,7 +374,11 @@ test.describe('reading the full poster without JavaScript', () => {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
     });
-    await page.getByRole('link', { name: 'Jump to results' }).press('Enter');
+    const jump = page.getByRole('link', { name: 'Jump to results' });
+    await expect(jump).toHaveAttribute('href', '#results');
+    await jump.focus();
+    await expect(jump).toBeFocused();
+    await jump.press('Enter');
     await expect(page).toHaveURL(`${RIVERNETS_POSTER}#results`);
     await expectVisibleFocus(page.getByRole('heading', { level: 2, name: 'Results', exact: true }));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -172,42 +429,34 @@ test.describe('reading the full poster without JavaScript', () => {
       test(`poster labels and scores fit at both edges at ${width}px with ${size} text and ${spacing} spacing`, async ({
         page,
       }) => {
-        await page.setViewportSize({ width, height: 568 });
-        await page.goto(RIVERNETS_POSTER);
-        await page.evaluate(
-          async ({ size, spacing }) => {
-            document.documentElement.style.fontSize = size;
-            for (const element of document.querySelectorAll<HTMLElement>('main *')) {
-              element.style.letterSpacing = spacing;
-            }
-            await document.fonts.ready;
-          },
-          { size, spacing },
-        );
+        const regions = await posterTables(page, width, spacing, size);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-        const regions = page.getByRole('region').filter({ has: page.getByRole('table') });
-        await expect(regions).toHaveCount(4);
         for (const region of await regions.all()) {
-          const errors = await region.evaluate(
-            (box, maxLines) => {
-              const bounds = box.getBoundingClientRect();
-              const errors: string[] = [];
-              const range = document.createRange();
-              function checkText(element: Element) {
-                range.selectNodeContents(element);
-                const text = range.getBoundingClientRect();
-                const cell = element.getBoundingClientRect();
-                if (
-                  !element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
-                  !text.width ||
-                  text.left < Math.max(bounds.left, cell.left) - 1 ||
-                  text.right > Math.min(bounds.right, cell.right) + 1
-                )
-                  errors.push(`Clipped text: ${range.toString()}`);
-                return text;
-              }
-              for (const edge of ['left', 'right']) {
-                box.scrollLeft = edge === 'left' ? 0 : box.scrollWidth;
+          for (const edge of ['left', 'right']) {
+            await region.evaluate((box, edge) => {
+              box.scrollLeft = edge === 'left' ? 0 : box.scrollWidth;
+            }, edge);
+            await waitForRest(region);
+            const errors = await region.evaluate(
+              (box, { edge, maxLines }) => {
+                const bounds = box.getBoundingClientRect();
+                const errors: string[] = [];
+                const range = document.createRange();
+                function checkText(element: Element) {
+                  range.selectNodeContents(element);
+                  const text = range.getBoundingClientRect();
+                  const cell = element.getBoundingClientRect();
+                  if (
+                    !element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
+                    !text.width ||
+                    text.left < Math.max(bounds.left, cell.left) - 1 ||
+                    text.right > Math.min(bounds.right, cell.right) + 1
+                  )
+                    errors.push(`Clipped text: ${range.toString()}`);
+                  return text;
+                }
+                const target = edge === 'left' ? 0 : box.scrollWidth - box.clientWidth;
+                if (Math.abs(box.scrollLeft - target) > 1) errors.push(`Missed ${edge} edge`);
                 checkText(box.querySelector('caption')!);
                 for (const row of box.querySelectorAll('tr')) {
                   const label = row.cells[0];
@@ -227,12 +476,12 @@ test.describe('reading the full poster without JavaScript', () => {
                   )
                     errors.push(`${edge}: ${row.innerText}`);
                 }
-              }
-              return errors;
-            },
-            size === '100%' ? 4 : 8,
-          );
-          expect(errors).toEqual([]);
+                return errors;
+              },
+              { edge, maxLines: size === '100%' ? 4 : 8 },
+            );
+            expect(errors).toEqual([]);
+          }
         }
       });
     }
