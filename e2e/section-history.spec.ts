@@ -2128,7 +2128,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         }
 
         async function settledPageUp(page: Page) {
-          await page.setViewportSize({ width: 1280, height: 680 });
+          await page.setViewportSize({ width: 1280, height: 800 });
           await coldBackFromAbout(page);
           await page.waitForTimeout(1100);
           await page.keyboard.press('PageUp');
