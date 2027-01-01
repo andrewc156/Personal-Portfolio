@@ -1,12 +1,37 @@
-import { expect, test } from '@playwright/test';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test as base } from '@playwright/test';
 
-for (const width of [280, 300, 320, 1280]) {
-  for (const size of width === 1280 ? [''] : ['', '200%', '250%', '300%']) {
-    test(`Skip to content fits with its focus ring at ${width}px and ${size || 'default'} text`, async ({
+const cases = [280, 300, 320, 375].flatMap((width) =>
+  ['', '200%', '250%', '300%', '400%'].map((size) => ({ width, size })),
+);
+cases.push({ width: 1280, size: '' });
+
+for (const browserName of ['chromium', 'webkit', 'firefox'] as const) {
+  const test = base.extend({
+    browserName,
+    launchOptions: async ({ launchOptions }, use) => {
+      if (browserName !== 'firefox' || process.platform !== 'darwin') return use(launchOptions);
+      const home = await mkdtemp(join(tmpdir(), 'skip-link-'));
+      try {
+        await mkdir(join(home, 'Library', 'Application Support'), { recursive: true });
+        await mkdir(join(home, 'Downloads'));
+        await mkdir(join(home, 'Documents'));
+        await use({ ...launchOptions, env: { ...launchOptions.env, CFFIXED_USER_HOME: home } });
+      } finally {
+        await rm(home, { recursive: true, force: true });
+      }
+    },
+  });
+
+  for (const { width, size } of cases) {
+    test(`${browserName} Skip to content fits with its focus ring at ${width}px and ${size || 'default'} text`, async ({
       page,
-      browserName,
       baseURL,
+      browser,
     }) => {
+      expect(browser.browserType().name()).toBe(browserName);
       await page.setViewportSize({ width, height: 568 });
       await page.route('/about/', async (route) => {
         const response = await route.fetch();
@@ -92,7 +117,7 @@ for (const width of [280, 300, 320, 1280]) {
       await expect(skip).toHaveAttribute('href', '#main');
       await expect(skip).toHaveJSProperty('href', target);
       await expect(skip).toBeFocused();
-      await skip.press('Enter');
+      await skip.and(page.locator(':focus')).press('Enter');
       await expect(page.locator('main#main')).toBeFocused();
     });
   }
