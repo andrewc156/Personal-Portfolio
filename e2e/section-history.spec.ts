@@ -1284,7 +1284,60 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           }) => checkNativeReturn(page, option));
         }
 
-        async function checkNativeReturn(page: Page, option?: 'Alt+Tab' | 'Alt+Shift+Tab') {
+        const reversals = ['on return', 'before exit', 'while outside'] as const;
+        type Reversal = (typeof reversals)[number];
+        for (const reversal of reversals) {
+          test(`cold Back from About, plain ${key} returns to Open science as PageUp reverses ${reversal}`, async ({
+            page,
+          }) => checkNativeReturn(page, { reversal }));
+        }
+
+        async function reversePageUp(page: Page, reversal: Reversal) {
+          const now = Date.now();
+          await page.clock.install({ time: now });
+          await page.clock.pauseAt(now + 10000);
+          const beforeExit = reversal === 'before exit';
+          const trace = beforeExit
+            ? await rapidPageUp(page, key)
+            : await rapidPageUp(page, key, key);
+          const { bounds, summary, starts } = await trace.jsonValue();
+          const { top, bottom } = bounds[summary];
+          const reveal = (edge: number) =>
+            page.evaluate((edge) => {
+              scrollTo({ top: Math.floor(edge - innerHeight), behavior: 'instant' });
+              return scrollY;
+            }, edge);
+          const frame = async (edge: number) => {
+            const y = await reveal(edge);
+            await page.clock.runFor(16);
+            expect(await trace.evaluate((state) => ({ y: scrollY, active: state.active }))).toEqual(
+              {
+                y,
+                active: beforeExit ? summary : -1,
+              },
+            );
+            return y;
+          };
+          const low = reversal === 'on return' ? undefined : await frame(top);
+          const partial = await frame((top + bottom) / 2);
+          if (low !== undefined) {
+            expect(low).toBeLessThan(starts[0]);
+            expect(partial).toBeGreaterThan(low);
+          }
+          if (beforeExit) await page.keyboard.press(key);
+          await page.keyboard.press(key);
+          expect((await trace.jsonValue()).starts[2]).toBe(partial);
+          expect(await reveal(bottom)).toBeGreaterThan(partial);
+          await page.clock.resume();
+          return trace;
+        }
+
+        async function checkNativeReturn(
+          page: Page,
+          scenario?: 'Alt+Tab' | 'Alt+Shift+Tab' | { reversal: Reversal },
+        ) {
+          const option = typeof scenario === 'string' ? scenario : undefined;
+          const reversal = typeof scenario === 'object' ? scenario.reversal : undefined;
           const restored = await coldBackFromAbout(page);
           const disclosure = page.locator('section#open-science > details > summary');
           await expect(disclosure).toHaveText('Open science');
@@ -1305,7 +1358,9 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
                   'keyup Shift +Alt',
                   'keyup Alt',
                 ];
-          const trace = await rapidPageUp(page, key, key, key, ...(option ? [option] : []));
+          const trace = reversal
+            ? await reversePageUp(page, reversal)
+            : await rapidPageUp(page, key, key, key, ...(option ? [option] : []));
           await waitForRestoration(page, 15);
           const after = await focusPosition(page);
           const order = await trace.jsonValue();
@@ -1342,11 +1397,16 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             option ? [[summary], [], [summary], [expected]] : [[summary], [], [summary]],
           );
           expect(order.active).toBe(expected);
-          const destination = Math.min(...positions);
-          expect(starts[2]).toBeGreaterThan(destination);
-          if (option) expect(starts[3]).toBeGreaterThan(destination);
-          expect(restored.y - destination).toBeGreaterThan(after.height / 2);
-          expect(bounds[summary].top).toBeGreaterThan(destination + after.height);
+          if (reversal) {
+            expect(starts[2]).toBeLessThan(restored.y);
+            expect(after.y).toBeGreaterThan(starts[2]);
+          } else {
+            const destination = Math.min(...positions);
+            expect(starts[2]).toBeGreaterThan(destination);
+            if (option) expect(starts[3]).toBeGreaterThan(destination);
+            expect(restored.y - destination).toBeGreaterThan(after.height / 2);
+            expect(bounds[summary].top).toBeGreaterThan(destination + after.height);
+          }
           await expect(target).toBeFocused();
           expect(await target.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
           expectFullyVisible(after);
