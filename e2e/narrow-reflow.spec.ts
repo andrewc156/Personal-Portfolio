@@ -52,17 +52,25 @@ async function expectTerrainFonts(page: Page) {
     .toEqual({ status: 'loaded', terrain: 'loaded' });
 }
 
-async function checkReflow(page: Page, text: string, defaultPx: number, fields: string[]) {
+async function checkReflow(
+  page: Page,
+  text: string,
+  defaultPx: number,
+  fields: string[],
+  sizes = [100, 200, 250, 300],
+  javaScriptEnabled = true,
+) {
   const viewport = page.viewportSize()!;
   await expectLocalLinks(page);
 
   for (const state of ['fresh', 'resized']) {
     if (state === 'resized') {
       await page.setViewportSize({ width: 768, height: viewport.height });
-      await page.evaluate(() => new Promise(requestAnimationFrame));
+      if (javaScriptEnabled) await page.evaluate(() => new Promise(requestAnimationFrame));
+      else expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(768);
       await page.setViewportSize(viewport);
     }
-    for (const size of state === 'fresh' ? [100, 200, 250, 300] : [300, 250, 200, 100]) {
+    for (const size of state === 'fresh' ? sizes : [...sizes].reverse()) {
       await test.step(`${size}% ${state}`, async () => {
         await page.evaluate((size) => {
           document.documentElement.style.fontSize = size === 100 ? '' : `${size}%`;
@@ -71,9 +79,10 @@ async function checkReflow(page: Page, text: string, defaultPx: number, fields: 
           'font-size',
           `${(defaultPx * size) / 100}px`,
         );
+        if (javaScriptEnabled) await page.evaluate(() => document.fonts.ready);
+        else await expectTerrainFonts(page);
         const result = await page.evaluate(
-          async (selectors) => {
-            await document.fonts.ready;
+          (selectors) => {
             const root = document.documentElement;
             const width = Math.min(root.clientWidth, window.visualViewport!.width);
             const outside: string[] = [];
@@ -180,6 +189,18 @@ for (const width of [280, 300, 320, 375]) {
         expect(clearance).toBeGreaterThanOrEqual(extent);
         expect(ink).toBeGreaterThan(0);
       });
+
+      test('whole page fits at 400%', async ({ page, javaScriptEnabled }) => {
+        await page.goto('/');
+        await checkReflow(
+          page,
+          '#research-title',
+          24,
+          ['.masthead__terrain'],
+          [400],
+          javaScriptEnabled,
+        );
+      });
     });
 
     for (const open of [false, true]) {
@@ -188,12 +209,21 @@ for (const width of [280, 300, 320, 375]) {
         const details = page.locator('#open-science > details');
         if (open) await details.evaluate((el: HTMLDetailsElement) => (el.open = true));
         await expect(details).toHaveJSProperty('open', open);
-        await checkReflow(page, '#research-title', 24, [
-          '#research header a[href="/research/"]',
-          '#research li a[href]',
-          '#open-science summary',
-          ...(open ? ['#open-science [data-repos] a[href]'] : []),
-        ]);
+        await checkReflow(
+          page,
+          '#research-title',
+          24,
+          [
+            '#mission li a[href]',
+            '#work-title',
+            '#research header a[href="/research/"]',
+            '#research header a span',
+            '#research li a[href]',
+            '#open-science summary',
+            ...(open ? ['#open-science [data-repos] a[href]'] : []),
+          ],
+          [100, 200, 250, 300, 400],
+        );
       });
     }
 
