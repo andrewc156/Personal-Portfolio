@@ -1214,36 +1214,6 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await checkPageUpAcrossDisclosure(page, 'Tab', contacts.getByRole('link'));
       });
 
-      test('cold Back from About, one plain Tab keeps focus in view after PageUp', async ({
-        page,
-      }) => {
-        const restored = await coldBackFromAbout(page);
-        const trace = await traceTabOrder(page);
-        await page.keyboard.press('PageUp');
-        await page.keyboard.press('Tab');
-        const after = await settledKeyboardFocus(page, restored);
-        const { presses, bounds, positions, active, transfers, summary } = await trace.jsonValue();
-        const first = firstVisibleStop(bounds, after);
-        expect(summary).toBeGreaterThan(first);
-        expect(presses).toEqual([[summary, first]]);
-        expect(first).toBeGreaterThanOrEqual(0);
-        expect(restored.y - after.y).toBeGreaterThan(after.height / 2);
-        expect(after.y).toBe(Math.min(...positions));
-        expect(transfers).toHaveLength(1);
-        expect(transfers[0].previousTop).toBeGreaterThanOrEqual(after.height);
-        expect(transfers[0].y).toBe(after.y);
-        expect(active).toBe(first);
-        await page.keyboard.press(tab);
-        await waitForRestoration(page);
-        const next = await trace.jsonValue();
-        expect(next.presses).toEqual([...presses, [first + 1]]);
-        expect(next.active).toBe(first + 1);
-        const adjacent = await focusPosition(page);
-        expectFullyVisible(adjacent);
-        expect(adjacent.y).toBe(after.y);
-        await trace.dispose();
-      });
-
       async function rapidPageUp(
         page: Page,
         ...keys: ('Tab' | 'Shift+Tab' | 'Alt+Tab' | 'Alt+Shift+Tab')[]
@@ -1270,6 +1240,40 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           step === 1
             ? plainTab
             : ['keydown Shift +Shift', 'keydown Tab +Shift', 'keyup Tab +Shift', 'keyup Shift'];
+        const optionKey = step === 1 ? tab : reverseTab;
+        test(`cold Back from About, one plain ${key} keeps focus in view after PageUp`, async ({
+          page,
+        }) => {
+          const restored = await coldBackFromAbout(page);
+          const trace = await rapidPageUp(page, key);
+          const after = await settledKeyboardFocus(page, restored);
+          const order = await trace.jsonValue();
+          expect(order.stream).toEqual([...pageUp, ...stroke]);
+          const { presses, bounds, positions, active, transfers, summary } = order;
+          const stop =
+            step === 1
+              ? firstVisibleStop(bounds, after)
+              : bounds.findLastIndex((box) => fullyInView(box, after));
+          expect(summary).toBeGreaterThan(stop);
+          expect(presses).toEqual([[summary, stop]]);
+          expect(stop).toBeGreaterThanOrEqual(0);
+          expect(restored.y - after.y).toBeGreaterThan(after.height / 2);
+          expect(after.y).toBe(Math.min(...positions));
+          expect(transfers).toHaveLength(1);
+          expect(transfers[0].previousTop).toBeGreaterThanOrEqual(after.height);
+          expect(transfers[0].y).toBe(after.y);
+          expect(active).toBe(stop);
+          await page.keyboard.press(optionKey);
+          await waitForRestoration(page);
+          const next = await trace.jsonValue();
+          expect(next.presses).toEqual([...presses, [stop + step]]);
+          expect(next.active).toBe(stop + step);
+          const adjacent = await focusPosition(page);
+          expectFullyVisible(adjacent);
+          expect(adjacent.y).toBe(after.y);
+          await trace.dispose();
+        });
+
         test(`cold Back from About, plain ${key} skips links during PageUp`, async ({ page }) => {
           const restored = await coldBackFromAbout(page);
           const summary = page.locator('section#open-science > details > summary');
