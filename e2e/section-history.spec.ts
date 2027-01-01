@@ -1278,12 +1278,34 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           page,
         }) => checkNativeReturn(page));
 
-        async function checkNativeReturn(page: Page) {
+        for (const option of ['Alt+Tab', 'Alt+Shift+Tab'] as const) {
+          test(`cold Back from About, three rapid plain ${key} presses then immediate ${option} during PageUp`, async ({
+            page,
+          }) => checkNativeReturn(page, option));
+        }
+
+        async function checkNativeReturn(page: Page, option?: 'Alt+Tab' | 'Alt+Shift+Tab') {
           const restored = await coldBackFromAbout(page);
           const disclosure = page.locator('section#open-science > details > summary');
           await expect(disclosure).toHaveText('Open science');
-          const target = disclosure;
-          const trace = await rapidPageUp(page, key, key, key);
+          const nextKey = option ?? optionKey;
+          const direction = nextKey === 'Alt+Tab' ? 1 : -1;
+          const neighbor = direction === 1 ? 'Email me' : 'Spectral analysis on fractals';
+          const target = option
+            ? page.getByRole('link', { name: neighbor, exact: true })
+            : disclosure;
+          const optionStroke =
+            direction === 1
+              ? ['keydown Alt +Alt', 'keydown Tab +Alt', 'keyup Tab +Alt', 'keyup Alt']
+              : [
+                  'keydown Alt +Alt',
+                  'keydown Shift +Shift +Alt',
+                  'keydown Tab +Shift +Alt',
+                  'keyup Tab +Shift +Alt',
+                  'keyup Shift +Alt',
+                  'keyup Alt',
+                ];
+          const trace = await rapidPageUp(page, key, key, key, ...(option ? [option] : []));
           await waitForRestoration(page, 15);
           const after = await focusPosition(page);
           const order = await trace.jsonValue();
@@ -1308,16 +1330,21 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           });
           const { summary, starts, presses, focusedAtStart, bounds, positions } = order;
           expect(summary).toBeGreaterThanOrEqual(0);
-          const expected = summary;
+          const expected = option ? summary + direction : summary;
           const stream = [...pageUp, ...stroke, ...stroke, ...stroke];
+          if (option) stream.push(...optionStroke);
           expect(order.stream).toEqual(stream);
           const releasedOn = [summary, 'body', summary];
+          if (option) releasedOn.push(expected);
           expect(order.releasedOn).toEqual(releasedOn);
-          expect(focusedAtStart).toEqual([-1, summary, -1]);
-          expect(presses).toEqual([[summary], [], [summary]]);
+          expect(focusedAtStart).toEqual(option ? [-1, summary, -1, summary] : [-1, summary, -1]);
+          expect(presses).toEqual(
+            option ? [[summary], [], [summary], [expected]] : [[summary], [], [summary]],
+          );
           expect(order.active).toBe(expected);
           const destination = Math.min(...positions);
           expect(starts[2]).toBeGreaterThan(destination);
+          if (option) expect(starts[3]).toBeGreaterThan(destination);
           expect(restored.y - destination).toBeGreaterThan(after.height / 2);
           expect(bounds[summary].top).toBeGreaterThan(destination + after.height);
           await expect(target).toBeFocused();
@@ -1331,6 +1358,15 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           expect(
             Math.abs(after.y + after.height - (bounds[expected].bottom + ring.extent)),
           ).toBeLessThan(1);
+          await page.keyboard.press(nextKey);
+          await waitForRestoration(page, 15);
+          const next = await trace.jsonValue();
+          expect(next.stream).toEqual([...stream, ...optionStroke]);
+          expect(next.releasedOn).toEqual([...releasedOn, expected + direction]);
+          expect(next.presses).toEqual([...presses, [expected + direction]]);
+          expect(next.active).toBe(expected + direction);
+          await expect(page.locator('a:focus')).toBeInViewport();
+          expectFullyVisible(await focusPosition(page));
           await trace.dispose();
         }
 
