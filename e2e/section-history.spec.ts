@@ -2270,6 +2270,42 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           });
         }
 
+        for (const kind of ['canceled', 'nonmoving']) {
+          test(`a ${kind} early wheel preserves delayed restoration after Back`, async ({
+            page,
+          }) => {
+            await prepareEarlyWheelAfterBack(page);
+            const canceled = kind === 'canceled';
+            if (canceled) await cancelWheel(page, 1);
+            const checkWheel = await prepareWheel(page);
+            await page.mouse.wheel(0, canceled ? 500 : -500);
+            await page.waitForFunction(() => performance.getEntriesByName('wheel').length > 0);
+            await waitForRestoration(page, 16);
+            await checkWheel({ down: canceled, prevented: canceled });
+            expect(await focusPosition(page)).toMatchObject({ tag: 'body', y: 0 });
+
+            const timing = await page.evaluate(() => {
+              scrollTo({ top: 500, behavior: 'instant' });
+              return {
+                wheel: performance.measure('Back to wheel', 'back', 'wheel').duration,
+                scroll: performance.measure('Back to scroll', 'back').duration,
+              };
+            });
+            await test.info().attach('Delayed restoration after Back (ms)', {
+              body: JSON.stringify(timing),
+              contentType: 'application/json',
+            });
+            expect(timing.wheel).toBeGreaterThan(0);
+            expect(timing.scroll).toBeGreaterThan(timing.wheel);
+            expect(timing.scroll).toBeLessThan(1000);
+            await waitForRestoration(page);
+            const before = await focusPosition(page);
+            expect(before.y).toBe(500);
+            await checkLateWheelStops(page, before);
+            await expect(page.locator('#work a[href="/rising-water/"]')).toBeFocused();
+          });
+        }
+
         test('early wheel of 500px after settled Back keeps Skip selected by Tab', async ({
           page,
         }) => {
@@ -2414,6 +2450,19 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await wheelAtRest(page, delta);
           await checkWrappedFooter(page, 'fragment');
         });
+
+        async function cancelWheel(page: Page, ordinal: 1 | 2) {
+          await page.evaluate((ordinal) => {
+            let count = 0;
+            function cancel(event: WheelEvent) {
+              if (!event.isTrusted || ++count !== ordinal) return;
+              event.preventDefault();
+              window.removeEventListener('wheel', cancel, true);
+            }
+            window.addEventListener('wheel', cancel, { capture: true, passive: false });
+          }, ordinal);
+          await waitForRestoration(page);
+        }
 
         for (const [path, restore, delta] of [
           ['Back from Overview', settledBackFromOverview, 500],
