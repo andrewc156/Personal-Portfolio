@@ -145,6 +145,8 @@ const terrainPath = withBase('/rising-water/terrain/');
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    margin-inline: clamp(5px - var(--gutter), 50% - 2.5em, 0px);
+    overflow-wrap: anywhere;
     font-size: var(--fs-small);
   }
 
