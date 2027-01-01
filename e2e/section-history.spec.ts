@@ -2180,6 +2180,22 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           }
         }
 
+        async function checkLateWheelStops(
+          page: Page,
+          before: Awaited<ReturnType<typeof focusPosition>>,
+        ) {
+          const trace = await traceTabOrder(page);
+          const { bounds } = await trace.jsonValue();
+          const expected = firstVisibleStop(bounds, before);
+          if (before.y === 0) expect(expected).toBe(0);
+          else expect(expected).toBeGreaterThan(1);
+          await page.keyboard.press(tab);
+          await waitForRestoration(page, 15);
+          const order = await checkWheelStops(page, trace, expected, before.y);
+          expect(order.presses).toEqual([[expected], [expected + 1]]);
+          expect(order.positions.every((y) => y === before.y)).toBe(true);
+        }
+
         async function checkWrappedFooter(page: Page, history: 'fragment' | 'cold') {
           const footer = page.getByRole('contentinfo');
           const about = footer.getByRole('link', { name: 'About', exact: true });
@@ -2246,10 +2262,18 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await checkWrappedFooter(page, 'fragment');
         });
 
-        for (const [path, restore] of [
+        for (const [path, restore, delta] of [
           ['Back from Overview', settledBackFromOverview, 500],
           ['cold Back from About and PageUp then Tab', settledPageUp, 300],
         ] as const) {
+          test(`late wheel after settled ${path} keeps both Tab stops in view`, async ({
+            page,
+          }) => {
+            await restore(page);
+            const before = await wheelAtRest(page, delta);
+            await checkLateWheelStops(page, before);
+          });
+
           test(`without a late wheel, settled ${path} keeps the top link order`, async ({
             page,
           }) => {
