@@ -6,37 +6,50 @@ interface Props {
   rows: [string, ...(string | null)[]][];
 }
 const { id, caption, columns, rows } = Astro.props;
+const hasLongScores = rows.some(([, ...values]) =>
+  values.some((value) => value !== null && value.length > 5),
+);
 ---
 
 <div class="scores" role="region" aria-labelledby={id} tabindex="0">
-  <table>
-    <caption id={id}>
-      <span>{caption}</span>
-    </caption>
-    <thead>
-      <tr>
-        {columns.map((column) => (
-          <th scope="col">{column}</th>
-        ))}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map(([label, ...values]) => (
+  <div
+    class:list={['score-track', { 'long-scores': hasLongScores }]}
+    data-scores={columns.length - 1}
+  >
+    <table>
+      <caption id={id}>
+        <span>{caption}</span>
+      </caption>
+      <thead>
         <tr>
-          <th scope="row">{label}</th>
-          {values.map((value) =>
-            value && /^[+−]/.test(value) ? (
-              <td aria-label={`${value.startsWith('−') ? 'minus' : 'plus'} ${value.slice(1)}`}>
-                <span aria-hidden="true">{value}</span>
-              </td>
-            ) : (
-              <td>{value ?? <span class="missing">Not reported</span>}</td>
-            ),
-          )}
+          {columns.map((column) => (
+            <th scope="col">{column}</th>
+          ))}
         </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, ...values]) => (
+          <tr>
+            <th scope="row">{label}</th>
+            {values.map((value) =>
+              value && /^[+−]/.test(value) ? (
+                <td aria-label={`${value.startsWith('−') ? 'minus' : 'plus'} ${value.slice(1)}`}>
+                  <span aria-hidden="true">{value}</span>
+                </td>
+              ) : (
+                <td>{value ?? <span class="missing">Not reported</span>}</td>
+              ),
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="score-stops" aria-hidden="true">
+      {columns.slice(1).map(() => (
+        <span></span>
       ))}
-    </tbody>
-  </table>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -46,6 +59,10 @@ const { id, caption, columns, rows } = Astro.props;
     margin-block: var(--space-5);
     font-size: 1rem;
     line-height: 1.4;
+  }
+
+  .score-stops {
+    display: none;
   }
 
   table {
@@ -130,6 +147,18 @@ const { id, caption, columns, rows } = Astro.props;
         scroll-snap-type: x mandatory;
       }
 
+      @media (width < 300px) {
+        .scores {
+          margin-inline: calc(2px - var(--gutter));
+          outline-offset: 0;
+        }
+      }
+
+      .score-track {
+        --score-width: clamp(46cqi, 4.25rem, 50cqi);
+        --label-width: min(53cqi, 100cqi - var(--score-width));
+      }
+
       th,
       td {
         padding-inline: 1cqi;
@@ -142,16 +171,98 @@ const { id, caption, columns, rows } = Astro.props;
       }
 
       th:first-child {
-        min-width: 53cqi;
-        max-width: 53cqi;
+        min-width: var(--label-width);
+        max-width: var(--label-width);
         padding-inline-start: 0;
       }
 
       th:not(:first-child) {
-        min-width: 46cqi;
-        max-width: 46cqi;
+        min-width: var(--score-width);
+        max-width: var(--score-width);
         scroll-snap-align: none end;
       }
+
+      @supports (animation-timeline: scroll()) {
+        th,
+        td {
+          padding-inline: min(1cqi, 0.1rem);
+        }
+
+        thead th:not(:first-child) {
+          padding-inline: 0;
+        }
+
+        .score-track {
+          --score-room: 3.6rem;
+          --step-room: 2.95rem;
+          --score-width: max(min(146px, 50cqi), min(var(--score-room), 62.5cqi));
+          --label-width: calc(100cqi - var(--score-width));
+          /* At 118px, 60px crosses halfway and WebKit keeps 100px to one stop.
+             If the step falls too far below the score width, scrollIntoView overshoots. */
+          --step: min(max(118px, var(--step-room)), var(--score-width));
+          --steps: 1;
+          --extra: calc(var(--score-width) - var(--step));
+          --shift: calc(var(--steps) * var(--extra));
+          position: relative;
+          overflow: clip;
+          width: calc(100cqi + var(--steps) * var(--step));
+        }
+
+        .score-track.long-scores {
+          --score-room: 4.3rem;
+          --step-room: 3.5rem;
+        }
+
+        .score-track[data-scores='3'] {
+          --steps: 2;
+        }
+
+        .score-track[data-scores='4'] {
+          --steps: 3;
+        }
+
+        .score-stops {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          grid-template-columns: 100cqi;
+          grid-auto-flow: column;
+          grid-auto-columns: var(--step);
+          pointer-events: none;
+          z-index: -1;
+        }
+
+        .score-stops span {
+          scroll-snap-align: none end;
+        }
+
+        table {
+          width: 100cqi;
+        }
+
+        th:first-child {
+          z-index: 1;
+        }
+
+        tr > :not(:first-child) {
+          scroll-margin-inline-start: var(--label-width);
+          scroll-snap-align: none;
+          animation-name: align-score;
+          animation-duration: auto;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: scroll(nearest inline);
+        }
+      }
+    }
+  }
+
+  @keyframes align-score {
+    from {
+      translate: 0;
+    }
+    to {
+      translate: calc(-1 * var(--shift));
     }
   }
 
