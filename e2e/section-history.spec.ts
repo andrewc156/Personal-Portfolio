@@ -2571,6 +2571,39 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await expect(page.locator('.wordmark')).toBeFocused();
         });
 
+        test('late wheel preserves a reader-selected Skip link after Back', async ({ page }) => {
+          await settledBackFromOverview(page);
+          const skip = page.locator('.skip-link');
+          await skip.focus();
+          await expect(skip).toBeFocused();
+          const before = await wheelAtRest(page, 500);
+          expect(before.bottom).toBeLessThan(0);
+          await page.keyboard.press(tab);
+          await expect(page.locator('.wordmark')).toBeFocused();
+        });
+
+        test('a reader choice after a late wheel takes priority over the visible links', async ({
+          page,
+        }) => {
+          await settledBackFromOverview(page);
+          const before = await wheelAtRest(page, 500);
+          const wordmark = page.locator('.wordmark');
+          const research = page
+            .getByRole('navigation')
+            .getByRole('link', { name: 'Research', exact: true });
+          await wordmark.evaluate((link) => link.focus({ preventScroll: true }));
+          await expect(wordmark).toBeFocused();
+          await expect(research).not.toBeInViewport();
+          expect(await page.evaluate(() => scrollY)).toBe(before.y);
+          const trace = await traceTabOrder(page);
+          await page.keyboard.press(tab);
+          await waitForRestoration(page, 15);
+          await expect(research).toBeFocused();
+          const { active, presses } = await trace.jsonValue();
+          await trace.dispose();
+          expect(presses).toEqual([[active]]);
+        });
+
         async function checkNativeExit(
           page: Page,
           history: 'ordinary' | 'fragment' | 'cold',
@@ -2666,6 +2699,33 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await settledBackFromOverview(page);
           await reverseAfterWheel(page, 'fragment');
         });
+
+        for (const modifier of ['ctrlKey', 'metaKey']) {
+          for (const shortcut of new Set(['Tab', tab])) {
+            test(`late wheel after Back leaves ${modifier} ${shortcut} to the browser`, async ({
+              page,
+            }) => {
+              await settledBackFromOverview(page);
+              await wheelAtRest(page, 500);
+              const untouched = await page.evaluate(
+                ({ modifier, altKey }) => {
+                  const event = new KeyboardEvent('keydown', {
+                    key: 'Tab',
+                    bubbles: true,
+                    cancelable: true,
+                    altKey,
+                    [modifier]: true,
+                  });
+                  return (
+                    document.body.dispatchEvent(event) && document.activeElement === document.body
+                  );
+                },
+                { modifier, altKey: shortcut === 'Alt+Tab' },
+              );
+              expect(untouched).toBe(true);
+            });
+          }
+        }
 
         for (const delay of [0, 100]) {
           test(`Back from Overview then wheel after ${delay} ms keeps both Tab stops in view`, async ({
