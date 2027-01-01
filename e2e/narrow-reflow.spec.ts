@@ -26,14 +26,35 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-async function checkReflow(page: Page, text: string, defaultPx: number, fields: string[]) {
-  const viewport = page.viewportSize()!;
+async function expectLocalLinks(page: Page) {
   const foreign = await page.evaluate(() =>
     Array.from(document.links).some(
       (link) => !/^https?:$/.test(link.protocol) || link.origin !== location.origin,
     ),
   );
   expect(foreign).toBe(false);
+}
+
+async function expectTerrainFonts(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        document.body.getBoundingClientRect();
+        const terrain = [...document.fonts].find(
+          (face) =>
+            face.family.replace(/["']/g, '') === 'IBM Plex Sans' &&
+            face.weight === '400' &&
+            face.style === 'normal',
+        );
+        return { status: document.fonts.status, terrain: terrain?.status };
+      }),
+    )
+    .toEqual({ status: 'loaded', terrain: 'loaded' });
+}
+
+async function checkReflow(page: Page, text: string, defaultPx: number, fields: string[]) {
+  const viewport = page.viewportSize()!;
+  await expectLocalLinks(page);
 
   for (const state of ['fresh', 'resized']) {
     if (state === 'resized') {
@@ -96,6 +117,70 @@ async function checkReflow(page: Page, text: string, defaultPx: number, fields: 
 for (const width of [280, 300, 320, 375]) {
   test.describe(`Narrow reflow at ${width}px`, () => {
     test.use({ viewport: { width, height: 568 } });
+
+    test.describe('home without JavaScript', () => {
+      test.use({ javaScriptEnabled: false });
+
+      test('terrain link and focus ring fit at 400%', async ({ page, baseURL }) => {
+        await page.goto('/');
+        await expectLocalLinks(page);
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '400%';
+        });
+        await expectTerrainFonts(page);
+        const name = 'View the Rising water terrain illustration';
+        const link = page.getByRole('link', { name, exact: true });
+        await expect(link).toHaveText(name);
+        const href = await link.evaluate((a: HTMLAnchorElement) => a.href);
+        expect(href).toBe(new URL('/rising-water/terrain/', baseURL).href);
+        await expect(link).toHaveCSS('font-size', '56px');
+        await link.focus();
+        await expect(link).toBeFocused();
+        await expect(link).toHaveCSS('outline-style', 'solid');
+        const { visible, extent, clearance, ink, x } = await link.evaluate((el, width) => {
+          const style = getComputedStyle(el);
+          const box = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const text = range.getBoundingClientRect();
+          let left = 0;
+          let right = Math.min(width, innerWidth);
+          let top = 0;
+          let bottom = innerHeight;
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            const { overflowX, overflowY } = getComputedStyle(parent);
+            const clip = parent.getBoundingClientRect();
+            if (overflowX !== 'visible') {
+              left = Math.max(left, clip.left + parent.clientLeft);
+              right = Math.min(right, clip.left + parent.clientLeft + parent.clientWidth);
+            }
+            if (overflowY !== 'visible') {
+              top = Math.max(top, clip.top + parent.clientTop);
+              bottom = Math.min(bottom, clip.top + parent.clientTop + parent.clientHeight);
+            }
+          }
+          const space = (r: DOMRect) =>
+            Math.min(r.left - left, right - r.right, r.top - top, bottom - r.bottom);
+          return {
+            visible:
+              el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+              box.width > 0 &&
+              box.height > 0 &&
+              text.width > 0 &&
+              text.height > 0,
+            extent: parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+            clearance: space(box),
+            ink: space(text),
+            x: scrollX,
+          };
+        }, width);
+        expect(visible).toBe(true);
+        expect(x).toBe(0);
+        expect(extent).toBeGreaterThanOrEqual(4);
+        expect(clearance).toBeGreaterThanOrEqual(extent);
+        expect(ink).toBeGreaterThan(0);
+      });
+    });
 
     for (const open of [false, true]) {
       test(`home research fits with Open science ${open ? 'open' : 'closed'}`, async ({ page }) => {
