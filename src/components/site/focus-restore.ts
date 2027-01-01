@@ -97,7 +97,95 @@ function homeReadingStart(control = homeReadingControl()): HTMLElement | null {
   return control.localName === 'summary' ? control.closest('section') : control.parentElement;
 }
 
-function reconcileFocus(fragmentChanged: boolean): void {
+function trackWheelAfterRestore(restored: HTMLElement): AbortController | undefined {
+  if (location.hash || document.activeElement !== restored) return;
+  const restoredY = window.scrollY;
+  let beforeWheelY = restoredY;
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const run = settleRun;
+  const finishBodyRestore = () => {
+    if (restored === document.body && run === settleRun) settleRun++;
+  };
+  const stop = (event?: Event) => {
+    if (event?.type === 'focusin') finishBodyRestore();
+    listeners.abort();
+  };
+  let wheel: WheelEvent | 'moved' | undefined;
+
+  const wheelMoved = () => {
+    if (!wheel || wheel === 'moved') return wheel === 'moved';
+    if (wheel.defaultPrevented) return false;
+    if (Math.sign(window.scrollY - beforeWheelY) !== Math.sign(wheel.deltaY)) return false;
+    finishBodyRestore();
+    wheel = 'moved';
+    return true;
+  };
+  const onWheel = (event: WheelEvent) => {
+    if (!event.isTrusted || !event.deltaY || event.ctrlKey || event.metaKey || wheelMoved()) return;
+    for (const node of event.composedPath()) {
+      if (node === document.scrollingElement) break;
+      if (
+        node instanceof HTMLElement &&
+        node.scrollHeight > node.clientHeight &&
+        ['auto', 'scroll'].includes(getComputedStyle(node).overflowY)
+      )
+        return;
+    }
+    wheel = event;
+    let frames = 0;
+    const check = () => {
+      if (signal.aborted || wheel !== event || wheelMoved()) return;
+      if (event.defaultPrevented || ++frames >= HOME_SCROLL_START_FRAMES) {
+        wheel = undefined;
+        beforeWheelY = window.scrollY;
+      } else requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Alt' || event.key === 'Shift') return;
+    stop();
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    if (event.ctrlKey || event.metaKey) return;
+    finishBodyRestore();
+    if (event.shiftKey) return;
+    if (!wheelMoved() || window.scrollY === restoredY || document.activeElement !== restored)
+      return;
+    if (!focusAtRoot() && inView(restored)) return;
+    const header = document.querySelector('.site-header');
+    if (window.scrollY <= 1 || (header && inView(header))) {
+      if (!focusAtRoot()) focusQuietly(document.body);
+      return;
+    }
+    const start = homeReadingStart();
+    if (start) focusQuietly(start);
+  };
+
+  for (const type of [
+    'pointerdown',
+    'touchstart',
+    'click',
+    'pagehide',
+    'hashchange',
+    'popstate',
+    'focusin',
+  ]) {
+    window.addEventListener(type, stop, { signal, capture: true, passive: true });
+  }
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!wheel) beforeWheelY = window.scrollY;
+    },
+    { signal, passive: true },
+  );
+  window.addEventListener('wheel', onWheel, { signal, passive: true });
+  window.addEventListener('keydown', onKey, { signal });
+  return listeners;
+}
+
+function reconcileFocus(fragmentChanged: boolean): AbortController | undefined {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return;
   if (focusAtRoot() ? !fragmentChanged : inView(active)) return;
@@ -109,6 +197,8 @@ function reconcileFocus(fragmentChanged: boolean): void {
   }
   if (window.scrollY <= 1) {
     focusQuietly(document.body);
+    if (fragmentChanged && document.querySelector('main > .home-section'))
+      return trackWheelAfterRestore(document.body);
     return;
   }
   const start =
@@ -123,12 +213,16 @@ const STABLE_FRAMES = 3;
 
 let settleRun = 0;
 
-function whenScrollSettles(restore: () => void, tabStart?: HTMLElement): void {
+function whenScrollSettles(
+  restore: () => AbortController | undefined,
+  tabStart?: HTMLElement,
+): void {
   const run = ++settleRun;
   const initialFocus = document.activeElement;
   const initialY = window.scrollY;
   let polling = false;
   let expired = false;
+  let bodyTracker: AbortController | undefined;
   let lastY = initialY;
   let stableFrames = 0;
 
@@ -145,7 +239,9 @@ function whenScrollSettles(restore: () => void, tabStart?: HTMLElement): void {
     if (stableFrames >= STABLE_FRAMES) {
       polling = false;
       if (y !== initialY) tabStart = undefined;
-      restore();
+      if (bodyTracker && !bodyTracker.signal.aborted && y <= 1) return;
+      bodyTracker?.abort();
+      bodyTracker = restore();
       return;
     }
     requestAnimationFrame(checkPosition);
@@ -241,15 +337,19 @@ function finishHomeTab(
       if (!above && !below) return;
     } else {
       const clipped = direction === 'down' ? above : below;
-      if (!clipped) return;
-      if (inView(target)) {
-        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      if (!clipped || inView(target)) {
+        if (clipped)
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        trackWheelAfterRestore(target);
         return;
       }
     }
   }
   const next = homeReadingControl(offset);
-  if (next && next !== target && (next.matches('.skip-link') || inView(next))) focusQuietly(next);
+  if (next && next !== target && (next.matches('.skip-link') || inView(next))) {
+    focusQuietly(next);
+    if (direction !== 'wheel') trackWheelAfterRestore(next);
+  }
 }
 
 function trackHomeReading(): void {
