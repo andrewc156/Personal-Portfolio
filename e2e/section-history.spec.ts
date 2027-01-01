@@ -2220,6 +2220,75 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           });
         }
 
+        async function prepareEarlyWheelAfterBack(page: Page) {
+          await page.addInitScript(() => {
+            window.addEventListener('popstate', () => {
+              if (!location.hash) performance.mark('back');
+            });
+            window.addEventListener(
+              'wheel',
+              (event) => {
+                if (event.isTrusted) performance.mark('wheel');
+              },
+              { once: true, passive: true },
+            );
+          });
+          await traverseFromLink(page, 'reduce');
+          await expect(page).toHaveURL('/');
+          await expect(page.locator('body')).toBeFocused();
+          await waitForRestoration(page);
+          expect(await focusPosition(page)).toMatchObject({ tag: 'body', y: 0 });
+        }
+
+        async function earlyWheelAtRest(page: Page, delta: number) {
+          const before = await wheelAtRest(page, delta);
+          const elapsed = await page.evaluate(
+            () => performance.measure('Back to wheel', 'back', 'wheel').duration,
+          );
+          expect(elapsed).toBeGreaterThan(0);
+          expect(elapsed).toBeLessThan(1000);
+          return before;
+        }
+
+        for (const delta of [30, 500]) {
+          test(`early wheel of ${delta}px after settled Back leaves body focused until Tab`, async ({
+            page,
+          }) => {
+            await prepareEarlyWheelAfterBack(page);
+            const before = await earlyWheelAtRest(page, delta);
+            expect(before.tag).toBe('body');
+            if (delta === 500) return checkLateWheelStops(page, before);
+
+            const trace = await traceTabOrder(page);
+            for (const selector of ['.skip-link', '.site-header .wordmark']) {
+              await page.keyboard.press(tab);
+              await waitForRestoration(page);
+              await expect(page.locator(selector)).toBeFocused();
+            }
+            expect((await trace.jsonValue()).presses).toEqual([[0], [1]]);
+            await trace.dispose();
+          });
+        }
+
+        test('early wheel of 500px after settled Back keeps Skip selected by Tab', async ({
+          page,
+        }) => {
+          await prepareEarlyWheelAfterBack(page);
+          const trace = await traceTabOrder(page);
+          const skip = page.locator('.skip-link');
+          await page.keyboard.press(tab);
+          await expect(skip).toBeFocused();
+
+          const before = await earlyWheelAtRest(page, 500);
+          expect(before.bottom).toBeLessThan(0);
+          await expect(skip).toBeFocused();
+          await page.keyboard.press(tab);
+          await waitForRestoration(page);
+          await expect(page.locator('.site-header .wordmark')).toBeFocused();
+          expect((await trace.jsonValue()).presses).toEqual([[0], [1]]);
+          await trace.dispose();
+        });
+
         test('late wheel with the header still visible keeps Skip and the wordmark', async ({
           page,
         }) => {
