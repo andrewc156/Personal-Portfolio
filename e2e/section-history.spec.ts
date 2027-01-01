@@ -2196,6 +2196,43 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           expect(order.positions.every((y) => y === before.y)).toBe(true);
         }
 
+        for (const height of [640, 360]) {
+          test(`late wheel after PageUp keeps the same link at 375×${height} until Tab`, async ({
+            page,
+          }) => {
+            await page.setViewportSize({ width: 375, height });
+            const restored = await coldBackFromAbout(page);
+            await page.waitForTimeout(1100);
+            const trace = await traceTabOrder(page);
+            await page.keyboard.press('PageUp');
+            await page.keyboard.press(tab);
+            const settled = await settledKeyboardFocus(page, restored);
+            const { presses, active } = await trace.jsonValue();
+            await trace.dispose();
+            expect(restored.y - settled.y).toBeGreaterThan(height / 2);
+            expect(active).toBeGreaterThan(1);
+            expect(presses).toEqual([[active]]);
+            await expect(page.locator('a:focus')).toBeInViewport();
+            const before = await wheelAtRest(page, -600);
+            expect(before.y === 0).toBe(height === 640);
+            expect(before.top).toBeGreaterThanOrEqual(height);
+            await checkLateWheelStops(page, before);
+          });
+        }
+
+        test('late wheel with the header still visible keeps Skip and the wordmark', async ({
+          page,
+        }) => {
+          await settledBackFromOverview(page);
+          await wheelAtRest(page, 30);
+          const wordmark = page.locator('.wordmark');
+          await expect(wordmark).toBeInViewport();
+          await page.keyboard.press(tab);
+          await expect(page.locator('.skip-link')).toBeFocused();
+          await page.keyboard.press(tab);
+          await expect(wordmark).toBeFocused();
+        });
+
         async function checkWrappedFooter(page: Page, history: 'fragment' | 'cold') {
           const footer = page.getByRole('contentinfo');
           const about = footer.getByRole('link', { name: 'About', exact: true });
@@ -2259,6 +2296,53 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           expect(await page.evaluate(() => scrollY)).toBe(end);
           expect(await links.jsonValue()).toEqual([]);
           await links.dispose();
+          await checkWrappedFooter(page, 'fragment');
+        });
+
+        test('late wheel to a wrapped footer after cold Back from About starts at Source', async ({
+          page,
+        }) => {
+          await enlargeText(page, 250);
+          await page.setViewportSize({ width: 320, height: 667 });
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await openHomeForReturn(page);
+          const about = page
+            .getByRole('contentinfo')
+            .getByRole('link', { name: 'About', exact: true });
+          await clickLocalLink(page, about, '/about/', 'end');
+          await returnHome(page, '/');
+          expect(await focusPosition(page)).toMatchObject({
+            persisted: 'false',
+            navigation: 'back_forward',
+            tag: 'body',
+          });
+          await page.setViewportSize({ width: 320, height: 240 });
+          await waitForRestoration(page);
+          const end = await page.evaluate(
+            () => document.documentElement.scrollHeight - innerHeight,
+          );
+          await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), end - 1500);
+          await waitForRestoration(page);
+          const before = await wheelAtRest(page, 1500);
+          expect(Math.round(before.y)).toBe(end);
+          await checkWrappedFooter(page, 'cold');
+        });
+
+        test('late wheel to a wrapped footer reaches Source when About is clipped', async ({
+          page,
+        }) => {
+          await enlargeText(page, 300);
+          await page.setViewportSize({ width: 320, height: 667 });
+          await settledBackFromOverview(page, 'reduce');
+          await page.setViewportSize({ width: 320, height: 180 });
+          await waitForRestoration(page);
+          const footer = page.getByRole('contentinfo');
+          const source = footer.getByRole('link', { name: 'Source', exact: true });
+          const delta = await source.evaluate((link) => {
+            const { top, height } = link.getBoundingClientRect();
+            return Math.round(top - (innerHeight - height) / 2);
+          });
+          await wheelAtRest(page, delta);
           await checkWrappedFooter(page, 'fragment');
         });
 
