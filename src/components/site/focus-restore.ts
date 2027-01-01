@@ -145,6 +145,7 @@ function trackWheelAfterRestore(restored: HTMLElement): AbortController | undefi
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Alt' || event.key === 'Shift') return;
+    if (event.key === 'Escape' && restored === document.body && !event.defaultPrevented) return;
     stop();
     if (event.key !== 'Tab' || event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey) return;
