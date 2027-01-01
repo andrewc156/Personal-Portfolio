@@ -2205,6 +2205,102 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await expect(page.locator('.wordmark')).toBeFocused();
         });
 
+        async function checkNativeExit(
+          page: Page,
+          history: 'ordinary' | 'fragment' | 'cold',
+          from: 'body' | 'source',
+        ) {
+          const reverse = await page.evaluateHandle(() => {
+            const controller = new AbortController();
+            const keys: { event: KeyboardEvent; fromBody: boolean }[] = [];
+            const entries: (EventTarget | null)[] = [];
+            window.addEventListener(
+              'keydown',
+              (event) => {
+                if (event.key === 'Tab')
+                  keys.push({ event, fromBody: document.activeElement === document.body });
+              },
+              { signal: controller.signal },
+            );
+            window.addEventListener('focusin', (event) => entries.push(event.target), {
+              capture: true,
+              signal: controller.signal,
+            });
+            return {
+              controller,
+              read() {
+                return {
+                  hasFocus: document.hasFocus(),
+                  onBody: document.activeElement === document.body,
+                  transfers: entries.splice(0).map((target) => target === document.activeElement),
+                  keys: keys.splice(0).map(({ event, fromBody }) => ({
+                    fromBody,
+                    native: event.isTrusted && !event.defaultPrevented,
+                    reverse: event.shiftKey,
+                    alt: event.altKey,
+                  })),
+                };
+              },
+            };
+          });
+          const fromFooter = from === 'source';
+          const [first, previous] =
+            browserName === 'firefox' && history === 'fragment'
+              ? [
+                  page.locator('#work [data-id="project-nyc-subway"] a'),
+                  page.locator('#work [data-id="project-owlpath"] a'),
+                ]
+              : [
+                  page.getByRole('contentinfo').getByRole('link', { name: 'Source', exact: true }),
+                  page.getByRole('contentinfo').getByRole('link', { name: 'About', exact: true }),
+                ];
+          const stops = fromFooter
+            ? [null, first, previous]
+            : [null, browserName === 'webkit' ? null : first];
+          for (const [step, expected] of stops.entries()) {
+            const backwards = !fromFooter || step > 0;
+            await page.keyboard.press(backwards ? reverseTab : tab);
+            await waitForRestoration(page, 15);
+            const { hasFocus, onBody, transfers, keys } = await reverse.evaluate((state) =>
+              state.read(),
+            );
+            if (step !== 1 || !expected || keys.length) {
+              expect(keys).toEqual([
+                {
+                  fromBody: !fromFooter || step === 1,
+                  native: true,
+                  reverse: backwards,
+                  alt: tab === 'Alt+Tab',
+                },
+              ]);
+            }
+            expect(onBody).toBe(expected === null);
+            expect(hasFocus).toBe(expected !== null || browserName === 'firefox');
+            if (expected) await expect(expected).toBeFocused();
+            expect(transfers).toEqual(onBody ? [] : [true]);
+          }
+          await reverse.evaluate(({ controller }) => controller.abort());
+          await reverse.dispose();
+        }
+
+        async function reverseAfterWheel(page: Page, history: 'ordinary' | 'fragment') {
+          await expect(page.locator('body')).toBeFocused();
+          expect((await wheelAtRest(page, 500)).y).toBe(500);
+          await checkNativeExit(page, history, 'body');
+        }
+
+        test('late wheel after Back leaves reverse Tab to the browser', async ({ page }) => {
+          await openHomeForReturn(page, '/?ordinary');
+          await page.evaluate(() => {
+            document.body.tabIndex = -1;
+            document.body.focus({ preventScroll: true });
+            document.body.removeAttribute('tabindex');
+          });
+          await reverseAfterWheel(page, 'ordinary');
+          await settledBackFromOverview(page);
+          await reverseAfterWheel(page, 'fragment');
+        });
+
         for (const delay of [0, 100]) {
           test(`Back from Overview then wheel after ${delay} ms keeps both Tab stops in view`, async ({
             page,
