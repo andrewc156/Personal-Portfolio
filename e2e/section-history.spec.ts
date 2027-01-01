@@ -844,7 +844,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
     async function prepareWheel(page: Page) {
       const controls =
         'a, area, button, summary, input, select, textarea, label, [role="button"], [contenteditable]';
-      const point = { x: 3, y: 300 };
+      const point = { x: 3, y: Math.min(300, Math.floor(page.viewportSize()!.height / 2)) };
       expect(
         await page.evaluate(
           ({ x, y, controls }) => {
@@ -863,7 +863,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         });
         return events;
       });
-      return async () => {
+      return async ({ down = true, prevented = false } = {}) => {
         const inputs = await wheels.evaluate(
           (events, controls) =>
             events.map((event) => ({
@@ -877,7 +877,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await wheels.dispose();
         expect(inputs.length).toBeGreaterThan(0);
         for (const input of inputs)
-          expect(input).toEqual({ trusted: true, down: true, prevented: false, onControl: false });
+          expect(input).toEqual({ trusted: true, down, prevented, onControl: false });
       };
     }
 
@@ -919,6 +919,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         expect(Math.max(...positions)).toBeLessThanOrEqual(Math.ceil(centered));
         if (adjacent.y !== y) expectFullyVisible(adjacent);
       }
+      return next;
     }
 
     for (const [width, height] of [
@@ -2086,8 +2087,11 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
 
     for (const direction of ['Back', 'Forward']) {
       const back = direction === 'Back';
-      async function traverseFromLink(page: Page) {
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
+      async function traverseFromLink(
+        page: Page,
+        reducedMotion: 'reduce' | 'no-preference' = 'no-preference',
+      ) {
+        await page.emulateMedia({ reducedMotion });
         await openHomeForReturn(page);
         const nav = page.getByRole('navigation');
         const research = nav.getByRole('link', { name: 'Research', exact: true });
@@ -2114,6 +2118,93 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }
 
       if (back) {
+        async function settledBackFromOverview(page: Page, reducedMotion?: 'reduce') {
+          await traverseFromLink(page, reducedMotion);
+          await expect(page).toHaveURL('/');
+          await page.waitForTimeout(1100);
+          await waitForRestoration(page, 15);
+          await expect(page.locator('body')).toBeFocused();
+          expect(await page.evaluate(() => scrollY)).toBe(0);
+        }
+
+        async function settledPageUp(page: Page) {
+          await page.setViewportSize({ width: 1280, height: 680 });
+          await coldBackFromAbout(page);
+          await page.waitForTimeout(1100);
+          await page.keyboard.press('PageUp');
+          await page.keyboard.press(tab);
+          await expect(page.locator('.skip-link')).toBeFocused();
+          await waitForRestoration(page, 15);
+          expect(await page.evaluate(() => scrollY)).toBe(0);
+        }
+
+        async function wheelAtRest(
+          page: Page,
+          delta: number,
+          outcome: 'moved' | 'blocked' | 'canceled' = 'moved',
+        ) {
+          const y = await page.evaluate(() => scrollY);
+          const checkWheel = await prepareWheel(page);
+          const focus = await page.evaluateHandle((outcome) => {
+            const controller = new AbortController();
+            const changes: string[] = [];
+            const watched = ['focusin', 'focusout'];
+            if (outcome !== 'moved') watched.push('scroll');
+            for (const type of watched) {
+              window.addEventListener(type, () => changes.push(type), {
+                capture: true,
+                signal: controller.signal,
+              });
+            }
+            return { controller, changes, active: document.activeElement };
+          }, outcome);
+          try {
+            await page.mouse.wheel(0, delta);
+            if (outcome === 'moved') await page.waitForFunction((from) => scrollY !== from, y);
+            await waitForRestoration(page, 15);
+            await checkWheel({ down: delta > 0, prevented: outcome === 'canceled' });
+            const position = await focusPosition(page);
+            if (outcome === 'moved')
+              expect(Math.round(position.y)).toBe(Math.max(0, Math.round(y + delta)));
+            else expect(position.y).toBe(y);
+            expect(
+              await focus.evaluate(({ changes, active }) => ({
+                changes,
+                unchanged: active === document.activeElement,
+              })),
+            ).toEqual({ changes: [], unchanged: true });
+            return position;
+          } finally {
+            await focus.evaluate(({ controller }) => controller.abort());
+            await focus.dispose();
+          }
+        }
+
+        for (const [path, restore] of [
+          ['Back from Overview', settledBackFromOverview, 500],
+          ['cold Back from About and PageUp then Tab', settledPageUp, 300],
+        ] as const) {
+          test(`without a late wheel, settled ${path} keeps the top link order`, async ({
+            page,
+          }) => {
+            await restore(page);
+            if (restore === settledBackFromOverview) await page.keyboard.press(tab);
+            await expect(page.locator('.skip-link')).toBeFocused();
+            await page.keyboard.press(tab);
+            await expect(page.locator('.wordmark')).toBeFocused();
+            expect(await page.evaluate(() => scrollY)).toBe(0);
+          });
+        }
+
+        test('late wheel on an ordinary visit preserves native Skip access', async ({ page }) => {
+          await openHomeForReturn(page);
+          await wheelAtRest(page, 500);
+          await page.keyboard.press(tab);
+          await expect(page.locator('.skip-link')).toBeFocused();
+          await page.keyboard.press(tab);
+          await expect(page.locator('.wordmark')).toBeFocused();
+        });
+
         for (const delay of [0, 100]) {
           test(`Back from Overview then wheel after ${delay} ms keeps both Tab stops in view`, async ({
             page,
