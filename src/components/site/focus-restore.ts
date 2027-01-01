@@ -205,13 +205,33 @@ type HomeTab = {
   offset: number;
   altKey: boolean;
   lastLinkAltKey?: boolean;
+  returnOnly?: boolean;
   target?: HTMLElement;
+  boundary?:
+    | { phase: 'leaving' | 'returning'; summary: HTMLElement }
+    | { phase: 'native'; from?: HTMLElement };
 };
 type PendingScroll =
   { direction: HomeScroll; tab?: HomeTab } | { direction: 'wheel'; tab: HomeTab };
 
-function finishHomeTab({ offset, target }: HomeTab, direction: PendingScroll['direction']): void {
+function finishHomeTab(
+  { offset, target, boundary }: HomeTab,
+  direction: PendingScroll['direction'],
+): void {
   if (!target || document.activeElement !== target) return;
+  if (boundary?.phase === 'native') {
+    const box = target.getBoundingClientRect();
+    const { outlineWidth, outlineOffset } = getComputedStyle(target);
+    const extent = Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset));
+    const minDelta = Math.ceil(box.bottom + extent - window.innerHeight);
+    const maxDelta = Math.floor(box.top - extent);
+    if (minDelta > maxDelta) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    } else if (minDelta > 0 || maxDelta < 0) {
+      window.scrollBy({ top: minDelta > 0 ? minDelta : maxDelta, behavior: 'instant' });
+    }
+    return;
+  }
   const atTop = direction !== 'wheel' && window.scrollY === 0 && offset >= 0;
   if (!atTop) {
     const box = target.getBoundingClientRect();
@@ -251,16 +271,27 @@ function trackHomeReading(): void {
     let lastY = fromY;
     const check = () => {
       if (signal.aborted || pending !== scroll) return;
-      if (pending.tab && document.activeElement !== pending.tab.target) return stop();
+      if (pending.tab && document.activeElement !== pending.tab.target) {
+        if (!pending.tab.boundary || pending.tab.target || !focusAtRoot()) return stop();
+      }
       const y = window.scrollY;
-      if (!wheel && (direction === 'down' ? y < lastY : y > lastY)) return cancelScroll();
+      const { tab } = pending;
+      if (!wheel && (direction === 'down' ? y < lastY : y > lastY)) {
+        if (direction !== 'up' || !tab) return cancelScroll();
+        if (tab.boundary?.phase === 'native') {
+          if (tab.target?.localName !== 'summary') return cancelScroll();
+        } else if (!tab.boundary) {
+          if (tab.altKey || tab.target?.localName !== 'summary') return cancelScroll();
+          tab.returnOnly = true;
+        }
+      }
       scroll.stableFrames = y === lastY ? scroll.stableFrames + 1 : 0;
       lastY = y;
       const settled =
         scroll.stableFrames >= (y === fromY ? HOME_SCROLL_START_FRAMES : STABLE_FRAMES);
       if (settled || (!wheel && y === 0 && direction !== 'down')) {
-        const { tab } = pending;
         cancelScroll();
+        if (tab?.returnOnly && tab.boundary?.phase !== 'native') return;
         if (tab && (wheel || y !== fromY)) finishHomeTab(tab, direction);
         return;
       }
@@ -278,6 +309,15 @@ function trackHomeReading(): void {
     if (pending.direction !== 'wheel') pending.stableFrames = 0;
     if (event.target instanceof HTMLAnchorElement) tab.lastLinkAltKey = tab.altKey;
     tab.target = event.target;
+    if (tab.boundary?.phase === 'leaving') {
+      if (tab.returnOnly || event.relatedTarget !== tab.boundary.summary) return stop();
+      tab.boundary = undefined;
+    } else if (tab.boundary?.phase === 'returning') {
+      if (event.target !== tab.boundary.summary) return stop();
+      tab.boundary = { phase: 'native' };
+    } else if (tab.boundary?.phase === 'native') {
+      if (tab.boundary.from && event.relatedTarget !== tab.boundary.from) return stop();
+    }
   };
 
   window.addEventListener(
@@ -290,6 +330,7 @@ function trackHomeReading(): void {
   window.addEventListener(
     'wheel',
     () => {
+      if (pending?.tab?.boundary || pending?.tab?.returnOnly) return stop();
       if (pending?.tab) observeScroll({ direction: 'wheel', tab: pending.tab });
       else cancelScroll();
     },
@@ -313,18 +354,37 @@ function trackHomeReading(): void {
       }
       if (event.ctrlKey || event.metaKey) return stop();
       if (tab) {
+        if (tab.boundary?.phase === 'leaving' && focusAtRoot() && !event.altKey) {
+          tab.boundary.phase = 'returning';
+          return;
+        }
+        if (tab.boundary?.phase === 'native') {
+          if (tab.target ? tab.target !== document.activeElement : !focusAtRoot()) return stop();
+          tab.boundary.from = tab.target;
+          tab.target = undefined;
+          return;
+        }
         if (
           !tab.target ||
           document.activeElement !== tab.target ||
           tab.target.matches('.skip-link')
         )
           return stop();
+        if (tab.returnOnly && event.altKey) return stop();
         const step = event.shiftKey ? -1 : 1;
         const current = tab.target;
+        tab.boundary =
+          pending?.direction === 'up' &&
+          !tab.altKey &&
+          !event.altKey &&
+          current.localName === 'summary'
+            ? { summary: current, phase: 'leaving' }
+            : undefined;
         tab.offset += step;
         tab.target = undefined;
         tab.altKey = event.altKey;
         if (
+          !tab.returnOnly &&
           tab.lastLinkAltKey === event.altKey &&
           pending?.direction === 'up' &&
           window.scrollY < pending.fromY
