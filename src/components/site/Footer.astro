@@ -14,7 +14,11 @@ const { source_url: sourceUrl, show_claude_code_credit: showCredit } = profile.s
       </span>
       <span class="footer-links">
         <a href={withBase('/about/')}>About</a>
-        {sourceUrl && <a href={sourceUrl}>Source</a>}
+        {sourceUrl && (
+          <span>
+            <a href={sourceUrl}>Source</a>
+          </span>
+        )}
         {showCredit && <span>Built with help from Claude Code</span>}
       </span>
     </p>
@@ -41,6 +45,7 @@ const { source_url: sourceUrl, show_claude_code_credit: showCredit } = profile.s
   }
 
   .footer-links a {
+    display: block;
     padding-block: var(--space-2);
     color: inherit;
     text-decoration: none;
