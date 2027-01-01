@@ -1274,6 +1274,66 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await trace.dispose();
         });
 
+        test(`cold Back from About, three rapid plain ${key} presses return to Open science during PageUp`, async ({
+          page,
+        }) => checkNativeReturn(page));
+
+        async function checkNativeReturn(page: Page) {
+          const restored = await coldBackFromAbout(page);
+          const disclosure = page.locator('section#open-science > details > summary');
+          await expect(disclosure).toHaveText('Open science');
+          const target = disclosure;
+          const trace = await rapidPageUp(page, key, key, key);
+          await waitForRestoration(page, 15);
+          const after = await focusPosition(page);
+          const order = await trace.jsonValue();
+          const ring = await target.evaluate((el) => {
+            const { outlineWidth, outlineOffset } = getComputedStyle(el);
+            const width = parseFloat(outlineWidth);
+            const extent = width + parseFloat(outlineOffset);
+            const box = el.getBoundingClientRect();
+            return {
+              width,
+              extent,
+              top: box.top - extent,
+              bottom: box.bottom + extent,
+              left: box.left - extent,
+              right: box.right + extent,
+              viewportWidth: innerWidth,
+            };
+          });
+          await test.info().attach('Native keyboard reentry', {
+            body: JSON.stringify({ restored, order, after, ring }),
+            contentType: 'application/json',
+          });
+          const { summary, starts, presses, focusedAtStart, bounds, positions } = order;
+          expect(summary).toBeGreaterThanOrEqual(0);
+          const expected = summary;
+          const stream = [...pageUp, ...stroke, ...stroke, ...stroke];
+          expect(order.stream).toEqual(stream);
+          const releasedOn = [summary, 'body', summary];
+          expect(order.releasedOn).toEqual(releasedOn);
+          expect(focusedAtStart).toEqual([-1, summary, -1]);
+          expect(presses).toEqual([[summary], [], [summary]]);
+          expect(order.active).toBe(expected);
+          const destination = Math.min(...positions);
+          expect(starts[2]).toBeGreaterThan(destination);
+          expect(restored.y - destination).toBeGreaterThan(after.height / 2);
+          expect(bounds[summary].top).toBeGreaterThan(destination + after.height);
+          await expect(target).toBeFocused();
+          expect(await target.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+          expectFullyVisible(after);
+          expect(ring.width).toBeGreaterThan(0);
+          expect(ring.top).toBeGreaterThanOrEqual(0);
+          expect(ring.bottom).toBeLessThanOrEqual(after.height);
+          expect(ring.left).toBeGreaterThanOrEqual(0);
+          expect(ring.right).toBeLessThanOrEqual(ring.viewportWidth);
+          expect(
+            Math.abs(after.y + after.height - (bounds[expected].bottom + ring.extent)),
+          ).toBeLessThan(1);
+          await trace.dispose();
+        }
+
         test(`cold Back from About, plain ${key} skips links during PageUp`, async ({ page }) => {
           const restored = await coldBackFromAbout(page);
           const summary = page.locator('section#open-science > details > summary');
