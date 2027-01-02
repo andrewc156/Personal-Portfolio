@@ -228,8 +228,15 @@ function whenScrollSettles(
   let lastY = initialY;
   let stableFrames = 0;
 
+  const onFocus = () => {
+    if (document.activeElement === initialFocus) return;
+    stopWatchingFocus();
+    if (run === settleRun) settleRun++;
+  };
+  const stopWatchingFocus = () => window.removeEventListener('focusin', onFocus, true);
+
   const checkPosition = (): void => {
-    if (run !== settleRun) return;
+    if (run !== settleRun) return stopWatchingFocus();
     const y = window.scrollY;
     if (y !== lastY) {
       if (!canRestart && tabStart !== document.body) return;
@@ -240,11 +247,14 @@ function whenScrollSettles(
     }
     if (stableFrames >= STABLE_FRAMES) {
       polling = false;
+      stopWatchingFocus();
       if (tabStart === document.body && document.activeElement !== initialFocus) return;
       if (bodyTracker && !bodyTracker.signal.aborted && y <= 1) return;
       bodyTracker?.abort();
       bodyTracker = restore();
       if (y !== initialY || document.activeElement !== initialFocus) tabStart = undefined;
+      else if (canRestart && tabStart === document.body)
+        window.addEventListener('focusin', onFocus, true);
       return;
     }
     requestAnimationFrame(checkPosition);
@@ -260,6 +270,7 @@ function whenScrollSettles(
       !event.ctrlKey &&
       !event.metaKey
     ) {
+      stopWatchingFocus();
       if (
         document.activeElement === initialFocus &&
         (!event.shiftKey || initialFocus instanceof HTMLAnchorElement)
@@ -275,11 +286,13 @@ function whenScrollSettles(
   };
 
   const input = { capture: true, passive: true };
+  if (tabStart === document.body) window.addEventListener('focusin', onFocus, true);
   window.addEventListener('keydown', restart, input);
   window.addEventListener('wheel', restart, input);
   window.addEventListener('scroll', restart, { passive: true });
   window.setTimeout(() => {
     canRestart = false;
+    if (!polling || run !== settleRun) stopWatchingFocus();
     window.removeEventListener('keydown', restart, input);
     window.removeEventListener('wheel', restart, input);
     window.removeEventListener('scroll', restart);
