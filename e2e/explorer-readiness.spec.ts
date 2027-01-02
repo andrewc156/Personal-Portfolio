@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { hexToRgb } from '../src/lib/viz/common/color';
 import { IDENTITY, NEUTRAL_WATER } from '../src/lib/viz/explorer/palette';
@@ -181,17 +184,35 @@ async function trackPosition(target: Locator, before: number) {
     };
   }, before);
   return async () => {
-    expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
-    await expect(target).toBeInViewport();
-    const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
-    expect(maxShift).toBeLessThanOrEqual(1);
-    expect(sameFocus).toBe(true);
+    try {
+      expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
+      await expect(target).toBeInViewport();
+      const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
+      expect(maxShift).toBeLessThanOrEqual(1);
+      expect(sameFocus).toBe(true);
+    } finally {
+      await trace.dispose();
+    }
   };
 }
 
 for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
   const { defaultBrowserType: browserName, userAgent } = devices[device];
-  const failure = test.extend({ browserName });
+  const failure = test.extend({
+    browserName,
+    launchOptions: async ({ launchOptions }, use) => {
+      if (browserName !== 'firefox' || process.platform !== 'darwin') return use(launchOptions);
+      const home = await mkdtemp(join(tmpdir(), 'grid-failure-'));
+      try {
+        await mkdir(join(home, 'Library', 'Application Support'), { recursive: true });
+        await mkdir(join(home, 'Downloads'));
+        await mkdir(join(home, 'Documents'));
+        await use({ ...launchOptions, env: { ...launchOptions.env, CFFIXED_USER_HOME: home } });
+      } finally {
+        await rm(home, { recursive: true, force: true });
+      }
+    },
+  });
   failure.describe(`delayed grid failure in ${browserName}`, () => {
     failure.use({ userAgent });
     for (const [position, width, height, text] of [
