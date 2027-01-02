@@ -429,6 +429,42 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         }
       }
       scores(
+        'Annual cycle minus sign and last digit are hittable on return at 320px with 300% text and .12em spacing',
+        async ({ page }) => {
+          const regions = await posterTables(page, 320, '.12em', '300%');
+          const region = regions.filter({ has: page.locator('caption#ablation') });
+          const row = region.getByRole('row').filter({ hasText: 'Annual cycle' });
+          const cells = row.getByRole('cell');
+          await expect(cells.first()).toHaveText('−0.721');
+
+          for (const column of [1, 4, 1]) {
+            await cells
+              .nth(column - 1)
+              .evaluate((cell) => cell.scrollIntoView({ block: 'center', inline: 'nearest' }));
+            expect((await settledScores(region)).visible).toEqual([column]);
+            if (column !== 1) continue;
+
+            const hits = await row.getByText('−0.721', { exact: true }).evaluate((score) => {
+              if (!score.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+                return [];
+              const text = score.firstChild;
+              if (!(text instanceof Text)) return [];
+              const range = document.createRange();
+              return [0, text.length - 1].map((index) => {
+                range.setStart(text, index);
+                range.setEnd(text, index + 1);
+                const { x, y, width, height } = range.getBoundingClientRect();
+                if (!width || !height) return null;
+                const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+                return hit === score ? range.toString() : null;
+              });
+            });
+            expect(hits).toEqual(['−', '1']);
+          }
+        },
+      );
+
+      scores(
         'scrollIntoView keeps the requested full-model score at 280px with 275% text and .12em spacing',
         async ({ page }) => {
           const regions = await posterTables(page, 280, '.12em', '275%');
