@@ -1515,6 +1515,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           const events: {
             key: string;
             time: number;
+            now: number;
             y: number;
             active: number;
             transfers: number;
@@ -1523,12 +1524,14 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             window.addEventListener(
               type,
               (event) => {
+                const now = performance.now();
                 order.positions.push(scrollY);
                 events.push({
                   key: [type, event.key, !event.isTrusted && 'untrusted', event.repeat && 'repeat']
                     .filter(Boolean)
                     .join(' '),
                   time: event.timeStamp,
+                  now,
                   y: scrollY,
                   active: order.active,
                   transfers: order.transfers.length,
@@ -1546,7 +1549,12 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             },
             true,
           );
-          return { events, transferTimes };
+          const evidence: {
+            events: typeof events;
+            transferTimes: typeof transferTimes;
+            ready: { y: number; now: number } | null;
+          } = { events, transferTimes, ready: null };
+          return evidence;
         });
         const step = lateKey === tab ? 1 : -1;
         const expectedKeys: string[] = [];
@@ -1585,7 +1593,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             destination + height,
           );
           await page.waitForFunction(
-            ({ order, top, origin, destination }) => {
+            ({ order, input, top, origin, destination }) => {
               const [transfer] = order.transfers;
               if (transfer)
                 throw new Error(
@@ -1594,9 +1602,12 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
                     : 'Focus transferred during PageUp before late Tab',
                 );
               if (order.active !== origin) throw new Error('Wrong focus before late Tab');
-              return scrollY + innerHeight <= top;
+              const y = scrollY;
+              const ready = y + innerHeight <= top;
+              if (ready) input.ready = { y, now: performance.now() };
+              return ready;
             },
-            { order: trace, top: box.top, origin: target - step, destination },
+            { order: trace, input, top: box.top, origin: target - step, destination },
             { timeout: 5000 },
           );
           press(lateKey);
@@ -1605,13 +1616,13 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           return { initial, target };
         };
         const saveEvidence = async () => {
-          const { events, transferTimes, order } = await input.evaluate(
+          const { events, transferTimes, ready, order } = await input.evaluate(
             (input, order) => ({ ...input, order }),
             trace,
           );
           const after = await focusPosition(page);
           for (const [name, body] of [
-            ['PageUp input', { destination, events, transferTimes }],
+            ['PageUp input', { destination, events, transferTimes, ready }],
             ['Tab after target left view', { destination, order }],
             ['Keyboard scroll', { restored, after }],
           ] as const) {
