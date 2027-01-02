@@ -209,7 +209,7 @@ function reconcileFocus(fragmentChanged: boolean): AbortController | undefined {
   focusQuietly(start ?? sectionAtTop() ?? document.body);
 }
 
-const SETTLE_CAP_MS = 1000;
+const RESTART_WINDOW_MS = 1000;
 const STABLE_FRAMES = 3;
 
 let settleRun = 0;
@@ -222,7 +222,8 @@ function whenScrollSettles(
   const initialFocus = document.activeElement;
   const initialY = window.scrollY;
   let polling = false;
-  let expired = false;
+  let canRestart = true;
+  let allowEarlyTab = true;
   let bodyTracker: AbortController | undefined;
   let lastY = initialY;
   let stableFrames = 0;
@@ -231,7 +232,7 @@ function whenScrollSettles(
     if (run !== settleRun) return;
     const y = window.scrollY;
     if (y !== lastY) {
-      if (expired) return;
+      if (!canRestart && tabStart !== document.body) return;
       lastY = y;
       stableFrames = 0;
     } else {
@@ -239,18 +240,20 @@ function whenScrollSettles(
     }
     if (stableFrames >= STABLE_FRAMES) {
       polling = false;
-      if (y !== initialY) tabStart = undefined;
+      if (tabStart === document.body && document.activeElement !== initialFocus) return;
       if (bodyTracker && !bodyTracker.signal.aborted && y <= 1) return;
       bodyTracker?.abort();
       bodyTracker = restore();
+      if (y !== initialY || document.activeElement !== initialFocus) tabStart = undefined;
       return;
     }
     requestAnimationFrame(checkPosition);
   };
   const restart = (event?: Event): void => {
     if (run !== settleRun) return;
-    if (event?.type === 'wheel') tabStart = undefined;
+    if (event?.type === 'wheel') allowEarlyTab = false;
     if (
+      allowEarlyTab &&
       tabStart &&
       event instanceof KeyboardEvent &&
       event.key === 'Tab' &&
@@ -276,11 +279,11 @@ function whenScrollSettles(
   window.addEventListener('wheel', restart, input);
   window.addEventListener('scroll', restart, { passive: true });
   window.setTimeout(() => {
-    expired = true;
+    canRestart = false;
     window.removeEventListener('keydown', restart, input);
     window.removeEventListener('wheel', restart, input);
     window.removeEventListener('scroll', restart);
-  }, SETTLE_CAP_MS);
+  }, RESTART_WINDOW_MS);
   restart();
 }
 
