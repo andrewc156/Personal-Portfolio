@@ -542,6 +542,12 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         const starts: number[] = [];
         const positionCounts: number[] = [];
         const focusedAtStart: number[] = [];
+        const wheels: { active: number; tabs: number; y: number }[] = [];
+        window.addEventListener(
+          'wheel',
+          () => wheels.push({ active: activeIndex(), tabs: starts.length, y: scrollY }),
+          { passive: true },
+        );
         const presses: number[][] = [];
         const transfers: { y: number; previousTop: number; top: number; bottom: number }[] = [];
         let previous: HTMLElement | undefined;
@@ -589,6 +595,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           bounds,
           positions,
           positionCounts,
+          wheels,
           starts,
           focusedAtStart,
           releasedOn,
@@ -841,10 +848,10 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       });
     }
 
-    async function prepareWheel(page: Page) {
-      const controls =
-        'a, area, button, summary, input, select, textarea, label, [role="button"], [contenteditable]';
-      const point = { x: 3, y: Math.min(300, Math.floor(page.viewportSize()!.height / 2)) };
+    const controls =
+      'a, area, button, summary, input, select, textarea, label, [role="button"], [contenteditable]';
+    async function marginPoint(page: Page, y: number) {
+      const point = { x: 3, y };
       expect(
         await page.evaluate(
           ({ x, y, controls }) => {
@@ -854,6 +861,14 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           { ...point, controls },
         ),
       ).toBe(true);
+      return point;
+    }
+
+    async function prepareWheel(
+      page: Page,
+      y = Math.min(300, Math.floor(page.viewportSize()!.height / 2)),
+    ) {
+      const point = await marginPoint(page, y);
       await page.mouse.move(point.x, point.y);
       const wheels = await page.evaluateHandle(() => {
         const events: WheelEvent[] = [];
@@ -1103,15 +1118,17 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       });
     });
 
-    async function holdLastPageUpFrameUntilTab(page: Page, fromY: number) {
-      return page.evaluateHandle(async (fromY) => {
+    async function holdLastPageUpFrameUntilTab(page: Page, fromY: number, hold = true) {
+      const options = { fromY, hold };
+      return page.evaluateHandle(async ({ fromY, hold }) => {
         const frame = window.requestAnimationFrame;
         let held = false;
-        window.requestAnimationFrame = (callback) =>
-          frame(function tick(time) {
-            if (held) frame(tick);
-            else callback(time);
-          });
+        if (hold)
+          window.requestAnimationFrame = (callback) =>
+            frame(function tick(time) {
+              if (held) frame(tick);
+              else callback(time);
+            });
         let previous = scrollY;
         let quiet = 0;
         while (quiet < 2) {
@@ -1124,13 +1141,13 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         window.addEventListener('keydown', function resume(event) {
           if (event.key !== 'Tab') return;
           held = false;
-          window.requestAnimationFrame = frame;
+          if (hold) window.requestAnimationFrame = frame;
           window.removeEventListener('keydown', resume);
           input.trusted = event.isTrusted;
           input.prevented = event.defaultPrevented;
         });
         return input;
-      }, fromY);
+      }, options);
     }
 
     for (const timing of ['as PageUp ends', 'after PageUp settles']) {
