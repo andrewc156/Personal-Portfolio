@@ -440,11 +440,15 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           for (const column of [1, 4, 1]) {
             await cells
               .nth(column - 1)
-              .evaluate((cell) => cell.scrollIntoView({ block: 'center', inline: 'nearest' }));
+              .evaluate((cell) =>
+                cell.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }),
+              );
             expect((await settledScores(region)).visible).toEqual([column]);
             if (column !== 1) continue;
 
-            const hits = await row.getByText('−0.721', { exact: true }).evaluate((score) => {
+            const score = row.getByText('−0.721', { exact: true });
+            await expect(score).toBeInViewport();
+            const hits = await score.evaluate((score) => {
               if (!score.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
                 return [];
               const text = score.firstChild;
