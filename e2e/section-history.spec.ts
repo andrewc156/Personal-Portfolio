@@ -2210,6 +2210,71 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }
     }
 
+    async function focusResearchOverview(page: Page) {
+      await openHomeForReturn(page);
+      const research = page
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Research', exact: true });
+      await tabTo(page, tab, research, 3);
+      await enterLocalLink(page, research, '#research');
+      const overview = page.locator('#research a[href="/research/"]');
+      await expect(overview).toBeInViewport();
+      await waitForRestoration(page);
+      await page.keyboard.press(tab);
+      await expect(overview).toBeFocused();
+      return overview;
+    }
+
+    test('Back from Research at the top follows a delayed scroll before Tab', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const overview = await focusResearchOverview(page);
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await waitForRestoration(page);
+      await expect(overview).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      const start = await overview.evaluateHandle((link) => {
+        const back = { y: -1, focused: false, time: 0 };
+        window.addEventListener(
+          'popstate',
+          (event) => {
+            back.y = scrollY;
+            back.focused = document.activeElement === link;
+            back.time = event.timeStamp;
+          },
+          { once: true, capture: true },
+        );
+        return back;
+      });
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      await waitForRestoration(page);
+      const back = await start.jsonValue();
+      await start.dispose();
+      expect(back.time).toBeGreaterThan(0);
+      expect(back).toMatchObject({ y: 0, focused: true });
+      expect(await focusPosition(page)).toMatchObject({ y: 0, tag: 'body' });
+      const elapsed = await page.evaluate((time) => {
+        scrollTo({ top: 500, behavior: 'instant' });
+        return performance.now() - time;
+      }, back.time);
+      await test.info().attach('Back from the top (ms)', {
+        body: JSON.stringify({ back, elapsed }),
+        contentType: 'application/json',
+      });
+      expect(elapsed).toBeGreaterThan(0);
+      expect(elapsed).toBeLessThan(1000);
+      await waitForRestoration(page);
+      expect(await page.evaluate(() => scrollY)).toBe(500);
+      for (const href of ['/garden/', '/rising-water/']) {
+        await page.keyboard.press(tab);
+        await waitForRestoration(page);
+        await expect(page.locator(`#work a[href="${href}"]`)).toBeFocused();
+        const stop = await focusPosition(page);
+        expectFullyVisible(stop);
+        expect(stop.y).toBe(500);
+      }
+    });
+
     test('Back from Open science with reduced motion lets the wheel scroll before Tab', async ({
       page,
     }) => {
