@@ -258,6 +258,7 @@ export class HeroController {
   /** Jump to progress p (pauses playback; a user scrub holds the level). */
   scrubTo(p: number): void {
     this.progress = Math.min(1, Math.max(0, p));
+    this.reconcileSelection();
     this.holdLeft = 0;
     this.milestone = progressMilestone(this.progress);
     if (this.playing) {
@@ -276,6 +277,7 @@ export class HeroController {
 
   private restartRise(): void {
     this.progress = 0;
+    this.reconcileSelection();
     this.holdLeft = 0;
     this.milestone = 0;
     this.last = -1;
@@ -310,6 +312,7 @@ export class HeroController {
       this.emitUi(true);
     } else {
       if (rowsChanged || viewChanged) this.selectRows();
+      else if (s.pacing !== prev.pacing) this.reconcileSelection();
       if (s.palette !== prev.palette) this.applyColors();
     }
     this.dirty = true;
@@ -517,10 +520,18 @@ export class HeroController {
         this.settings.maxBars,
       );
     }
-    this.highlight = prev ? this.stripRows.indexOf(prev) : -1;
-    if (this.selection && !this.stripRows.includes(this.selection.bar)) this.selection = undefined;
+    this.reconcileSelection(prev);
     this.highlightMaskFor = -1;
     this.refreshFills();
+  }
+
+  private reconcileSelection(previous = this.stripRows[this.highlight]): void {
+    const level = this.level();
+    const visibleRow = (bar?: Bar | IslandBar) =>
+      bar && bar.birth <= level ? this.stripRows.indexOf(bar) : -1;
+    const selected = visibleRow(this.selection?.bar);
+    if (selected < 0) this.selection = undefined;
+    this.highlight = visibleRow(previous);
   }
 
   private refreshFills(): void {
@@ -929,9 +940,9 @@ export class HeroController {
     if (this.els.summary.textContent !== text) this.els.summary.textContent = text;
   }
 
-  private selectedText(level: number): string | null {
+  private selectedText(): string | null {
     const hl = this.selection?.bar;
-    if (!hl || hl.birth > level) return null;
+    if (!hl) return null;
     if ('peakCell' in hl) return selectedIslandText(hl);
     const t = this.t;
     return selectedLakeText(
@@ -943,7 +954,7 @@ export class HeroController {
 
   private summaryNow(): string {
     const level = this.level();
-    const selected = this.selectedText(level);
+    const selected = this.selectedText();
     // An explicit selection is announced on its own; later pause/scrub summaries mention it
     // at the end. Playback milestones leave it out so they stay short.
     if (this.selection?.pending && selected) return selected;
