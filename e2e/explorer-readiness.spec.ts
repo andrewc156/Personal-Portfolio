@@ -31,6 +31,11 @@ async function expectStatic(page: Page) {
   }
   const lakes = page.locator('#lakes');
   await lakes.locator('summary').click();
+  await expectStaticTable(lakes);
+}
+
+async function expectStaticTable(lakes: Locator) {
+  await expect(lakes.locator('details')).toHaveJSProperty('open', true);
   await expect(lakes.getByRole('button')).toHaveCount(0);
   await expect(lakes.locator('[data-lake-cell]:disabled')).toHaveCount(21);
   expect(await lakes.ariaSnapshot()).not.toMatch(/Choose “Show”|With the mask on/);
@@ -154,12 +159,34 @@ async function followGuide(page: Page, fragment: keyof typeof guideNames) {
 }
 
 async function openLakeTable(page: Page, summary: Locator) {
-  await page.keyboard.press('Tab');
   await expect(summary).toHaveText('Ranked table of 21 lakes');
   await expect(summary).toBeFocused();
   await summary.press('Space');
   await expect(page.locator('#lakes table')).toBeVisible();
   await expect(page.locator('#lakes').getByRole('button')).toHaveCount(0);
+}
+
+async function trackPosition(target: Locator, before: number) {
+  const trace = await target.evaluateHandle((element, start) => {
+    const focus = document.activeElement;
+    let maxShift = 0;
+    function sample() {
+      maxShift = Math.max(maxShift, Math.abs(element.getBoundingClientRect().top - start));
+      frame = requestAnimationFrame(sample);
+    }
+    let frame = requestAnimationFrame(sample);
+    return () => {
+      cancelAnimationFrame(frame);
+      return { maxShift, sameFocus: document.activeElement === focus };
+    };
+  }, before);
+  return async () => {
+    expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
+    await expect(target).toBeInViewport();
+    const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
+    expect(maxShift).toBeLessThanOrEqual(1);
+    expect(sameFocus).toBe(true);
+  };
 }
 
 const readingCases = [
@@ -235,11 +262,13 @@ for (const [width, height, cases] of [
       }[position];
       const details = page.locator('#lakes > details');
       let expectedFocus = summary;
-      let before: number;
-      let trace;
+      let expectStable;
       try {
         await followGuide(page, fragment);
-        if (open) await openLakeTable(page, summary);
+        if (open) {
+          await page.keyboard.press('Tab');
+          await openLakeTable(page, summary);
+        }
         await expect(details).toHaveJSProperty('open', open);
         if (anchoring === 'none') {
           await page.evaluate(() =>
@@ -330,7 +359,7 @@ for (const [width, height, cases] of [
           await expect(summary).not.toBeInViewport();
         if (open) await expect(expectedFocus).toBeFocused();
         await expect(target).toBeInViewport();
-        before = await settledTop(target);
+        const before = await settledTop(target);
         if (position === 'last row with table focus') {
           expect(Math.abs(before)).toBeLessThanOrEqual(1);
           expect(
@@ -339,28 +368,12 @@ for (const [width, height, cases] of [
         }
         if (target === reference) expect(Math.abs(before - 8)).toBeLessThanOrEqual(1);
         if (target === intro) expect(Math.abs(before + 8)).toBeLessThanOrEqual(1);
-        trace = await target.evaluateHandle((element, start) => {
-          const focus = document.activeElement;
-          let maxShift = 0;
-          function sample() {
-            maxShift = Math.max(maxShift, Math.abs(element.getBoundingClientRect().top - start));
-            frame = requestAnimationFrame(sample);
-          }
-          let frame = requestAnimationFrame(sample);
-          return () => {
-            cancelAnimationFrame(frame);
-            return { maxShift, sameFocus: document.activeElement === focus };
-          };
-        }, before);
+        expectStable = await trackPosition(target, before);
       } finally {
         release.resolve();
       }
       await expectLive(page);
-      expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
-      await expect(target).toBeInViewport();
-      const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
-      expect(maxShift).toBeLessThanOrEqual(1);
-      expect(sameFocus).toBe(true);
+      await expectStable();
       await expect(page).toHaveURL(url + fragment);
       await expect(details).toHaveJSProperty('open', open);
       await expect(rows).toHaveCount(21);
