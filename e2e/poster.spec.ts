@@ -136,9 +136,12 @@ function scorePosition(box: Element, requestedColumn?: number) {
   };
 }
 
-async function wheel(region: Locator, delta: number, javaScriptEnabled: boolean) {
-  expect(await region.evaluate((box) => box.matches(':hover'))).toBe(true);
-  if (!javaScriptEnabled) return region.page().mouse.wheel(delta, 0);
+async function waitForScrollEnd(
+  region: Locator,
+  action: () => Promise<void>,
+  javaScriptEnabled = true,
+) {
+  if (!javaScriptEnabled) return action();
 
   const stop = await region.evaluateHandle((box) => {
     const state = { settled: false };
@@ -151,11 +154,19 @@ async function wheel(region: Locator, delta: number, javaScriptEnabled: boolean)
     );
     return state;
   });
-  await region.page().mouse.wheel(delta, 0);
-  await expect
-    .poll(() => stop.evaluate((state) => state.settled), { timeout: 2000, intervals: [50] })
-    .toBe(true);
-  await stop.dispose();
+  try {
+    await action();
+    await expect
+      .poll(() => stop.evaluate((state) => state.settled), { timeout: 2000, intervals: [50] })
+      .toBe(true);
+  } finally {
+    await stop.dispose();
+  }
+}
+
+async function wheel(region: Locator, delta: number, javaScriptEnabled: boolean) {
+  expect(await region.evaluate((box) => box.matches(':hover'))).toBe(true);
+  return waitForScrollEnd(region, () => region.page().mouse.wheel(delta, 0), javaScriptEnabled);
 }
 
 async function expectWholeScores(
@@ -177,7 +188,11 @@ async function expectWholeScores(
       await wheel(region, direction === 'right' ? wheelStep : -wheelStep, javaScriptEnabled);
     } else {
       await expect(region).toBeFocused();
-      await region.page().keyboard.press(direction === 'right' ? 'ArrowRight' : 'ArrowLeft');
+      await waitForScrollEnd(
+        region,
+        () => region.page().keyboard.press(direction === 'right' ? 'ArrowRight' : 'ArrowLeft'),
+        javaScriptEnabled,
+      );
     }
     const next = await settledScores(region, offset);
     const progress = direction === 'right' ? next.offset - offset : offset - next.offset;
@@ -308,7 +323,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             const before = await pagePosition();
             await expect(region).toBeInViewport();
             await expect(region).toBeFocused();
-            await page.keyboard.press(key);
+            await waitForScrollEnd(region, () => page.keyboard.press(key));
             expect((await settledScores(region, start.offset)).visible).toEqual([2, 3]);
             await expect(region).toBeFocused();
             expect(await pagePosition()).toEqual(before);
@@ -330,7 +345,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             }));
             if (offset >= end - 1) break;
             await expect(region).toBeFocused();
-            await page.keyboard.press('ArrowRight');
+            await waitForScrollEnd(region, () => page.keyboard.press('ArrowRight'));
             await waitForRest(region, offset);
           }
           const cells = region.getByRole('row').nth(1).getByRole('cell');
@@ -483,7 +498,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           expect(position.offset).toBe(0);
           for (let column = 1; column < start; column++) {
             await expect(region).toBeFocused();
-            await page.keyboard.press('ArrowRight');
+            await waitForScrollEnd(region, () => page.keyboard.press('ArrowRight'));
             position = await settledScores(region, position.offset);
             expect(position.visible).toContain(column + 1);
           }
@@ -551,6 +566,7 @@ test.describe('reading the full poster without JavaScript', () => {
   ] as const) {
     test(`whole scores and headings on both arrow key passes at ${width}px with ${size} text and ${spacing} spacing`, async ({
       page,
+      javaScriptEnabled,
     }) => {
       const regions = await posterTables(page, width, spacing, size);
       const ridge = regions
@@ -566,14 +582,15 @@ test.describe('reading the full poster without JavaScript', () => {
           expect(start.visible).toHaveLength(start.columns);
           continue;
         }
-        await expectWholeScores(region, 'right');
-        await expectWholeScores(region, 'left');
+        await expectWholeScores(region, 'right', undefined, javaScriptEnabled);
+        await expectWholeScores(region, 'left', undefined, javaScriptEnabled);
       }
     });
   }
 
   test('the Annual cycle minus sign stays visible at 280px on load and return with .12em spacing', async ({
     page,
+    javaScriptEnabled,
   }) => {
     const regions = await posterTables(page, 280, '.12em');
     const annual = regions.nth(2).getByRole('row').filter({ hasText: 'Annual cycle' });
@@ -583,8 +600,8 @@ test.describe('reading the full poster without JavaScript', () => {
       expect((await settledScores(region)).visible).toContain(1);
       await region.focus();
       await expectVisibleFocus(region);
-      await expectWholeScores(region, 'right');
-      await expectWholeScores(region, 'left');
+      await expectWholeScores(region, 'right', undefined, javaScriptEnabled);
+      await expectWholeScores(region, 'left', undefined, javaScriptEnabled);
       expect((await settledScores(region)).visible).toContain(1);
     }
   });
