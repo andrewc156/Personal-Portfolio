@@ -624,6 +624,35 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
     }
 
     const reverseTab = tab === 'Tab' ? 'Shift+Tab' : 'Alt+Shift+Tab';
+
+    async function expectFocusRing(page: Page, edge?: 'top' | 'bottom') {
+      await waitForRestoration(page, 15);
+      const ring = await page.evaluate(() => {
+        const active = document.activeElement!;
+        const style = getComputedStyle(active);
+        const width = parseFloat(style.outlineWidth);
+        const extent = width + parseFloat(style.outlineOffset);
+        const rect = active.getBoundingClientRect();
+        return {
+          name: active.textContent?.trim().slice(0, 40),
+          visible: active.matches(':focus-visible'),
+          width,
+          top: rect.top - extent,
+          bottom: innerHeight - rect.bottom - extent,
+          left: rect.left - extent,
+          right: innerWidth - rect.right - extent,
+          y: scrollY,
+        };
+      });
+      expect(ring.visible).toBe(true);
+      expect(ring.width).toBeGreaterThan(0);
+      if (edge) expect(ring[edge]).toBeLessThan(1);
+      expect
+        .soft(Math.min(ring.top, ring.bottom, ring.left, ring.right), JSON.stringify(ring))
+        .toBeGreaterThanOrEqual(0);
+      return ring.y;
+    }
+
     function fullyInView(
       box: { top: number; bottom: number },
       { y, height }: { y: number; height: number },
@@ -2287,10 +2316,11 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         await focusResearchOverview(page);
         await expect(page.locator('html')).toHaveCSS('font-size', `${(16 * percent) / 100}px`);
         const movement = await page.evaluateHandle(() => {
-          const path = { from: scrollY, animated: false, lastScrollMs: 0 };
+          const path = { from: scrollY, animated: false, startMs: 0, lastScrollMs: 0 };
           window.addEventListener(
             'popstate',
             (start) => {
+              path.startMs = start.timeStamp;
               document.addEventListener('scroll', function record(event) {
                 path.lastScrollMs = event.timeStamp - start.timeStamp;
                 if (scrollY > 0 && scrollY < path.from) path.animated = true;
@@ -2342,7 +2372,89 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             }
           });
         }
+
+        if (percent === 100) continue;
+        test(`long Back from Research at ${percent}% keeps both stops after wheel`, async ({
+          page,
+        }) => {
+          await settledResearchBack(page, percent, 'no-preference');
+          const checkWheel = await prepareWheel(page);
+          await page.mouse.wheel(0, 500);
+          await page.waitForFunction(() => scrollY > 0);
+          await waitForRestoration(page, 15);
+          await checkWheel();
+          const moved = await focusPosition(page);
+          expect(moved).toMatchObject({ y: 500, tag: 'body' });
+          const trace = await traceTabOrder(page);
+          const { bounds } = await trace.jsonValue();
+          const visible = firstVisibleStop(bounds, moved);
+          const first = visible >= 0 ? visible : bounds.findIndex((box) => box.bottom > moved.y);
+          expect(first).toBeGreaterThan(1);
+          await page.keyboard.press(tab);
+          await waitForRestoration(page, 15);
+          const { positions } = await trace.jsonValue();
+          const box = bounds[first];
+          const limit =
+            visible >= 0 ? moved.y : Math.ceil((box.top + box.bottom - moved.height) / 2);
+          expect(Math.min(...positions)).toBeGreaterThanOrEqual(moved.y);
+          expect(Math.max(...positions)).toBeLessThanOrEqual(limit);
+          await checkWheelStops(
+            page,
+            trace,
+            first,
+            await page.evaluate(() => scrollY),
+            'allow reveal',
+          );
+        });
       }
+
+      test('long Back from Research restores top focus after a wheel during motion', async ({
+        page,
+      }) => {
+        const movement = await backFromResearch(page, 250, 'no-preference');
+        const { from } = await movement.jsonValue();
+        const checkWheel = await prepareWheel(page);
+        const witness = await movement.evaluateHandle((path) => {
+          const wheel = { ms: 0, y: 0, delta: 0, overview: false };
+          window.addEventListener(
+            'wheel',
+            (event) => {
+              wheel.ms = event.timeStamp - path.startMs;
+              wheel.y = scrollY;
+              wheel.delta = event.deltaY;
+              wheel.overview = !!document.querySelector('#research a[href="/research/"]:focus');
+            },
+            { once: true, passive: true, capture: true },
+          );
+          return wheel;
+        });
+        await page.waitForFunction((y) => scrollY > 0 && scrollY < y * 0.95, from);
+        await marginPoint(page, 300);
+        await page.mouse.wheel(0, 100);
+        await waitForRestoration(page, 15);
+        const wheel = await witness.jsonValue();
+        const path = await movement.jsonValue();
+        await witness.dispose();
+        await movement.dispose();
+        const before = await focusPosition(page);
+        await test.info().attach('Wheel during Back', {
+          body: JSON.stringify({ path, wheel, before }),
+          contentType: 'application/json',
+        });
+        await checkWheel();
+        expect(wheel).toMatchObject({ delta: 100, overview: true });
+        expect(wheel.ms).toBeGreaterThan(0);
+        expect(wheel.ms).toBeLessThan(1000);
+        expect(wheel.y).toBeGreaterThan(0);
+        expect(wheel.y).toBeLessThan(from);
+        expect(path.lastScrollMs).toBeGreaterThan(1000);
+        expect(before).toMatchObject({ y: 0, tag: 'body' });
+        for (const selector of ['.skip-link', '.site-header .wordmark']) {
+          await page.keyboard.press(tab);
+          expect(await expectFocusRing(page)).toBe(0);
+          await expect(page.locator(selector)).toBeFocused();
+        }
+      });
 
       test('long Back from Research preserves an explicit focus change during motion', async ({
         page,
