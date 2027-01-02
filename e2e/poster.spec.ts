@@ -135,8 +135,10 @@ function scorePosition(box: Element) {
   };
 }
 
-async function wheel(region: Locator, delta: number) {
+async function wheel(region: Locator, delta: number, javaScriptEnabled: boolean) {
   expect(await region.evaluate((box) => box.matches(':hover'))).toBe(true);
+  if (!javaScriptEnabled) return region.page().mouse.wheel(delta, 0);
+
   const stop = await region.evaluateHandle((box) => {
     const state = { settled: false };
     box.addEventListener(
@@ -155,7 +157,12 @@ async function wheel(region: Locator, delta: number) {
   await stop.dispose();
 }
 
-async function expectWholeScores(region: Locator, direction: 'right' | 'left', wheelStep?: number) {
+async function expectWholeScores(
+  region: Locator,
+  direction: 'right' | 'left',
+  wheelStep?: number,
+  javaScriptEnabled = true,
+) {
   const start = await settledScores(region);
   expect(start.end).toBeGreaterThan(1);
   const target = direction === 'right' ? start.end : 0;
@@ -166,12 +173,12 @@ async function expectWholeScores(region: Locator, direction: 'right' | 'left', w
   let { offset } = start;
   for (let step = 1; step <= 20 && Math.abs(target - offset) > 1; step++) {
     if (wheelStep) {
-      await wheel(region, direction === 'right' ? wheelStep : -wheelStep);
+      await wheel(region, direction === 'right' ? wheelStep : -wheelStep, javaScriptEnabled);
     } else {
       await expect(region).toBeFocused();
       await region.page().keyboard.press(direction === 'right' ? 'ArrowRight' : 'ArrowLeft');
     }
-    const next = await settledScores(region, wheelStep ? undefined : offset);
+    const next = await settledScores(region, offset);
     const progress = direction === 'right' ? next.offset - offset : offset - next.offset;
     expect(progress, `scrolling ${direction} at step ${step}`).toBeGreaterThan(0);
     offset = next.offset;
@@ -322,6 +329,28 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
 test.describe('reading the full poster without JavaScript', () => {
   test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
 
+  for (const wheelStep of [40, 60]) {
+    for (const spacing of ['normal', '.12em']) {
+      test(`${wheelStep}px horizontal wheel steps reveal whole scores in both directions at 528px with 200% text and ${spacing} spacing`, async ({
+        page,
+        javaScriptEnabled,
+      }) => {
+        const regions = await posterTables(page, 528, spacing);
+        const tables = regions.filter({
+          has: page.getByRole('columnheader', { name: /^(Model|Measure and model)$/ }),
+        });
+        await expect(tables).toHaveCount(2);
+        const ridge = tables.getByRole('row').filter({ hasText: 'Specific conductance, Ridge' });
+        await expect(ridge.getByRole('cell')).toHaveText(['−0.11', '−0.17', '−1.18']);
+        for (const region of await tables.all()) {
+          await region.hover();
+          await expectWholeScores(region, 'right', wheelStep, javaScriptEnabled);
+          await expectWholeScores(region, 'left', wheelStep, javaScriptEnabled);
+        }
+      });
+    }
+  }
+
   for (const [width, size, spacing] of [
     [527, '200%', 'normal'],
     [528, '200%', 'normal'],
@@ -330,6 +359,14 @@ test.describe('reading the full poster without JavaScript', () => {
     [528, '200%', '.12em'],
     [600, '200%', '.12em'],
     [280, '250%', '.12em'],
+    [320, '256%', 'normal'],
+    [280, '258%', '.12em'],
+    [320, '260%', 'normal'],
+    [375, '260%', 'normal'],
+    [280, '275%', '.12em'],
+    [320, '279%', '.12em'],
+    [280, '300%', '.12em'],
+    [320, '300%', '.12em'],
   ] as const) {
     test(`whole scores and headings on both arrow key passes at ${width}px with ${size} text and ${spacing} spacing`, async ({
       page,
