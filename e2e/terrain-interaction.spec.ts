@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const terrain = '/rising-water/terrain/?seed=42';
 test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
@@ -723,4 +723,122 @@ test('destroy releases the history and playback listeners', async ({ page }) => 
   await hero.locator('[data-hero-play]').click();
   await expect(hero).toHaveAttribute('data-state', 'paused');
   await expect(hero).toHaveAttribute('data-seed', seed!);
+});
+
+test.describe('#201 pointer selection while Art settings resizes the terrain', () => {
+  async function press(control: Locator, key: string) {
+    await control.focus();
+    await expect(control).toBeFocused();
+    await control.press(key);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await guardTerrainLinks(page);
+    await freezeClock(page);
+    const hero = await openTerrain(page);
+    await expectLocalLinks(page);
+    await press(hero, 'End');
+    await page.clock.runFor(600);
+  });
+
+  const map = { canvas: 'map', x: 80, y: 60, row: 0, lake: 1, readout: /^Height .*Lake 1$/ };
+  const barcode = { canvas: 'strip', x: 120, y: 9, row: 0, lake: 1, readout: /^Lake 1 · born/ };
+  const finite = {
+    canvas: 'strip',
+    x: 50,
+    y: 16,
+    row: 1,
+    lake: 5,
+    readout: /^Lake 5 · born 41\sm · spills into Lake 1 at 163\sm · persistence 121\sm$/,
+  };
+
+  async function choose(page: Page, point: typeof map, delay: 'before notification' | number) {
+    const hero = page.locator('[data-hero-ready]');
+    const settings = page.getByRole('button', { name: 'Art settings', exact: true });
+    const canvas = hero.locator(`canvas[data-hero-${point.canvas}]`);
+    const mapWidth = () =>
+      hero.locator('canvas[data-hero-map]').evaluate((el) => (el as HTMLCanvasElement).width);
+    const grid = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
+    const wide = await grid();
+    const original = await mapWidth();
+    if (delay === 'before notification') {
+      await settings.focus();
+      await expect(settings).toBeFocused();
+      await canvas.evaluate((el, { x, y }) => {
+        const toggle = document.activeElement;
+        if (!(toggle instanceof HTMLButtonElement) || !toggle.matches('[data-settings-toggle]'))
+          throw new Error('Expected focus on Art settings');
+        if (!(el instanceof HTMLCanvasElement)) throw new Error('Expected a terrain canvas');
+        const width = el.width;
+        const cssWidth = el.getBoundingClientRect().width;
+        toggle.click();
+        const rect = el.getBoundingClientRect();
+        if (rect.width >= cssWidth || el.width !== width)
+          throw new Error('Expected a narrower layout before canvas resize');
+        const clientX = rect.left + x;
+        const clientY = rect.top + y;
+        if (document.elementFromPoint(clientX, clientY) !== el) throw new Error('Canvas obscured');
+        el.dispatchEvent(
+          new PointerEvent('pointerup', {
+            clientX,
+            clientY,
+            isPrimary: true,
+            pointerType: 'mouse',
+          }),
+        );
+      }, point);
+      await expect.poll(mapWidth).toBeLessThan(original);
+    } else {
+      await press(settings, 'Space');
+      await expect.poll(mapWidth).toBeLessThan(original);
+      await page.clock.runFor(delay);
+      expect((await grid()) < wide).toBe(delay > 200);
+      const { x, y } = await canvas.evaluate((el, point) => {
+        const rect = el.getBoundingClientRect();
+        const x = rect.left + point.x;
+        const y = rect.top + point.y;
+        if (document.elementFromPoint(x, y) !== el) throw new Error('Canvas obscured');
+        return { x, y };
+      }, point);
+      await page.mouse.click(x, y);
+    }
+    const row = () => hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow);
+    expect(await row()).toBe(point.row);
+    return { hero, settings, grid, wide, row };
+  }
+
+  for (const point of [map, barcode, finite]) {
+    for (const delay of ['before notification', 0, 199, 201, 600] as const) {
+      test(`#201 ${point.canvas} Lake ${point.lake} survives resize at ${delay}`, async ({
+        page,
+      }) => {
+        const { hero, row, grid, wide } = await choose(page, point, delay);
+        await page.clock.runFor(800);
+        expect(await grid()).toBeLessThan(wide);
+        expect(await row()).toBe(point.row);
+        await expect(hero.locator('[data-hero-readout]')).toHaveText(point.readout);
+        await expect(hero.locator('[data-hero-summary]')).toContainText(
+          `Selected Lake ${point.lake}:`,
+        );
+      });
+    }
+  }
+
+  for (const key of ['Escape', 'n']) {
+    test(`#201 ${key} clears a click before the resize timer expires`, async ({ page }) => {
+      const { hero, settings, row } = await choose(page, key === 'Escape' ? map : barcode, 199);
+      if (key === 'n')
+        await page.evaluate(() => {
+          Math.random = () => 0.0007775;
+        });
+      await press(hero, key);
+      await page.clock.runFor(800);
+      expect(await row()).toBe(-1);
+      await expect(settings).toHaveAttribute('aria-expanded', 'true');
+      await expect(hero.locator('[data-hero-readout]')).toHaveText('Level 1000 m · 1 lake');
+      const summary = hero.locator('[data-hero-summary]');
+      await expect(summary).toContainText(`Paused. Terrain ${key === 'n' ? 777 : 42}.`);
+      await expect(summary).not.toContainText('Selected');
+    });
+  }
 });
