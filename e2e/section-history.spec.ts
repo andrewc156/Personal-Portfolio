@@ -2456,6 +2456,26 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         }
       });
 
+      test('long Back from Research keeps a late scripted return to Overview', async ({ page }) => {
+        const movement = await backFromResearch(page, 250, 'no-preference');
+        await page.waitForFunction((path) => path.lastScrollMs > 1000, movement);
+        await movement.dispose();
+        const overview = page.locator('#research a[href="/research/"]');
+        const choice = await overview.evaluate((link) => {
+          const other = document.querySelector<HTMLElement>('#research li a')!;
+          const initial = document.activeElement === link;
+          other.focus({ preventScroll: true });
+          const away = document.activeElement === other;
+          link.focus({ preventScroll: true });
+          return { initial, away, back: document.activeElement === link, y: scrollY };
+        });
+        expect(choice).toMatchObject({ initial: true, away: true, back: true });
+        expect(choice.y).toBeGreaterThan(0);
+        await page.waitForFunction(() => scrollY === 0);
+        await waitForRestoration(page, 15);
+        await expect(overview).toBeFocused();
+      });
+
       test('long Back from Research preserves an explicit focus change during motion', async ({
         page,
       }) => {
