@@ -63,16 +63,20 @@ function makeFocusable(stage: HTMLElement): void {
   stage.addEventListener('blur', () => delete stage.dataset.focusRing);
 }
 
-function markInert(root: HTMLElement): void {
+function showError(root: HTMLElement, match: 'false' | 'error', message: string): void {
+  const stage = root.querySelector<HTMLElement>('[data-ex-stage]');
+  const reading = readingPosition(stage);
+  root.dataset.match = match;
   const hint = root.querySelector<HTMLElement>('[data-ex-hover]');
   if (hint) hint.textContent = '';
-  const stage = root.querySelector<HTMLElement>('[data-ex-stage]');
   if (stage) {
     stage.removeAttribute('tabindex');
     stage.removeAttribute('aria-keyshortcuts');
     stage.removeAttribute('aria-describedby');
   }
   root.dataset.inert = 'true';
+  setStatus(root, message, 'error');
+  restoreReadingPosition(reading);
 }
 
 function setStatus(root: HTMLElement, text: string, kind: 'loading' | 'ok' | 'error'): void {
@@ -89,7 +93,7 @@ function visiblePosition(element: Element | null) {
   if (visibleHeight > 0) return { element, top, visibleHeight };
 }
 
-function readingPosition(stage: HTMLElement) {
+function readingPosition(stage: HTMLElement | null) {
   const lakes = document.getElementById('lakes');
   if (!lakes || window.scrollY <= 0) return;
 
@@ -125,6 +129,12 @@ function readingPosition(stage: HTMLElement) {
     if (top < window.innerHeight) return { element: following, top };
   }
   return visiblePosition(lakes);
+}
+
+function restoreReadingPosition(reading: ReturnType<typeof readingPosition>): void {
+  if (!reading) return;
+  const shift = reading.element.getBoundingClientRect().top - reading.top;
+  if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
 }
 
 async function load(root: HTMLElement): Promise<void> {
@@ -221,20 +231,15 @@ async function load(root: HTMLElement): Promise<void> {
   }
   els.map.removeAttribute('aria-hidden');
   root.dataset.ready = 'true';
-  if (reading) {
-    const shift = reading.element.getBoundingClientRect().top - reading.top;
-    if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
-  }
+  restoreReadingPosition(reading);
 }
 
 function reject(root: HTMLElement, reason: string, problems: string[]): void {
   console.error(`${LOG} data check failed: ${reason}`, problems);
-  root.dataset.match = 'false';
-  markInert(root);
-  setStatus(
+  showError(
     root,
+    'false',
     `The elevation data failed its integrity check (${reason}), so the live map and barcode are not shown. The table and the sections below come from the published files.`,
-    'error',
   );
 }
 
@@ -493,12 +498,10 @@ function wireBasin(root: HTMLElement, ex: ExplorerController, meta: ColoradoMeta
 
 function fail(root: HTMLElement, err: unknown): void {
   console.error(`${LOG} could not start the explorer`, err);
-  root.dataset.match = 'error';
-  markInert(root);
-  setStatus(
+  showError(
     root,
-    'The elevation data could not be loaded, so the live map and barcode are not shown. The table and the sections below come from the published files.',
     'error',
+    'The elevation data could not be loaded, so the live map and barcode are not shown. The table and the sections below come from the published files.',
   );
 }
 

@@ -1,4 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { hexToRgb } from '../src/lib/viz/common/color';
 import { IDENTITY, NEUTRAL_WATER } from '../src/lib/viz/explorer/palette';
 
@@ -31,6 +34,11 @@ async function expectStatic(page: Page) {
   }
   const lakes = page.locator('#lakes');
   await lakes.locator('summary').click();
+  await expectStaticTable(lakes);
+}
+
+async function expectStaticTable(lakes: Locator) {
+  await expect(lakes.locator('details')).toHaveJSProperty('open', true);
   await expect(lakes.getByRole('button')).toHaveCount(0);
   await expect(lakes.locator('[data-lake-cell]:disabled')).toHaveCount(21);
   expect(await lakes.ariaSnapshot()).not.toMatch(/Choose “Show”|With the mask on/);
@@ -154,12 +162,130 @@ async function followGuide(page: Page, fragment: keyof typeof guideNames) {
 }
 
 async function openLakeTable(page: Page, summary: Locator) {
-  await page.keyboard.press('Tab');
   await expect(summary).toHaveText('Ranked table of 21 lakes');
   await expect(summary).toBeFocused();
   await summary.press('Space');
   await expect(page.locator('#lakes table')).toBeVisible();
   await expect(page.locator('#lakes').getByRole('button')).toHaveCount(0);
+}
+
+async function trackPosition(target: Locator, before: number) {
+  const trace = await target.evaluateHandle((element, start) => {
+    const focus = document.activeElement;
+    let maxShift = 0;
+    function sample() {
+      maxShift = Math.max(maxShift, Math.abs(element.getBoundingClientRect().top - start));
+      frame = requestAnimationFrame(sample);
+    }
+    let frame = requestAnimationFrame(sample);
+    return () => {
+      cancelAnimationFrame(frame);
+      return { maxShift, sameFocus: document.activeElement === focus };
+    };
+  }, before);
+  return async () => {
+    try {
+      expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
+      await expect(target).toBeInViewport();
+      const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
+      expect(maxShift).toBeLessThanOrEqual(1);
+      expect(sameFocus).toBe(true);
+    } finally {
+      await trace.dispose();
+    }
+  };
+}
+
+for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
+  const { defaultBrowserType: browserName, userAgent } = devices[device];
+  const failure = test.extend({
+    browserName,
+    launchOptions: async ({ launchOptions }, use) => {
+      if (browserName !== 'firefox' || process.platform !== 'darwin') return use(launchOptions);
+      const home = await mkdtemp(join(tmpdir(), 'grid-failure-'));
+      try {
+        await mkdir(join(home, 'Library', 'Application Support'), { recursive: true });
+        await mkdir(join(home, 'Downloads'));
+        await mkdir(join(home, 'Documents'));
+        await use({ ...launchOptions, env: { ...launchOptions.env, CFFIXED_USER_HOME: home } });
+      } finally {
+        await rm(home, { recursive: true, force: true });
+      }
+    },
+  });
+  failure.describe(`delayed grid failure in ${browserName}`, () => {
+    failure.use({ userAgent });
+    for (const [position, width, height, text] of [
+      ['row 13', 320, 568, '200%'],
+      ['row 13', 375, 812, '100%'],
+      ['summary', 320, 568, '200%'],
+      ['page top', 320, 568, '200%'],
+      ['barcode guide', 320, 568, '200%'],
+    ] as const) {
+      failure(
+        `keeps the ${position} at ${width}px with ${text} text`,
+        async ({ page, baseURL }) => {
+          expect(baseURL).toMatch(/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/);
+          await page.setViewportSize({ width, height });
+          const release = Promise.withResolvers<void>();
+          await page.route(grid, async (route) => {
+            await release.promise;
+            await route.fulfill({ status: 503 });
+          });
+          const explorer = page.locator('[data-explorer]');
+          const status = explorer.getByRole('status').filter({ hasText: /elevation/ });
+          const summary = page.locator('#lakes > details > summary');
+          const target = {
+            'row 13': page.locator('#lakes tbody tr').nth(12),
+            summary,
+            'page top': page.locator('h1'),
+            'barcode guide': page.locator('#how-to-read > h2'),
+          }[position];
+          let expectStable;
+          try {
+            await followGuide(page, '#lakes');
+            await expect(status).toContainText('Loading the elevation grid');
+            await page.evaluate((size) => {
+              document.documentElement.style.fontSize = size;
+            }, text);
+            await summary.focus();
+            await openLakeTable(page, summary);
+            await settledTop(target);
+            if (position === 'row 13') {
+              await target.evaluate((row) =>
+                scrollBy({
+                  top: row.getBoundingClientRect().bottom - innerHeight + 4,
+                  behavior: 'instant',
+                }),
+              );
+            } else if (position === 'page top') {
+              await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+            } else {
+              await target.evaluate((el) =>
+                el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+              );
+            }
+            const before = await settledTop(target);
+            await expect(target).toBeInViewport();
+            if (position === 'row 13') {
+              const bottom = await target.evaluate((row) => row.getBoundingClientRect().bottom);
+              expect(Math.abs(bottom - (height - 4))).toBeLessThanOrEqual(1);
+            }
+            await expect(summary).toBeFocused();
+            expectStable = await trackPosition(target, before);
+          } finally {
+            release.resolve();
+          }
+          await expect(status).toContainText('The elevation data could not be loaded');
+          await expect(status).toBeVisible();
+          await expectStable();
+          await expect(summary).toBeFocused();
+          await expectStaticTable(page.locator('#lakes'));
+          await expect(explorer.locator('[data-ex-control]:enabled')).toHaveCount(0);
+        },
+      );
+    }
+  });
 }
 
 const readingCases = [
@@ -235,11 +361,13 @@ for (const [width, height, cases] of [
       }[position];
       const details = page.locator('#lakes > details');
       let expectedFocus = summary;
-      let before: number;
-      let trace;
+      let expectStable;
       try {
         await followGuide(page, fragment);
-        if (open) await openLakeTable(page, summary);
+        if (open) {
+          await page.keyboard.press('Tab');
+          await openLakeTable(page, summary);
+        }
         await expect(details).toHaveJSProperty('open', open);
         if (anchoring === 'none') {
           await page.evaluate(() =>
@@ -330,7 +458,7 @@ for (const [width, height, cases] of [
           await expect(summary).not.toBeInViewport();
         if (open) await expect(expectedFocus).toBeFocused();
         await expect(target).toBeInViewport();
-        before = await settledTop(target);
+        const before = await settledTop(target);
         if (position === 'last row with table focus') {
           expect(Math.abs(before)).toBeLessThanOrEqual(1);
           expect(
@@ -339,28 +467,12 @@ for (const [width, height, cases] of [
         }
         if (target === reference) expect(Math.abs(before - 8)).toBeLessThanOrEqual(1);
         if (target === intro) expect(Math.abs(before + 8)).toBeLessThanOrEqual(1);
-        trace = await target.evaluateHandle((element, start) => {
-          const focus = document.activeElement;
-          let maxShift = 0;
-          function sample() {
-            maxShift = Math.max(maxShift, Math.abs(element.getBoundingClientRect().top - start));
-            frame = requestAnimationFrame(sample);
-          }
-          let frame = requestAnimationFrame(sample);
-          return () => {
-            cancelAnimationFrame(frame);
-            return { maxShift, sameFocus: document.activeElement === focus };
-          };
-        }, before);
+        expectStable = await trackPosition(target, before);
       } finally {
         release.resolve();
       }
       await expectLive(page);
-      expect(Math.abs((await settledTop(target)) - before)).toBeLessThanOrEqual(1);
-      await expect(target).toBeInViewport();
-      const { maxShift, sameFocus } = await trace.evaluate((stop) => stop());
-      expect(maxShift).toBeLessThanOrEqual(1);
-      expect(sameFocus).toBe(true);
+      await expectStable();
       await expect(page).toHaveURL(url + fragment);
       await expect(details).toHaveJSProperty('open', open);
       await expect(rows).toHaveCount(21);
