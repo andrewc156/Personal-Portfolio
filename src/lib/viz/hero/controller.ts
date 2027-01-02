@@ -353,8 +353,6 @@ export class HeroController {
 
   /** Move the highlight to the next/previous bar that exists at the current level. */
   cycleHighlight(dir: 1 | -1): void {
-    const map = this.els.map.getBoundingClientRect();
-    if (map.width !== this.mapCss.w || map.height !== this.mapCss.h) this.measure(map);
     this.resizeGrid();
     const level = this.level();
     const rows = this.stripRows;
@@ -622,6 +620,8 @@ export class HeroController {
   };
 
   private resizeGrid(): void {
+    const map = this.els.map.getBoundingClientRect();
+    if (map.width !== this.mapCss.w || map.height !== this.mapCss.h) this.measure(map);
     const { W, H } = gridSize(this.mapCss.w, this.mapCss.h);
     if (W === this.t.W && H === this.t.H) return;
     this.build();
@@ -1103,6 +1103,7 @@ export class HeroController {
     });
     on(map, 'pointerup', (e) => {
       if (!e.isPrimary || e.button !== 0) return;
+      this.resizeGrid();
       if (e.pointerType === 'touch') {
         if (this.settings.view !== 'islands') this.selectRow(this.lakeRowAt(this.mapCell(e)), true);
       } else {
@@ -1123,6 +1124,7 @@ export class HeroController {
     });
     on(strip, 'pointerup', (e) => {
       if (!e.isPrimary || e.button !== 0) return;
+      this.resizeGrid();
       this.selectRow(this.stripHit(e), e.pointerType === 'touch');
     });
     on(strip, 'pointerleave', (e) => {
