@@ -2342,6 +2342,40 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             }
           });
         }
+
+        if (percent === 100) continue;
+        test(`long Back from Research at ${percent}% keeps both stops after wheel`, async ({
+          page,
+        }) => {
+          await settledResearchBack(page, percent, 'no-preference');
+          const checkWheel = await prepareWheel(page);
+          await page.mouse.wheel(0, 500);
+          await page.waitForFunction(() => scrollY > 0);
+          await waitForRestoration(page, 15);
+          await checkWheel();
+          const moved = await focusPosition(page);
+          expect(moved).toMatchObject({ y: 500, tag: 'body' });
+          const trace = await traceTabOrder(page);
+          const { bounds } = await trace.jsonValue();
+          const visible = firstVisibleStop(bounds, moved);
+          const first = visible >= 0 ? visible : bounds.findIndex((box) => box.bottom > moved.y);
+          expect(first).toBeGreaterThan(1);
+          await page.keyboard.press(tab);
+          await waitForRestoration(page, 15);
+          const { positions } = await trace.jsonValue();
+          const box = bounds[first];
+          const limit =
+            visible >= 0 ? moved.y : Math.ceil((box.top + box.bottom - moved.height) / 2);
+          expect(Math.min(...positions)).toBeGreaterThanOrEqual(moved.y);
+          expect(Math.max(...positions)).toBeLessThanOrEqual(limit);
+          await checkWheelStops(
+            page,
+            trace,
+            first,
+            await page.evaluate(() => scrollY),
+            'allow reveal',
+          );
+        });
       }
 
       test('long Back from Research preserves an explicit focus change during motion', async ({
