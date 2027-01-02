@@ -105,7 +105,7 @@ function scorePosition(box: Element) {
         !cell.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
         text.left < rect.left - 1 ||
         text.right > rect.right + 1 ||
-        (inView && (text.left < left - 1 || text.right > bounds.right + 1))
+        (inView && (text.left < left - 1 || text.right > bounds.right))
       ) {
         throw new Error(
           `Clipped at ${box.scrollLeft}: ${label.innerText}, column ${cell.cellIndex}, ${range}`,
@@ -321,6 +321,38 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
 
 test.describe('reading the full poster without JavaScript', () => {
   test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+
+  for (const [width, size, spacing] of [
+    [527, '200%', 'normal'],
+    [528, '200%', 'normal'],
+    [600, '200%', 'normal'],
+    [527, '200%', '.12em'],
+    [528, '200%', '.12em'],
+    [600, '200%', '.12em'],
+    [280, '250%', '.12em'],
+  ] as const) {
+    test(`whole scores and headings on both arrow key passes at ${width}px with ${size} text and ${spacing} spacing`, async ({
+      page,
+    }) => {
+      const regions = await posterTables(page, width, spacing, size);
+      const ridge = regions
+        .nth(1)
+        .getByRole('row')
+        .filter({ hasText: 'Specific conductance, Ridge' });
+      await expect(ridge.getByRole('cell').first()).toHaveText('−0.11');
+      for (const region of await regions.all()) {
+        await region.scrollIntoViewIfNeeded();
+        await region.focus();
+        const start = await settledScores(region);
+        if (start.end === 0) {
+          expect(start.visible).toHaveLength(start.columns);
+          continue;
+        }
+        await expectWholeScores(region, 'right');
+        await expectWholeScores(region, 'left');
+      }
+    });
+  }
 
   test('the Annual cycle minus sign stays visible at 280px on load and return with .12em spacing', async ({
     page,
