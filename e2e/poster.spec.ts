@@ -85,7 +85,7 @@ async function settledScores(region: Locator, previousOffset?: number) {
   return region.evaluate(scorePosition);
 }
 
-function scorePosition(box: Element) {
+function scorePosition(box: Element, requestedColumn?: number) {
   const bounds = box.getBoundingClientRect();
   const range = document.createRange();
   const rows = box.querySelector('table')!.rows;
@@ -95,6 +95,7 @@ function scorePosition(box: Element) {
     const header = label.getBoundingClientRect();
     if (Math.abs(header.left - bounds.left) > 1) throw new Error(`Lost label: ${label.innerText}`);
     for (const cell of row.cells) {
+      if (requestedColumn && cell !== label && cell.cellIndex !== requestedColumn) continue;
       range.selectNodeContents(cell);
       const text = range.getBoundingClientRect();
       const rect = cell.getBoundingClientRect();
@@ -218,6 +219,14 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       ['normal', '.12em'].map((spacing) => ({ width: 320, size: '200%', spacing, wheelStep })),
     );
     walks.push({ width: 375, size: '250%', spacing: '.12em', wheelStep: undefined });
+    if (browserName === 'chromium') {
+      for (const spacing of ['normal', '.12em']) {
+        for (const width of [280, 320, 375]) {
+          for (const size of ['225%', '250%']) walks.push({ width, size, spacing, wheelStep: 60 });
+        }
+        walks.push({ width: 375, size: '300%', spacing, wheelStep: 60 });
+      }
+    }
     if (browserName === 'webkit') {
       walks.push(
         { width: 320, size: '150%', spacing: 'normal', wheelStep: 100 },
@@ -308,25 +317,45 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }
     }
 
-    if (browserName === 'chromium') {
-      for (const spacing of ['normal', '.12em']) {
-        scores(
-          `60px horizontal wheel steps reveal every whole score in tables with shorter scores at 280px with 250% text and ${spacing} spacing`,
-          async ({ page }) => {
-            const regions = await posterTables(page, 280, spacing, '250%');
-            const tables = regions.filter({
-              has: page.getByRole('columnheader', { name: /^(Model|Measure and model|Subbasin)$/ }),
-            });
-            await expect(tables).toHaveCount(3);
-            for (const region of await tables.all()) {
-              await region.hover();
-              await expectWholeScores(region, 'right', 60);
-              await expectWholeScores(region, 'left', 60);
+    scores(
+      'nearest scrollIntoView clears the sticky row label at 280px with default text',
+      async ({ page }) => {
+        const regions = await posterTables(page, 280, 'normal', '100%');
+        for (const region of await regions.all()) {
+          await region.focus();
+          for (let step = 0; step < 3; step++) {
+            const { offset, end } = await region.evaluate((box) => ({
+              offset: box.scrollLeft,
+              end: box.scrollWidth - box.clientWidth,
+            }));
+            if (offset >= end - 1) break;
+            await expect(region).toBeFocused();
+            await page.keyboard.press('ArrowRight');
+            await waitForRest(region, offset);
+          }
+          const cells = region.getByRole('row').nth(1).getByRole('cell');
+          const last = await cells.count();
+          const backwards = Array.from({ length: last }, (_, i) => last - i);
+          const forwards = [...backwards].reverse();
+          const requests = [1, ...backwards, ...forwards, ...backwards];
+          for (const [index, column] of requests.entries()) {
+            const previous = requests[index - 1];
+            if (
+              last === 4 &&
+              ((previous === 2 && column === 1) || (previous === 3 && column === 4))
+            ) {
+              expect((await region.evaluate(scorePosition)).visible).toEqual([2, 3]);
             }
-          },
-        );
-      }
-    }
+            await cells
+              .nth(column - 1)
+              .evaluate((cell) => cell.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+            await waitForRest(region);
+            const result = await region.evaluate(scorePosition, column);
+            expect(result.visible).toContain(column);
+          }
+        }
+      },
+    );
 
     scores.describe('native score reveals without JavaScript', () => {
       scores.use({ javaScriptEnabled: false });
@@ -384,6 +413,36 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           );
         }
       }
+      scores(
+        'scrollIntoView keeps the requested full-model score at 280px with 275% text and .12em spacing',
+        async ({ page }) => {
+          const regions = await posterTables(page, 280, '.12em', '275%');
+          const region = regions.filter({ has: page.locator('caption#ablation') });
+          await region.focus();
+          const cells = region.getByRole('row').nth(1).getByRole('cell');
+          const expected = [
+            { column: 1, heading: 'Water temperature', value: '0.860' },
+            { column: 2, heading: 'Dissolved oxygen', value: '0.722' },
+            { column: 3, heading: 'Specific conductance', value: '0.315' },
+            { column: 4, heading: 'pH', value: '0.131' },
+          ];
+          expect((await settledScores(region)).visible).toEqual([1]);
+          for (const inline of ['start', 'center', 'end', 'nearest'] as const) {
+            for (const target of [...expected, ...expected.toReversed()]) {
+              await cells
+                .nth(target.column - 1)
+                .evaluate(
+                  (cell, inline) => cell.scrollIntoView({ block: 'nearest', inline }),
+                  inline,
+                );
+              const result = await settledScores(region);
+              expect(result.firstRow, `${inline} column ${target.column}`).toEqual([
+                { ...target, label: 'None (full model)' },
+              ]);
+            }
+          }
+        },
+      );
     });
 
     const conductance = {
@@ -409,6 +468,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       [375, 4, 'end', oxygen],
       [320, 1, 'center', conductance, '250%', '.12em'],
       [320, 1, 'center', fullModel, '250%', '.12em'],
+      [375, 4, 'nearest', { ...oxygen, label: fullModel.label, value: '0.722' }, '300%'],
     ] as const) {
       scores(
         `${inline} scrollIntoView reveals ${target.heading} for ${target.label} from column ${start} at ${width}px with ${size} text and ${spacing} spacing`,
