@@ -532,6 +532,7 @@ export class HeroController {
     const selected = visibleRow(this.selection?.bar);
     if (selected < 0) this.selection = undefined;
     this.highlight = visibleRow(previous);
+    if (this.highlight < 0 && selected >= 0) this.highlightRow(selected);
   }
 
   private refreshFills(): void {
