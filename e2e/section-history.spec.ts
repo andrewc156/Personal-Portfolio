@@ -1559,26 +1559,30 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
         const step = lateKey === tab ? 1 : -1;
         const expectedKeys: string[] = [];
         const sent: Promise<void>[] = [];
+        const inputFailure = Promise.withResolvers<never>();
         const press = (key: string) => {
           const parts = key.split('+');
           expectedKeys.push(
             ...parts.map((part) => `keydown ${part}`),
             ...parts.reverse().map((part) => `keyup ${part}`),
           );
-          sent.push(page.keyboard.press(key));
+          const command = page.keyboard.press(key);
+          command.catch(inputFailure.reject);
+          sent.push(command);
         };
         const offset = earlyTabs - 1 + step;
         const runSequence = async () => {
           for (let i = 0; i < earlyTabs; i++) {
             press(i === 0 ? `PageUp+${tab}` : tab);
             // Playwright applies slowMo after keyup, before press() resolves.
-            await page.waitForFunction(
+            const released = page.waitForFunction(
               ({ input, count, release }) => input.events[count - 1]?.key === release,
               { input, count: expectedKeys.length, release: expectedKeys.at(-1) },
               { timeout: 5000 },
             );
+            await Promise.race([released, inputFailure.promise]);
           }
-          const before = await trace.jsonValue();
+          const before = await Promise.race([trace.jsonValue(), inputFailure.promise]);
           const start = { y: before.starts[0], height };
           const first = firstVisibleStop(before.bounds, start);
           expect(first).toBeGreaterThanOrEqual(0);
@@ -1592,7 +1596,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           expect(box.top, 'Target must leave view before PageUp ends').toBeGreaterThan(
             destination + height,
           );
-          await page.waitForFunction(
+          const targetLeftView = page.waitForFunction(
             ({ order, input, top, origin, destination }) => {
               const [transfer] = order.transfers;
               if (transfer)
@@ -1610,6 +1614,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             { order: trace, input, top: box.top, origin: target - step, destination },
             { timeout: 5000 },
           );
+          await Promise.race([targetLeftView, inputFailure.promise]);
           press(lateKey);
           await Promise.all(sent);
           await waitForRestoration(page, 15);
