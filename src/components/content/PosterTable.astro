@@ -22,8 +22,8 @@ const hasLongScores = rows.some(([, ...values]) =>
       </caption>
       <thead>
         <tr>
-          {columns.map((column) => (
-            <th scope="col">{column}</th>
+          {columns.map((column, index) => (
+            <th scope="col">{index === 0 ? column : <span>{column}</span>}</th>
           ))}
         </tr>
       </thead>
@@ -37,7 +37,9 @@ const hasLongScores = rows.some(([, ...values]) =>
                   <span aria-hidden="true">{value}</span>
                 </td>
               ) : (
-                <td>{value ?? <span class="missing">Not reported</span>}</td>
+                <td>
+                  <span class:list={{ missing: value === null }}>{value ?? 'Not reported'}</span>
+                </td>
               ),
             )}
           </tr>
@@ -131,6 +133,10 @@ const hasLongScores = rows.some(([, ...values]) =>
     }
 
     @container (width < 36rem) {
+      .score-track {
+        --label-width: 8rem;
+      }
+
       th,
       td {
         padding-inline: 0.2rem;
@@ -143,7 +149,11 @@ const hasLongScores = rows.some(([, ...values]) =>
       }
 
       th:first-child {
-        min-width: 8rem;
+        min-width: var(--label-width);
+      }
+
+      tr > :not(:first-child) {
+        scroll-margin-inline-start: var(--label-width);
       }
     }
 
@@ -165,7 +175,6 @@ const hasLongScores = rows.some(([, ...values]) =>
       }
 
       th:first-child {
-        min-width: var(--label-width);
         max-width: var(--label-width);
         padding-inline-start: 0;
       }
@@ -198,15 +207,13 @@ const hasLongScores = rows.some(([, ...values]) =>
       .score-track {
         --visible-scores: 1;
         --score-room: 3.6rem;
-        --step-room: 2.95rem;
-        --step: min(max(118px, var(--step-room)), var(--score-width));
+        --step: min(118px, var(--score-width));
         --score-width: max(min(146px, 50cqi), min(var(--score-room), 75cqi));
         --label-width: calc(100cqi - var(--score-width));
       }
 
       .score-track.long-scores {
         --score-room: 4.3rem;
-        --step-room: 3.5rem;
       }
     }
 
@@ -280,12 +287,31 @@ const hasLongScores = rows.some(([, ...values]) =>
         }
 
         @container (width < 16rem) {
+          .score-track {
+            --cell-shift: min(var(--shift), 0.75 * var(--step));
+            --text-shift: calc(var(--shift) - var(--cell-shift));
+            --cell-width: calc(var(--score-width) + var(--text-shift));
+          }
+
           tr > :not(:first-child) {
-            --margin-range: max(0px, var(--shift) - var(--step) + 2px);
-            --margin-shift: calc(
-              var(--shift) / 2 + (round(var(--poster-score-progress), 1) - 0.5) *
-                var(--margin-range)
+            --margin-shift: calc(var(--cell-shift) / 2);
+            min-width: var(--cell-width);
+            max-width: var(--cell-width);
+            transform: translateX(calc((-1 - var(--column)) * var(--text-shift)));
+            scroll-margin-inline-start: calc(
+              var(--label-width) + var(--offset) - var(--text-shift)
             );
+            animation-name: align-single-score;
+          }
+
+          tr > :not(:first-child) > span {
+            display: block;
+            margin-inline-start: var(--text-shift);
+            animation-name: align-score-text;
+            animation-duration: auto;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: scroll(nearest inline);
           }
         }
       }
@@ -307,6 +333,26 @@ const hasLongScores = rows.some(([, ...values]) =>
     to {
       translate: calc(-1 * var(--shift));
       --poster-score-progress: 1;
+    }
+  }
+
+  @keyframes align-single-score {
+    from {
+      translate: 0;
+      clip-path: inset(0 0 0 var(--text-shift));
+    }
+    to {
+      translate: calc(-1 * var(--cell-shift));
+      clip-path: inset(0 var(--text-shift) 0 0);
+    }
+  }
+
+  @keyframes align-score-text {
+    from {
+      translate: 0;
+    }
+    to {
+      translate: calc(-1 * var(--text-shift));
     }
   }
 
