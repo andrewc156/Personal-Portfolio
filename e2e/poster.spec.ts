@@ -245,6 +245,69 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       );
     }
 
+    if (browserName === 'webkit') {
+      for (const entry of ['Tab', 'focus()']) {
+        for (const key of ['ArrowRight', 'ArrowLeft']) {
+          const title = `first ${key} after ${entry} moves one model column`;
+          scores(title, async ({ page, baseURL, browser }) => {
+            expect(browser.browserType().name()).toBe('webkit');
+            expect(baseURL).toMatch(/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/);
+            const origin = new URL(baseURL!).origin;
+            await page.route('**/*', async (route) => {
+              if (new URL(route.request().url()).origin !== origin) return route.abort();
+              if (route.request().resourceType() !== 'document') return route.continue();
+              const response = await route.fetch({ maxRedirects: 0 });
+              const body = (await response.text()).replace(
+                /\bhref\s*=\s*(["'])\s*(?:[a-z][a-z0-9+.-]*:|\/\/)[^"']*\1/gi,
+                'href="#neutralized"',
+              );
+              await route.fulfill({ response, body });
+            });
+            await page.addInitScript(() => {
+              for (const type of ['click', 'auxclick']) {
+                window.addEventListener(type, (event) => event.preventDefault(), true);
+              }
+            });
+
+            const regions = await posterTables(page, 528, '.12em');
+            const foreign = await page.evaluate(() =>
+              Array.from(document.links).some(
+                (link) => !link.href.startsWith(location.origin + '/'),
+              ),
+            );
+            expect(foreign).toBe(false);
+            const region = regions.filter({ has: page.locator('caption#models') });
+            await region.scrollIntoViewIfNeeded();
+            const right = key === 'ArrowRight';
+            if (!right) await region.evaluate((box) => box.scrollTo(box.scrollWidth, 0));
+            await waitForRest(region);
+            if (entry === 'Tab') {
+              const heading = page.getByRole('heading', { level: 2, name: 'Results', exact: true });
+              await heading.evaluate((el) => el.focus({ preventScroll: true }));
+              await expect(heading).toBeFocused();
+              await page.keyboard.press('Tab');
+            } else {
+              await region.focus();
+            }
+
+            const start = await settledScores(region);
+            expect(start.columns).toBe(4);
+            expect(start.end).toBeGreaterThan(1);
+            expect(Math.abs(start.offset - (right ? 0 : start.end))).toBeLessThanOrEqual(1);
+            expect(start.visible).toEqual(right ? [1, 2] : [3, 4]);
+            const pagePosition = () => page.evaluate(() => [window.scrollX, window.scrollY]);
+            const before = await pagePosition();
+            await expect(region).toBeInViewport();
+            await expect(region).toBeFocused();
+            await page.keyboard.press(key);
+            expect((await settledScores(region, start.offset)).visible).toEqual([2, 3]);
+            await expect(region).toBeFocused();
+            expect(await pagePosition()).toEqual(before);
+          });
+        }
+      }
+    }
+
     if (browserName === 'chromium') {
       for (const spacing of ['normal', '.12em']) {
         scores(
