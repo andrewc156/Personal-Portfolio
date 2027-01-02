@@ -328,6 +328,64 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }
     }
 
+    scores.describe('native score reveals without JavaScript', () => {
+      scores.use({ javaScriptEnabled: false });
+      if (browserName === 'webkit') {
+        const measures = ['Water temperature', 'Dissolved oxygen', 'Specific conductance', 'pH'];
+        const rightFirst = [1, 2, 3, 4, 3, 2, 1];
+        const leftFirst = [4, 3, 2, 1, 2, 3, 4];
+        for (const [label, size, spacing, values, walk, headings = measures] of [
+          ['Graph-Laplacian', '200%', 'normal', ['0.86', '0.70', '0.38', '0.12'], rightFirst],
+          ['None (full model)', '250%', '.12em', ['0.860', '0.722', '0.315', '0.131'], leftFirst],
+          [
+            'Water temperature, graph',
+            '300%',
+            '.12em',
+            ['0.86', '0.86', '0.85'],
+            [1, 2, 3, 2, 1],
+            ['One station', 'Repeated 20%', 'Whole subbasin'],
+          ],
+        ] as const) {
+          scores(
+            `60px wheel steps reach adjacent ${label} scores at 320px with ${size} text and ${spacing} spacing`,
+            async ({ page, browser, javaScriptEnabled }) => {
+              expect(browser.browserType().name()).toBe('webkit');
+              expect(javaScriptEnabled).toBe(false);
+              const regions = await posterTables(page, 320, spacing, size);
+              const region = regions.filter({
+                has: page.getByRole('rowheader', { name: label, exact: true }),
+              });
+              await region.hover();
+              if (walk[0] === 4) await region.evaluate((box) => box.scrollTo(box.scrollWidth, 0));
+              let view = await settledScores(region);
+              for (const [step, column] of walk.entries()) {
+                if (step > 0) {
+                  await wheel(region, column > walk[step - 1] ? 60 : -60, javaScriptEnabled);
+                  view = await settledScores(region, view.offset);
+                  const quietUntil = performance.now() + 1000;
+                  do {
+                    expect(await settledScores(region)).toEqual(view);
+                  } while (performance.now() < quietUntil);
+                }
+                expect(view.firstRow, `step ${step}`).toEqual([
+                  { column, heading: headings[column - 1], label, value: values[column - 1] },
+                ]);
+                const edges = await region.evaluate((box, i) => {
+                  const rows = box.querySelector('table')!.rows;
+                  return Array.from(rows, (row) => row.cells[i].getBoundingClientRect().left);
+                }, column);
+                expect(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1);
+                if (column === 1) expect(view.offset).toBe(0);
+                if (column === headings.length) {
+                  expect(Math.abs(view.end - view.offset)).toBeLessThanOrEqual(1);
+                }
+              }
+            },
+          );
+        }
+      }
+    });
+
     const conductance = {
       column: 3,
       heading: 'Specific conductance',
@@ -669,13 +727,14 @@ test.describe('reading the full poster without JavaScript', () => {
       /five stations for water temperature and specific conductance and four for pH/,
     );
     await expect(holdouts.getByRole('columnheader').nth(2)).toHaveText('Repeated 20%');
-    for (const [index, columns, rows] of [
-      [0, 5, 8],
-      [1, 4, 9],
-      [2, 5, 10],
-      [3, 3, 5],
-    ]) {
+    for (const [index, columns, rows, heading] of [
+      [0, 5, 8, 'Model'],
+      [1, 4, 9, 'Measure and model'],
+      [2, 5, 10, 'Input removed'],
+      [3, 3, 5, 'Subbasin'],
+    ] as const) {
       const table = tables.nth(index);
+      await expect(table.getByRole('columnheader').first()).toHaveAccessibleName(heading);
       await expect(table.locator('thead th[scope=col]')).toHaveCount(columns);
       await expect(table.locator('tbody th[scope=row]')).toHaveCount(rows);
       await expect(table.getByRole('cell')).toHaveCount(rows * (columns - 1));
