@@ -2275,6 +2275,94 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
       }
     });
 
+    if (browserName === 'chromium') {
+      async function backFromResearch(
+        page: Page,
+        percent: number,
+        motion: 'reduce' | 'no-preference',
+      ) {
+        await page.emulateMedia({ reducedMotion: motion });
+        if (percent !== 100) await enlargeText(page, percent);
+        await page.setViewportSize({ width: 320, height: 667 });
+        await focusResearchOverview(page);
+        await expect(page.locator('html')).toHaveCSS('font-size', `${(16 * percent) / 100}px`);
+        const movement = await page.evaluateHandle(() => {
+          const path = { from: scrollY, animated: false, lastScrollMs: 0 };
+          window.addEventListener(
+            'popstate',
+            (start) => {
+              document.addEventListener('scroll', function record(event) {
+                path.lastScrollMs = event.timeStamp - start.timeStamp;
+                if (scrollY > 0 && scrollY < path.from) path.animated = true;
+                if (scrollY === 0) document.removeEventListener('scroll', record);
+              });
+            },
+            { once: true },
+          );
+          return path;
+        });
+        await page.goBack();
+        await expect(page).toHaveURL('/');
+        return movement;
+      }
+
+      async function settledResearchBack(
+        page: Page,
+        percent: number,
+        motion: 'reduce' | 'no-preference',
+      ) {
+        const movement = await backFromResearch(page, percent, motion);
+        await page.waitForFunction(() => scrollY === 0);
+        await waitForRestoration(page, 15);
+        const path = await movement.jsonValue();
+        await movement.dispose();
+        const before = await focusPosition(page);
+        await test.info().attach('Back before input', {
+          body: JSON.stringify({ path, before }),
+          contentType: 'application/json',
+        });
+        expect(path.from).toBeGreaterThan(before.height);
+        if (motion === 'no-preference') expect(path.animated).toBe(true);
+        expect(before).toMatchObject({ y: 0, tag: 'body' });
+      }
+
+      for (const percent of [100, 200, 250]) {
+        for (const motion of ['reduce', 'no-preference'] as const) {
+          test(`long Back from Research at ${percent}% under ${motion} restores the top Tab order`, async ({
+            page,
+          }) => {
+            await settledResearchBack(page, percent, motion);
+            for (const selector of ['.skip-link', '.site-header .wordmark']) {
+              await page.keyboard.press(tab);
+              await waitForRestoration(page);
+              await expect(page.locator(selector)).toBeFocused();
+              const stop = await focusPosition(page);
+              expectFullyVisible(stop);
+              expect(stop.y).toBe(0);
+            }
+          });
+        }
+      }
+
+      test('long Back from Research preserves an explicit focus change during motion', async ({
+        page,
+      }) => {
+        const movement = await backFromResearch(page, 250, 'no-preference');
+        const { from } = await movement.jsonValue();
+        await movement.dispose();
+        await page.waitForFunction((y) => scrollY < y / 2, from);
+        const choice = page.locator('#research li a').first();
+        const y = await choice.evaluate((link) => {
+          link.focus({ preventScroll: true });
+          return scrollY;
+        });
+        expect(y).toBeGreaterThan(0);
+        await page.waitForFunction(() => scrollY === 0);
+        await waitForRestoration(page, 15);
+        await expect(choice).toBeFocused();
+      });
+    }
+
     test('Back from Open science with reduced motion lets the wheel scroll before Tab', async ({
       page,
     }) => {
