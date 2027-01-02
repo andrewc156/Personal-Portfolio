@@ -155,12 +155,52 @@ test('hover cannot replace a pending selection or leave it announced after exit'
   await expect(summary).not.toContainText('Selected');
 });
 
+async function guardTerrainLinks(page: Page) {
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      /(\shref\s*=\s*)(?!["']?(?:\/(?![\/\\])|#))(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      '$1"#inert"',
+    );
+    await route.fulfill({ response, body });
+  });
+  await page.addInitScript(() => {
+    for (const type of ['click', 'auxclick']) {
+      window.addEventListener(
+        type,
+        (event) => {
+          if (!(event.target instanceof Element)) return;
+          const link = event.target.closest<HTMLAnchorElement>('a[href], area[href]');
+          if (link && (link.origin !== location.origin || link.protocol !== location.protocol))
+            event.preventDefault();
+        },
+        true,
+      );
+    }
+  });
+}
+
+async function expectLocalLinks(page: Page) {
+  expect(
+    await page.evaluate(() =>
+      [...document.links].every(
+        (link) => link.origin === location.origin && link.protocol === location.protocol,
+      ),
+    ),
+  ).toBe(true);
+}
+
 async function openDesktopSettings(page: Page) {
+  await guardTerrainLinks(page);
   const hero = await openTerrain(page);
+  await expectLocalLinks(page);
   const settings = page.getByRole('button', { name: 'Art settings', exact: true });
   const gridWidth = () => hero.evaluate((el) => (el as HTMLElement).__hero!.grid.W);
   const closedGridWidth = await gridWidth();
-  await settings.click();
+  await settings.focus();
+  await expect(settings).toBeFocused();
+  await settings.press('Space');
   await expect.poll(gridWidth).toBeLessThan(closedGridWidth);
   return { hero, settings };
 }
@@ -274,41 +314,13 @@ test('Escape clears a selection before closing desktop settings', async ({ page 
 
 test.describe('#180 keyboard selection while Art settings resizes the terrain', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/*', async (route) => {
-      if (route.request().resourceType() !== 'document') return route.fallback();
-      const response = await route.fetch();
-      const body = (await response.text()).replace(
-        /(\shref\s*=\s*)(?!["']?(?:\/(?![\/\\])|#))(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
-        '$1"#inert"',
-      );
-      await route.fulfill({ response, body });
-    });
-    await page.addInitScript(() => {
-      for (const type of ['click', 'auxclick']) {
-        window.addEventListener(
-          type,
-          (event) => {
-            if (!(event.target instanceof Element)) return;
-            const link = event.target.closest<HTMLAnchorElement>('a[href], area[href]');
-            if (link && (link.origin !== location.origin || link.protocol !== location.protocol))
-              event.preventDefault();
-          },
-          true,
-        );
-      }
-    });
+    await guardTerrainLinks(page);
     await freezeClock(page);
   });
 
   async function openDrawer(page: Page) {
     const hero = await openTerrain(page);
-    expect(
-      await page.evaluate(() =>
-        [...document.links].every(
-          (link) => link.origin === location.origin && link.protocol === location.protocol,
-        ),
-      ),
-    ).toBe(true);
+    await expectLocalLinks(page);
     const settings = page.getByRole('button', { name: 'Art settings', exact: true });
     const readout = hero.locator('[data-hero-readout]');
     const summary = hero.locator('[data-hero-summary]');
