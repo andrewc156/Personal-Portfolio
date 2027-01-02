@@ -133,41 +133,35 @@ const hasLongScores = rows.some(([, ...values]) =>
     @container (width < 36rem) {
       th,
       td {
-        padding-inline: min(var(--space-2), 2cqi);
-      }
-
-      th:first-child {
-        min-width: min(8rem, 50cqi);
-      }
-    }
-
-    @container (width < 16rem) {
-      .scores {
-        margin-inline: calc(0.25rem - var(--gutter));
-        scroll-snap-type: x mandatory;
-      }
-
-      @media (width < 300px) {
-        .scores {
-          margin-inline: calc(2px - var(--gutter));
-          outline-offset: 0;
-        }
-      }
-
-      .score-track {
-        --score-width: clamp(46cqi, 4.25rem, 50cqi);
-        --label-width: min(53cqi, 100cqi - var(--score-width));
-      }
-
-      th,
-      td {
-        padding-inline: 1cqi;
+        padding-inline: 0.2rem;
       }
 
       th,
       .missing {
         overflow-wrap: anywhere;
         text-wrap: balance;
+      }
+
+      th:first-child {
+        min-width: 8rem;
+      }
+    }
+
+    @container (width < 26rem) {
+      .scores {
+        scroll-snap-type: x mandatory;
+      }
+
+      .score-track {
+        --visible-scores: 2;
+        --step: min(78px, var(--score-width));
+        --label-width: min(8rem, 100cqi - 9rem);
+        --score-width: calc((100cqi - var(--label-width)) / var(--visible-scores));
+      }
+
+      th,
+      td {
+        padding-inline: min(1cqi, 0.1rem);
       }
 
       th:first-child {
@@ -181,26 +175,46 @@ const hasLongScores = rows.some(([, ...values]) =>
         max-width: var(--score-width);
         scroll-snap-align: none end;
       }
+    }
 
+    @container (21.5rem <= width < 26rem) {
+      .score-track:not([data-scores='2']) {
+        --visible-scores: 3;
+      }
+    }
+
+    @container (width < 16rem) {
+      .scores {
+        margin-inline: calc(0.25rem - var(--gutter));
+      }
+
+      @media (width < 300px) {
+        .scores {
+          margin-inline: calc(2px - var(--gutter));
+          outline-offset: 0;
+        }
+      }
+
+      .score-track {
+        --visible-scores: 1;
+        --score-room: 3.6rem;
+        --step-room: 2.95rem;
+        --step: min(max(118px, var(--step-room)), var(--score-width));
+        --score-width: max(min(146px, 50cqi), min(var(--score-room), 75cqi));
+        --label-width: calc(100cqi - var(--score-width));
+      }
+
+      .score-track.long-scores {
+        --score-room: 4.3rem;
+        --step-room: 3.5rem;
+      }
+    }
+
+    @container (width < 26rem) {
       @supports (animation-timeline: scroll()) {
-        th,
-        td {
-          padding-inline: min(1cqi, 0.1rem);
-        }
-
-        thead th:not(:first-child) {
-          padding-inline: 0;
-        }
-
         .score-track {
-          --score-room: 3.6rem;
-          --step-room: 2.95rem;
-          --score-width: max(min(146px, 50cqi), min(var(--score-room), 62.5cqi));
-          --label-width: calc(100cqi - var(--score-width));
-          /* At 118px, 60px crosses halfway and WebKit keeps 100px to one stop.
-             If the step falls too far below the score width, scrollIntoView overshoots. */
-          --step: min(max(118px, var(--step-room)), var(--score-width));
-          --steps: 1;
+          --score-count: 2;
+          --steps: calc(var(--score-count) - var(--visible-scores));
           --extra: calc(var(--score-width) - var(--step));
           --shift: calc(var(--steps) * var(--extra));
           position: relative;
@@ -208,24 +222,19 @@ const hasLongScores = rows.some(([, ...values]) =>
           width: calc(100cqi + var(--steps) * var(--step));
         }
 
-        .score-track.long-scores {
-          --score-room: 4.3rem;
-          --step-room: 3.5rem;
-        }
-
         .score-track[data-scores='3'] {
-          --steps: 2;
+          --score-count: 3;
         }
 
         .score-track[data-scores='4'] {
-          --steps: 3;
+          --score-count: 4;
         }
 
         .score-stops {
           position: absolute;
           inset: 0;
           display: grid;
-          grid-template-columns: 100cqi;
+          justify-content: end;
           grid-auto-flow: column;
           grid-auto-columns: var(--step);
           pointer-events: none;
@@ -245,7 +254,11 @@ const hasLongScores = rows.some(([, ...values]) =>
         }
 
         tr > :not(:first-child) {
-          scroll-margin-inline-start: var(--label-width);
+          --column: 0;
+          --margin-shift: calc(var(--poster-score-progress) * var(--shift));
+          --offset: calc(var(--column) * var(--extra) - var(--margin-shift));
+          scroll-margin-inline: calc(var(--label-width) + var(--offset))
+            calc((var(--visible-scores) - 1) * var(--extra) - var(--offset));
           scroll-snap-align: none;
           animation-name: align-score;
           animation-duration: auto;
@@ -253,16 +266,47 @@ const hasLongScores = rows.some(([, ...values]) =>
           animation-fill-mode: both;
           animation-timeline: scroll(nearest inline);
         }
+
+        tr > :nth-child(3) {
+          --column: 1;
+        }
+
+        tr > :nth-child(4) {
+          --column: 2;
+        }
+
+        tr > :nth-child(5) {
+          --column: 3;
+        }
+
+        @container (width < 16rem) {
+          tr > :not(:first-child) {
+            --margin-range: max(0px, var(--shift) - var(--step) + 2px);
+            --margin-shift: calc(
+              var(--shift) / 2 + (round(var(--poster-score-progress), 1) - 0.5) *
+                var(--margin-range)
+            );
+          }
+        }
       }
     }
+  }
+
+  /* Chromium and WebKit do not reliably interpolate scroll margins in keyframes. */
+  @property --poster-score-progress {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
   }
 
   @keyframes align-score {
     from {
       translate: 0;
+      --poster-score-progress: 0;
     }
     to {
       translate: calc(-1 * var(--shift));
+      --poster-score-progress: 1;
     }
   }
 
