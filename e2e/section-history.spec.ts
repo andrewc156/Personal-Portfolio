@@ -1515,6 +1515,7 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           const events: {
             key: string;
             time: number;
+            now: number;
             y: number;
             active: number;
             transfers: number;
@@ -1523,12 +1524,14 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             window.addEventListener(
               type,
               (event) => {
+                const now = performance.now();
                 order.positions.push(scrollY);
                 events.push({
                   key: [type, event.key, !event.isTrusted && 'untrusted', event.repeat && 'repeat']
                     .filter(Boolean)
                     .join(' '),
                   time: event.timeStamp,
+                  now,
                   y: scrollY,
                   active: order.active,
                   transfers: order.transfers.length,
@@ -1546,23 +1549,85 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
             },
             true,
           );
-          return { events, transferTimes };
+          const evidence: {
+            events: typeof events;
+            transferTimes: typeof transferTimes;
+            ready: { y: number; now: number } | null;
+          } = { events, transferTimes, ready: null };
+          return evidence;
         });
-        // Scroll can advance past the first link while Playwright traces separate key presses.
-        await page.keyboard.press(`PageUp+${tab}`);
-        for (let i = 1; i < earlyTabs; i++) await page.keyboard.press(tab);
         const step = lateKey === tab ? 1 : -1;
-        await waitForAdjacentStopBelowViewport(trace, step);
-        await page.keyboard.press(lateKey);
-        await waitForRestoration(page, 15);
+        const expectedKeys: string[] = [];
+        const sent: Promise<void>[] = [];
+        const inputFailure = Promise.withResolvers<never>();
+        const press = (key: string) => {
+          const parts = key.split('+');
+          expectedKeys.push(
+            ...parts.map((part) => `keydown ${part}`),
+            ...parts.reverse().map((part) => `keyup ${part}`),
+          );
+          const command = page.keyboard.press(key);
+          command.catch(inputFailure.reject);
+          sent.push(command);
+        };
+        const offset = earlyTabs - 1 + step;
+        const runSequence = async () => {
+          for (let i = 0; i < earlyTabs; i++) {
+            press(i === 0 ? `PageUp+${tab}` : tab);
+            // Playwright applies slowMo after keyup, before press() resolves.
+            const released = page.waitForFunction(
+              ({ input, count, release }) => input.events[count - 1]?.key === release,
+              { input, count: expectedKeys.length, release: expectedKeys.at(-1) },
+              { timeout: 5000 },
+            );
+            await Promise.race([released, inputFailure.promise]);
+          }
+          const before = await Promise.race([trace.jsonValue(), inputFailure.promise]);
+          const start = { y: before.starts[0], height };
+          const first = firstVisibleStop(before.bounds, start);
+          expect(first).toBeGreaterThanOrEqual(0);
+          const initial = Array.from({ length: earlyTabs }, (_, i) => [first + i]);
+          expect(before.presses[0]?.[0], 'Wrong first Tab stop').toBe(first);
+          if (!before.transfers.length)
+            expect(before.presses, 'Wrong early Tab order').toEqual(initial);
+          const target = first + offset;
+          const box = before.bounds[target];
+          expect(fullyInView(box, start)).toBe(true);
+          expect(box.top, 'Target must leave view before PageUp ends').toBeGreaterThan(
+            destination + height,
+          );
+          const targetLeftView = page.waitForFunction(
+            ({ order, input, top, origin, destination }) => {
+              const [transfer] = order.transfers;
+              if (transfer)
+                throw new Error(
+                  transfer.y <= destination
+                    ? 'Missed PageUp phase: focus transferred at the destination before late Tab'
+                    : 'Focus transferred during PageUp before late Tab',
+                );
+              if (order.active !== origin) throw new Error('Wrong focus before late Tab');
+              const y = scrollY;
+              const ready = y + innerHeight <= top;
+              if (ready) input.ready = { y, now: performance.now() };
+              return ready;
+            },
+            { order: trace, input, top: box.top, origin: target - step, destination },
+            { timeout: 5000 },
+          );
+          await Promise.race([targetLeftView, inputFailure.promise]);
+          press(lateKey);
+          await Promise.all(sent);
+          await waitForRestoration(page, 15);
+          return { initial, target };
+        };
         const saveEvidence = async () => {
-          const { events, transferTimes, order } = await input.evaluate(
+          const { events, transferTimes, ready, order } = await input.evaluate(
             (input, order) => ({ ...input, order }),
             trace,
           );
           const after = await focusPosition(page);
           for (const [name, body] of [
-            ['PageUp input', { destination, events, transferTimes }],
+            ['PageUp input', { destination, events, transferTimes, ready }],
             ['Tab after target left view', { destination, order }],
             ['Keyboard scroll', { restored, after }],
           ] as const) {
@@ -1574,24 +1639,37 @@ for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
           await input.dispose();
           return { events, order, after, transferTimes };
         };
-        const { order, after } = await saveEvidence();
-        expectFullyVisible(after);
+        const { initial, target } = await runSequence().catch(async (error) => {
+          await Promise.allSettled(sent);
+          await saveEvidence();
+          throw error;
+        });
+        const { events, order, after, transferTimes } = await saveEvidence();
+        expect(events.map((event) => event.key)).toEqual(expectedKeys);
+        const late = events.filter((event) => event.key === 'keydown Tab')[earlyTabs];
         const { bounds, starts, presses, positions, transfers } = order;
-        const first = firstVisibleStop(bounds, { y: starts[0], height });
-        expect(first).toBeGreaterThanOrEqual(0);
-        const offset = earlyTabs - 1 + step;
-        const target = first + offset;
-        expect(fullyInView(bounds[target], { y: starts[0], height })).toBe(true);
-        expect(order.focusedAtStart[earlyTabs]).toBe(first + earlyTabs - 1);
+        const motion = [...positions, after.y];
+        expect(motion, 'PageUp reversed direction').toEqual(motion.toSorted((a, b) => b - a));
+        expect(late.y, 'Missed PageUp phase: late Tab before motion').toBeLessThan(restored.y);
+        expect(late.y, 'Missed PageUp phase: late Tab at or past destination').toBeGreaterThan(
+          destination,
+        );
+        expect(late.y, 'Missed PageUp phase: no further upward scroll').toBeGreaterThan(after.y);
+        expect(late.transfers, 'Focus transferred before late Tab').toBe(0);
+        expect(order.focusedAtStart[earlyTabs]).toBe(target - step);
         expect(bounds[target].top).toBeGreaterThanOrEqual(starts[earlyTabs] + height);
         expect(Math.abs(positions[0] - restored.y)).toBeLessThanOrEqual(1);
         const expected = firstVisibleStop(bounds, { y: destination, height }) + offset;
-        const initial = Array.from({ length: earlyTabs }, (_, i) => [first + i]);
         expect(presses).toEqual([...initial, [target, expected]]);
         expect(transfers).toHaveLength(1);
+        expect(transferTimes).toHaveLength(1);
+        expect(transferTimes[0]).toBeGreaterThanOrEqual(late.time);
+        expect(transfers[0].y).toBe(after.y);
+        expect(transfers[0].previousTop).toBeGreaterThanOrEqual(height);
+        expectFullyVisible(after);
+        await expect(page.locator(':focus-visible')).toBeInViewport();
         expect(order.active).toBe(expected);
         expect(Math.abs(after.y - destination)).toBeLessThanOrEqual(1);
-        expect(after.y).toBe(Math.min(...positions, after.y));
         for (const [key, index] of [
           [reverseTab, expected - 1],
           [tab, expected],
