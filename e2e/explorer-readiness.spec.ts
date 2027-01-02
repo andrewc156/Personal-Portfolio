@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { hexToRgb } from '../src/lib/viz/common/color';
 import { IDENTITY, NEUTRAL_WATER } from '../src/lib/viz/explorer/palette';
 
@@ -187,6 +187,84 @@ async function trackPosition(target: Locator, before: number) {
     expect(maxShift).toBeLessThanOrEqual(1);
     expect(sameFocus).toBe(true);
   };
+}
+
+for (const device of ['Desktop Chrome', 'Desktop Safari', 'Desktop Firefox']) {
+  const { defaultBrowserType: browserName, userAgent } = devices[device];
+  const failure = test.extend({ browserName });
+  failure.describe(`delayed grid failure in ${browserName}`, () => {
+    failure.use({ userAgent });
+    for (const [position, width, height, text] of [
+      ['row 13', 320, 568, '200%'],
+      ['row 13', 375, 812, '100%'],
+      ['summary', 320, 568, '200%'],
+      ['page top', 320, 568, '200%'],
+      ['barcode guide', 320, 568, '200%'],
+    ] as const) {
+      failure(
+        `keeps the ${position} at ${width}px with ${text} text`,
+        async ({ page, baseURL }) => {
+          expect(baseURL).toMatch(/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/);
+          await page.setViewportSize({ width, height });
+          const release = Promise.withResolvers<void>();
+          await page.route(grid, async (route) => {
+            await release.promise;
+            await route.fulfill({ status: 503 });
+          });
+          const explorer = page.locator('[data-explorer]');
+          const status = explorer.getByRole('status').filter({ hasText: /elevation/ });
+          const summary = page.locator('#lakes > details > summary');
+          const target = {
+            'row 13': page.locator('#lakes tbody tr').nth(12),
+            summary,
+            'page top': page.locator('h1'),
+            'barcode guide': page.locator('#how-to-read > h2'),
+          }[position];
+          let expectStable;
+          try {
+            await followGuide(page, '#lakes');
+            await expect(status).toContainText('Loading the elevation grid');
+            await page.evaluate((size) => {
+              document.documentElement.style.fontSize = size;
+            }, text);
+            await summary.focus();
+            await openLakeTable(page, summary);
+            await settledTop(target);
+            if (position === 'row 13') {
+              await target.evaluate((row) =>
+                scrollBy({
+                  top: row.getBoundingClientRect().bottom - innerHeight + 4,
+                  behavior: 'instant',
+                }),
+              );
+            } else if (position === 'page top') {
+              await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+            } else {
+              await target.evaluate((el) =>
+                el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+              );
+            }
+            const before = await settledTop(target);
+            await expect(target).toBeInViewport();
+            if (position === 'row 13') {
+              const bottom = await target.evaluate((row) => row.getBoundingClientRect().bottom);
+              expect(Math.abs(bottom - (height - 4))).toBeLessThanOrEqual(1);
+            }
+            await expect(summary).toBeFocused();
+            expectStable = await trackPosition(target, before);
+          } finally {
+            release.resolve();
+          }
+          await expect(status).toContainText('The elevation data could not be loaded');
+          await expect(status).toBeVisible();
+          await expectStable();
+          await expect(summary).toBeFocused();
+          await expectStaticTable(page.locator('#lakes'));
+          await expect(explorer.locator('[data-ex-control]:enabled')).toHaveCount(0);
+        },
+      );
+    }
+  });
 }
 
 const readingCases = [
