@@ -228,6 +228,54 @@ for (const { target, key, progress, expected } of [
   });
 }
 
+async function lowerBelowSelection(page: Page, overMap: boolean) {
+  const { hero, settings } = await openDesktopSettings(page);
+  const readout = hero.locator('[data-hero-readout]');
+  const summary = hero.locator('[data-hero-summary]');
+  await hero.focus();
+  await expect(hero).toBeFocused();
+  await hero.press('End');
+  await hero.press('ArrowDown');
+  await hero.press('ArrowDown');
+  await expect(summary).toHaveText(/^Selected Lake 5:/);
+  await hero.press('Home');
+  if (overMap) await hero.locator('[data-hero-map]').hover();
+  await expect(readout).toHaveText(overMap ? /dry land$/ : 'Level 0 m · 1 lake');
+  await expect(summary).toContainText(', 0% through playback.');
+  await expect(summary).not.toContainText('Selected');
+  await expect(hero).toBeFocused();
+  return { hero, settings, readout, summary };
+}
+
+for (const overMap of [false, true]) {
+  test(`#198 dropping below birth clears the selection with the pointer ${overMap ? 'over dry land' : 'away'}`, async ({
+    page,
+  }) => {
+    const { hero, settings } = await lowerBelowSelection(page, overMap);
+    await hero.press('Escape');
+    await expect(settings).toBeFocused();
+    await expect(settings).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test(`#198 raising the water leaves ${overMap ? 'a passive hover' : 'no keyboard selection'}`, async ({
+    page,
+  }) => {
+    const { hero, settings, readout, summary } = await lowerBelowSelection(page, overMap);
+    await hero.press('End');
+    await expect(summary).toContainText(', 100% through playback.');
+    await expect(summary).not.toContainText('Selected');
+    await expect(readout).toHaveText(overMap ? /^Height .*Lake 1$/ : 'Level 1000 m · 1 lake');
+    if (!overMap) {
+      await hero.press('ArrowDown');
+      await expect(summary).toHaveText(/^Selected Lake 1:/);
+      await hero.press('Escape');
+      await expect(hero).toBeFocused();
+    }
+    await hero.press('Escape');
+    await expect(settings).toBeFocused();
+  });
+}
+
 for (const { filter, key } of [
   { filter: 'Min persistence', key: 'End' },
   { filter: 'Max bars', key: 'Home' },
