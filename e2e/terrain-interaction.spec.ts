@@ -280,47 +280,98 @@ for (const { filter, key } of [
   { filter: 'Min persistence', key: 'End' },
   { filter: 'Max bars', key: 'Home' },
 ]) {
-  test(`Escape clears a selection after ${filter} removes the hovered bar`, async ({ page }) => {
-    const { hero, settings } = await openDesktopSettings(page);
-    const map = hero.locator('[data-hero-map]');
-    const readout = hero.locator('[data-hero-readout]');
-    const summary = hero.locator('[data-hero-summary]');
-    const position = await hero.evaluate((el) => {
-      const h = (el as HTMLElement).__hero!;
-      const { W, H } = h.grid;
-      const { width, height } = el.querySelector('canvas[data-hero-map]')!.getBoundingClientRect();
-      const level = h.level();
-      const lake = h.drawnRows.find(
-        ({ birth, death }) => birth <= level && level < death && death - birth < 200,
-      );
-      if (!lake) throw new Error('Expected a second lake below the persistence cutoff');
-      return {
-        x: (((lake.birthCell % W) + 0.5) * width) / W,
-        y: ((Math.floor(lake.birthCell / W) + 0.5) * height) / H,
-      };
+  async function applyFilter(page: Page) {
+    const slider = page.getByRole('slider', { name: filter, exact: true });
+    await slider.focus();
+    await expect(slider).toBeFocused();
+    await slider.press(key);
+  }
+
+  for (const target of ['map', 'strip']) {
+    test(`#199 Escape clears a selection after ${filter} removes the hovered bar on the ${target}`, async ({
+      page,
+    }) => {
+      const { hero, settings } = await openDesktopSettings(page);
+      const map = hero.locator('[data-hero-map]');
+      const readout = hero.locator('[data-hero-readout]');
+      const summary = hero.locator('[data-hero-summary]');
+      const position = await hero.evaluate((el, target) => {
+        const h = (el as HTMLElement).__hero!;
+        const level = h.level();
+        const row = h.drawnRows.findIndex(
+          ({ birth, death }) => birth <= level && level < death && death - birth < 200,
+        );
+        if (row < 0) throw new Error('Expected a second lake below the persistence cutoff');
+        if (target === 'strip') {
+          const bar = h.barRect(row)!;
+          return { x: bar.x + bar.w / 2, y: bar.y + bar.h / 2 };
+        }
+        const { W, H } = h.grid;
+        const { width, height } = el
+          .querySelector('canvas[data-hero-map]')!
+          .getBoundingClientRect();
+        const { birthCell } = h.drawnRows[row];
+        return {
+          x: (((birthCell % W) + 0.5) * width) / W,
+          y: ((Math.floor(birthCell / W) + 0.5) * height) / H,
+        };
+      }, target);
+
+      await hero.focus();
+      await expect(hero).toBeFocused();
+      await hero.press('ArrowDown');
+      await expect(summary).toHaveText(/^Selected Lake 1:/);
+      const selectedMap = await map.evaluateHandle((el) => (el as HTMLCanvasElement).toDataURL());
+      await hero.locator(`[data-hero-${target}]`).hover({ position });
+      await expect(readout).toHaveText(target === 'map' ? /^Height .*Lake 7$/ : /^Lake 7 · born/);
+      const highlightedRow = () =>
+        hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow);
+      expect(await highlightedRow()).toBeGreaterThan(0);
+      await applyFilter(page);
+      await hero.focus();
+      await expect(summary).toHaveText(/^Paused\..*Selected Lake 1:/);
+      expect(await highlightedRow()).toBe(0);
+      await expect(readout).toHaveText(/^Lake 1 · born/);
+      expect(
+        await map.evaluate(
+          (el, before) => (el as HTMLCanvasElement).toDataURL() === before,
+          selectedMap,
+        ),
+      ).toBe(true);
+      await selectedMap.dispose();
+      await expect(hero).toBeFocused();
+
+      await hero.press('Escape');
+      await expect(hero).toBeFocused();
+      await expect(settings).toHaveAttribute('aria-expanded', 'true');
+      await expect(readout).toHaveText(/^Level /);
+      await expect(summary).not.toContainText('Selected');
+      await expect(summary).toHaveText(/^Paused\./);
+      await hero.press('Escape');
+      await expect(settings).toHaveAttribute('aria-expanded', 'false');
+      await expect(settings).toBeFocused();
     });
+  }
 
-    await hero.press('ArrowDown');
-    await expect(summary).toHaveText(/^Selected Lake 1:/);
-    await map.hover({ position });
-    await expect(readout).toHaveText(/^Height .*Lake (?!1$)\d+$/);
-    const highlightedRow = () => hero.evaluate((el) => (el as HTMLElement).__hero!.highlightedRow);
-    expect(await highlightedRow()).toBeGreaterThan(0);
-    await page.getByRole('slider', { name: filter, exact: true }).press(key);
+  test(`#199 ${filter} removes the selected lake without selecting the hovered lake`, async ({
+    page,
+  }) => {
+    const { hero, settings } = await openDesktopSettings(page);
+    const summary = hero.locator('[data-hero-summary]');
     await hero.focus();
-    await expect(summary).toHaveText(/^Paused\..*Selected Lake 1:/);
-    expect(await highlightedRow()).toBe(-1);
     await expect(hero).toBeFocused();
-
-    await page.keyboard.press('Escape');
-    await expect(hero).toBeFocused();
-    await expect(settings).toHaveAttribute('aria-expanded', 'true');
-    await expect(readout).toHaveText(/^Level /);
-    await expect(summary).not.toContainText('Selected');
+    await hero.press('ArrowUp');
+    await expect(summary).toHaveText(/^Selected Lake 7:/);
+    await hero.locator('[data-hero-strip]').hover({ position: { x: 120, y: 9 } });
+    await expect(hero.locator('[data-hero-readout]')).toHaveText(/^Lake 1 · born/);
+    await applyFilter(page);
+    await hero.focus();
     await expect(summary).toHaveText(/^Paused\./);
-    await page.keyboard.press('Escape');
-    await expect(settings).toHaveAttribute('aria-expanded', 'false');
+    await expect(summary).not.toContainText('Selected');
+    await expect(hero).toBeFocused();
+    await hero.press('Escape');
     await expect(settings).toBeFocused();
+    await expect(settings).toHaveAttribute('aria-expanded', 'false');
   });
 }
 
